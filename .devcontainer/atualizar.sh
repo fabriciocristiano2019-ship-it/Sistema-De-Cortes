@@ -48,6 +48,23 @@ if [ ! -s "$HOME/.openshorts/vozes/pt_BR-faber-medium.onnx" ] || ! .venv/bin/pyt
   fi
 fi
 
+# Build the new panel while the old one is still serving: the page stays up
+# during the slow part, and only the few seconds of the swap below are
+# offline (reloading the page mid-update used to give GitHub's 404).
+versao_nova="$(git rev-parse HEAD 2>/dev/null) $( { git diff HEAD -- dashboard; git ls-files --others --exclude-standard -- dashboard | xargs -r md5sum; } 2>/dev/null | md5sum | cut -c1-8)"
+painel_novo=""
+if [ "${OPENSHORTS_PAINEL_DEV:-0}" != "1" ] && [ "$(cat dashboard/dist/.versao 2>/dev/null)" != "$versao_nova" ]; then
+  echo "    Montando o painel novo (o atual continua no ar)..."
+  rm -rf dashboard/dist.novo
+  if (cd dashboard && npx vite build --outDir dist.novo --emptyOutDir) > .logs/build.log 2>&1; then
+    echo "$versao_nova" > dashboard/dist.novo/.versao
+    painel_novo=1
+  else
+    echo "    A montagem falhou (.logs/build.log); o início tenta de novo."
+    rm -rf dashboard/dist.novo
+  fi
+fi
+
 echo "3/4 Desligando a versão antiga..."
 pkill -f "uvicorn app:app" 2>/dev/null
 pkill -f "vite.*--port 5173" 2>/dev/null
@@ -57,6 +74,10 @@ for _ in $(seq 1 45); do
 done
 pkill -9 -f "uvicorn app:app" 2>/dev/null
 pkill -9 -f "vite.*--port 5173" 2>/dev/null
+
+if [ -n "$painel_novo" ] && [ -d dashboard/dist.novo ]; then
+  rm -rf dashboard/dist && mv dashboard/dist.novo dashboard/dist
+fi
 
 echo "4/4 Ligando a versão nova..."
 OPENSHORTS_ATUALIZANDO=1 bash .devcontainer/iniciar.sh

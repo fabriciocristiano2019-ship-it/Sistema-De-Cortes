@@ -31,3 +31,11 @@ def test_guide_covers_install_phone_and_backup():
     g = (RAIZ / "HOSPEDAR-NO-PC.md").read_text(encoding="utf-8")
     for trecho in ("instalar.bat", "celular.bat", "atualizar.bat", "Tailscale", "Backup", "Suspender: Nunca"):
         assert trecho in g
+
+
+def test_codespace_update_builds_the_panel_before_stopping_the_old_one():
+    """Reloading the page during an update gave GitHub's 404 while the new
+    panel was being built: build first, then stop, swap and start."""
+    s = (RAIZ / ".devcontainer" / "atualizar.sh").read_text(encoding="utf-8")
+    assert s.index("--outDir dist.novo") < s.index("3/4 Desligando") < s.index("mv dashboard/dist.novo dashboard/dist")
+    assert "dist.novo" in (RAIZ / "dashboard" / ".gitignore").read_text(encoding="utf-8")
