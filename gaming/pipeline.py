@@ -194,6 +194,8 @@ _RULES = [
     ("editor916", r"Montagem shorts_cam:",
      "Montagem Shorts: webcam no cartão neon em cima, jogo em tela cheia embaixo.", "ok"),
     ("editor916", r"Montagem shorts:", "Montagem Shorts: jogo em tela cheia.", "ok"),
+    ("editor916", r"Rosto centralizado no cartão da webcam \(zoom (?P<a>[\d.]+)x\)",
+     r"Rosto do streamer centralizado no cartão (zoom \g<a>x, sem perder nitidez).", "ok"),
     ("editor916", r"Montagem falhou", None, "warn"),
     ("captions", r"Captions burned", "Legendas palavra por palavra aplicadas.", "ok"),
     ("captions", r"Hook burned \((?P<a>[^)]*)\): (?P<b>.+)", r"Gancho inicial aplicado: “\g<b>”.", "ok"),
