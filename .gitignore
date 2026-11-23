@@ -59,3 +59,6 @@ graphify-out/.graphify_root
 graphify-out/.graphify_*.json
 !graphify-out/.graphify_labels.json
 prontos/
+
+# Understand-Anything: grafo do projeto (gerado; abre no dashboard da skill)
+.ua/
