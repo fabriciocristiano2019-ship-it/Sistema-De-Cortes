@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, Check, Download, Loader2, Pencil, Save, Scissors, Send, Type, X, Image as ImageIcon } from 'lucide-react';
 import { errText, fmtDate, fmtTime, jsonReq, mediaUrl } from './util';
 import { somAprovado } from './sons';
+import Reprocessar from './Reprocessar';
 import { Badge, Empty, Field, Header, Notice, ScoreBar } from './ui';
 import { getApiUrl } from '../config';
 
@@ -153,6 +154,7 @@ function ClipCard({ clip, meta, onPatched, onEdit, onSubs }) {
                 {busy === 'ok' ? <Loader2 size={14} className="inline animate-spin mr-1" /> : <Check size={14} />}Aprovar
               </button>
               <button className="btn-ghost btn-sm" disabled={!!busy} onClick={() => patch({ approved: false }, 'no')}><X size={14} />Rejeitar</button>
+              {clip.video_url && <div className="w-40"><Reprocessar clip={clip} onPronto={onPatched} compacto /></div>}
               <button className="btn-quiet btn-sm" onClick={startEdit}><Pencil size={14} />Editar texto</button>
               <button className="btn-quiet btn-sm" onClick={() => onEdit(clip)}><Scissors size={14} />Editor</button>
               <button className="btn-quiet btn-sm" onClick={() => onSubs(clip)}><Type size={14} />Legendas</button>

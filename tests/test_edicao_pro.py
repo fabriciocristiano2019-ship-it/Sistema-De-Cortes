@@ -114,7 +114,9 @@ def test_face_off_to_one_side_ends_up_centred_in_the_card():
     cx, cy, cw, ch = WEBCAM
     assert cx <= x and x + w <= cx + cw and cy <= y and y + h <= ch + cy      # never outside the webcam
     rosto_x = 1080 + 194 / 2
-    assert abs((x + w / 2) - rosto_x) / w < 0.12                             # face in the middle
+    # quality first (owner, 23-nov): zoom capped at ZOOM_MAX, so a face against the webcam's edge
+    # gets as close to the middle as that zoom allows (the crop sits on that edge)
+    assert x - cx <= 1 and abs((x + w / 2) - rosto_x) / w < 0.2
     assert montagem.CARTAO[2] / w <= montagem.ZOOM_MAX + 0.01                # no blurry over-zoom
     assert x % 2 == 0 and w % 2 == 0 and h % 2 == 0
     assert abs(w / h - montagem.CARTAO[2] / montagem.CARTAO[3]) < 0.02       # card shape, no stretch
@@ -132,7 +134,7 @@ def test_small_corner_webcam_is_kept_whole_and_no_face_keeps_the_old_framing():
 def test_a_face_on_a_poster_does_not_steal_the_framing():
     rostos = ROSTO_ESQ[:3] + [(1800, 560, 40, 40)]
     x, _, w, _ = montagem.enquadrar_rosto(WEBCAM, rostos)
-    assert abs((x + w / 2) - (1080 + 97)) / w < 0.15
+    assert abs((x + w / 2) - (1080 + 97)) / w < 0.2
     espalhados = [(1000, 600, 60, 60), (1500, 600, 60, 60), (1800, 600, 60, 60)]
     assert montagem.enquadrar_rosto(WEBCAM, espalhados) is None              # no agreement: keep the webcam
 
@@ -179,7 +181,7 @@ def test_real_webcam_border_is_found_even_when_the_box_missed_the_face(tmp_path)
     x, y, w, h = montagem.bordas_da_webcam(str(v), caixa_errada, rostos, 1920, 1080)
     assert abs(x - 1280) <= 3 and abs(y - 676) <= 3 and x + w == 1920 and y + h == 1080
     corte = montagem.enquadrar_rosto((x, y, w, h), rostos)
-    assert corte[0] >= x and abs((corte[0] + corte[2] / 2) - (1398 + 95)) / corte[2] < 0.12
+    assert corte[0] >= x and abs((corte[0] + corte[2] / 2) - (1398 + 95)) / corte[2] < 0.2
 
 
 def test_search_area_reaches_past_a_box_stuck_in_the_corner():

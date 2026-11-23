@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Check, CheckCircle2, Clock3, Download, Loader2, Plus, Radio, Scissors, Sparkles, Terminal, Upload, X, XCircle, Zap,
 } from 'lucide-react';
+import Reprocessar from './Reprocessar';
 import { apiJson } from '../lib/api';
 import { errText, fmtClock, fmtFalta, jsonReq, LAYOUT_SHORT, mediaUrl, STATUS_LABEL } from './util';
 import { LOOK } from './agents';
@@ -353,6 +354,7 @@ export function ClipsStrip({ clips, selectedKey, onSelect, onReload, onOpenEdito
                         <X size={14} aria-hidden="true" /> Rejeitado · guardado na Biblioteca
                       </p>
                     )}
+                    {ready && <Reprocessar clip={c} onPronto={onReload} />}
                     {ready && c.status !== 'aprovado' && c.status !== 'rejeitado' && (
                       <button type="button" disabled={busy === key} onClick={(e) => { e.stopPropagation(); reject(c); }}
                         className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-danger/50 py-1.5 text-xs font-bold text-danger hover:bg-danger/10 disabled:opacity-50">

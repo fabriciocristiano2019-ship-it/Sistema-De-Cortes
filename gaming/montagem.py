@@ -20,7 +20,7 @@ import os
 import subprocess
 import tempfile
 
-from ffmpeg_utils import METADATA_SCRUB, QUALITY_FAST, audio_encode_args, video_encode_args
+from ffmpeg_utils import METADATA_SCRUB, QUALITY, audio_encode_args, video_encode_args
 
 W, H = 1080, 1920
 TOPO_SEGURO = 200          # platform UI over the top ~10%
@@ -78,7 +78,7 @@ def desenhar_fundo(pasta):
 # frames the face itself: head and shoulders, the face slightly above the
 # middle, never zoomed more than ZOOM_MAX (a webcam stream is soft already:
 # more than 2x turns into mush) and never outside the webcam.
-ZOOM_MAX = 2.0
+ZOOM_MAX = 1.6           # owner 23-nov: the face card looked soft at 2x
 ALTURA_ROSTO = 3.0          # crop height = 3x the face height (head + shoulders)
 ROSTO_Y = 0.42              # face centre at 42% of the card height (headroom)
 
@@ -297,8 +297,10 @@ def filtergraph(src_w, src_h, cam=None, webcam=None):
         "[0:v]split[a][b]",
         f"[a]scale={W}:{jogo_h}:force_original_aspect_ratio=increase:flags=lanczos,"
         f"crop={W}:{jogo_h}:{corte_do_jogo(src_w, src_h, jogo_h, webcam or cam)}:0[jogo]",
-        f"[b]crop={w}:{h}:{x}:{y},scale={cw}:{ch}:force_original_aspect_ratio=increase:flags=lanczos,crop={cw}:{ch},"
-        "unsharp=5:5:0.45:5:5:0,format=rgba[cam]",
+        f"[b]crop={w}:{h}:{x}:{y},hqdn3d=1.2:1.2:4:4,scale={cw}:{ch}:force_original_aspect_ratio=increase:flags=lanczos,crop={cw}:{ch},"
+        # Webcam streams are compressed and soft: clean the blocks a little
+        # BEFORE enlarging (or they get enlarged too), then sharpen after.
+        "unsharp=5:5:0.8:5:5:0,format=rgba[cam]",
         "[2:v]format=gray[masc]",
         "[cam][masc]alphamerge[camr]",
         f"[1:v][jogo]overlay=0:{Y_JOGO}:shortest=1[c1]",
@@ -343,8 +345,23 @@ def ler(clip_path):
         return None
 
 
-def render(input_video, output_video, cam=None):
-    """Render the montage. Returns True on success."""
+def _encode_alta():
+    """Encode args for the montage: it is re-encoded twice more downstream
+    (opening and captions), so it starts from a higher quality (CRF 16)."""
+    args = list(video_encode_args(QUALITY))
+    if "-crf" in args:
+        args[args.index("-crf") + 1] = "16"
+    return args
+
+
+MODOS_CAM = ("rosto", "inteira")
+
+
+def render(input_video, output_video, cam=None, modo_cam="rosto"):
+    """Render the montage. Returns True on success.
+
+    modo_cam: "rosto" frames the streamer's face in the card (default);
+    "inteira" shows the whole webcam (less zoom, the sharpest option)."""
     src_w, src_h = _dimensoes(input_video)
     webcam = cam
     if cam:
@@ -352,7 +369,10 @@ def render(input_video, output_video, cam=None):
         if len(rostos) >= 2:
             webcam = (bordas_da_webcam(input_video, cam, rostos, src_w, src_h)
                       or webcam_com_rosto(cam, rostos, src_w, src_h))
-        rosto = enquadrar_rosto(webcam, rostos)
+        rosto = enquadrar_rosto(webcam, rostos) if modo_cam == "rosto" else None
+        if modo_cam == "inteira" and webcam:
+            print("   📷 Webcam inteira no cartão (sem zoom no rosto, imagem mais nítida).")
+            cam = webcam
         if rosto:
             zoom = CARTAO[2] / rosto[2]
             print(f"   📷 Rosto centralizado no cartão da webcam (zoom {zoom:.1f}x).")
@@ -365,7 +385,7 @@ def render(input_video, output_video, cam=None):
             entradas += ["-loop", "1", "-i", fundo, "-loop", "1", "-i", mascara]
         cmd = ["ffmpeg", "-y", "-loglevel", "error", *entradas,
                "-filter_complex", graph, "-map", "[v]", "-map", "0:a:0?", "-shortest",
-               *video_encode_args(QUALITY_FAST), "-pix_fmt", "yuv420p", *audio_encode_args(),
+               *_encode_alta(), "-pix_fmt", "yuv420p", *audio_encode_args(),
                *METADATA_SCRUB, "-movflags", "+faststart", output_video]
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
     if r.returncode != 0:

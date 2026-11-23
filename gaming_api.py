@@ -690,6 +690,65 @@ class ThumbIn(BaseModel):
     text: Optional[str] = Texto(90)
 
 
+class ReprocessarIn(BaseModel):
+    modo: str = Field(default="rosto", pattern=r"^(rosto|inteira|tela_cheia)$")
+
+
+@router.post("/api/gaming/clips/{job_id}/{index}/reprocessar")
+async def reprocessar_corte(job_id: str, index: int, body: ReprocessarIn):
+    """Redo one clip from the original video (gaming/reprocessar.py), in the
+    background; GET the same path for its progress."""
+    import sys
+    from gaming import reprocessar
+    _check_id(job_id)
+    if not 0 <= index <= 999:
+        raise HTTPException(status_code=400, detail="Corte inválido")
+    job_dir = os.path.join(_out(), job_id)
+    if not glob.glob(os.path.join(job_dir, "*_metadata.json")):
+        raise HTTPException(status_code=404, detail="Corte não encontrado")
+    st = reprocessar.ler_status(job_dir, index)
+    if st.get("estado") == "rodando" and time.time() - (st.get("atualizado") or 0) < 1800:
+        raise HTTPException(status_code=409, detail="Este corte já está sendo reprocessado")
+    env = {**os.environ, "OUTPUT_DIR": os.path.abspath(_out()), "UPLOAD_DIR": os.path.abspath("uploads"),
+           "PYTHONUNBUFFERED": "1"}
+    with _uploads_env(env):
+        if not reprocessar.fonte(job_id):
+            raise HTTPException(status_code=409, detail="O vídeo original deste corte já foi apagado; não dá para reprocessar.")
+    reprocessar.gravar_status(job_dir, index, estado="rodando", modo=body.modo, etapa="Começando",
+                              inicio=time.time(), erro=None)
+    log = open(os.path.join(job_dir, f".reprocessar_{index}.log"), "a", encoding="utf-8")
+    subprocess.Popen([sys.executable, "-m", "gaming.reprocessar", job_id, str(index), body.modo],
+                     cwd=os.path.dirname(os.path.abspath(__file__)), env=env, stdout=log, stderr=subprocess.STDOUT,
+                     start_new_session=True)
+    log.close()
+    return reprocessar.ler_status(job_dir, index)
+
+
+@router.get("/api/gaming/clips/{job_id}/{index}/reprocessar")
+async def reprocessar_status(job_id: str, index: int):
+    from gaming import reprocessar
+    _check_id(job_id)
+    return reprocessar.ler_status(os.path.join(_out(), job_id), index)
+
+
+class _uploads_env:
+    """Point gaming.reprocessar's folder lookups at the server's folders."""
+    def __init__(self, env):
+        self.env, self.antes = env, {}
+
+    def __enter__(self):
+        for k in ("OUTPUT_DIR", "UPLOAD_DIR"):
+            self.antes[k] = os.environ.get(k)
+            os.environ[k] = self.env[k]
+
+    def __exit__(self, *a):
+        for k, v in self.antes.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
 def _clean_clip_file(job_dir, base, index, fallback_url):
     """The clip without burned captions or hook (they would sit under the
     thumbnail text); else whatever file the clip currently serves."""

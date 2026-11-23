@@ -2195,12 +2195,18 @@ if __name__ == '__main__':
 
                 try:
                     # ffmpeg cut — re-encoding for precision on strict seconds
+                    # Gaming: this cut is only an intermediate (montage,
+                    # opening and captions re-encode it), so near-lossless.
+                    corte_args = video_encode_args(QUALITY_FAST)
+                    if os.path.exists(os.path.join(output_dir, "gaming_job.json")) and "-crf" in corte_args:
+                        corte_args = list(corte_args)
+                        corte_args[corte_args.index("-crf") + 1] = "12"
                     cut_command = [
                         'ffmpeg', '-y',
                         '-ss', str(start),
                         '-to', str(end),
                         '-i', input_video,
-                        *video_encode_args(QUALITY_FAST),
+                        *corte_args,
                         *audio_encode_args(),
                         clip_temp_path
                     ]
