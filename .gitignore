@@ -61,4 +61,5 @@ graphify-out/.graphify_*.json
 prontos/
 
 # Understand-Anything: grafo do projeto (gerado; abre no dashboard da skill)
-.ua/
+.ua/*
+!.ua/.understandignore
