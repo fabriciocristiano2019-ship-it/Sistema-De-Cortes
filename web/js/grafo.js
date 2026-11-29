@@ -1,10 +1,10 @@
-// "Cérebro do sistema" tab: the CodeGraph index drawn as a slowly turning sphere.
-// Each dot is a file, class or function; each line is a call, import or "contains".
-// Drag to turn, wheel to zoom, hover to read a name, click to light up its links.
+// Aba "Cérebro do sistema": o índice do CodeGraph desenhado como uma esfera girando devagar.
+// Cada bolinha é um arquivo, classe ou função; cada linha é uma chamada, um import ou um "contém".
+// Arraste para girar, roda do mouse para aproximar, passe o mouse para ler o nome, clique para acender as ligações.
 import { $, aviso } from './util.js';
 import { api } from './api.js';
 
-const CORES = {            // RGB per part of the studio
+const CORES = {            // RGB de cada parte do sistema
   pipeline: [255, 45, 149],
   backend: [0, 229, 255],
   web: [124, 77, 255],
@@ -16,8 +16,8 @@ const NOMES = { pipeline: 'Pipeline (agentes)', backend: 'Backend', web: 'Interf
 const TAMANHO = { file: 4.2, class: 3.4, route: 3.2, function: 2.2, method: 2.0 };
 
 let G = null;          // { nos, arestas, fonte, grupos }
-let P = [];            // 3D position of each node on the unit sphere
-let viz = [];          // neighbours of each node
+let P = [];            // posição 3D de cada peça na esfera de raio 1
+let viz = [];          // vizinhos de cada peça
 let rot = { x: -0.35, y: 0 };
 let vel = { x: 0, y: 0.0025 };
 let zoom = 1;
@@ -30,7 +30,7 @@ let canvas, ctx;
 
 function layout() {
   const n = G.nos.length;
-  // start: Fibonacci sphere, nodes ordered by group so each part forms a band
+  // começo: esfera de Fibonacci, peças ordenadas por grupo para cada parte formar uma faixa
   const ordem = G.nos.map((no, i) => i).sort((a, b) => (G.nos[a].grupo + G.nos[a].arquivo).localeCompare(G.nos[b].grupo + G.nos[b].arquivo));
   P = new Array(n);
   const ouro = Math.PI * (3 - Math.sqrt(5));
@@ -41,7 +41,7 @@ function layout() {
   });
   viz = G.nos.map(() => []);
   for (const [a, b] of G.arestas) { viz[a].push(b); viz[b].push(a); }
-  // a few rounds of pulling linked nodes together, then back onto the sphere
+  // algumas rodadas puxando as peças ligadas uma para a outra, depois de volta para a esfera
   for (let it = 0; it < 25; it++) {
     const novo = P.map((p) => p.slice());
     for (const [a, b] of G.arestas) {
@@ -50,7 +50,7 @@ function layout() {
         novo[a][d] += m; novo[b][d] -= m;
       }
     }
-    for (let i = 0; i < n; i++) {   // light repulsion from a random sample keeps it spread
+    for (let i = 0; i < n; i++) {   // uma repulsão leve com uma amostra mantém tudo espalhado
       for (let s = 0; s < 6; s++) {
         const j = (i * 7 + s * 131 + it * 17) % n;
         if (j === i) continue;
@@ -88,7 +88,7 @@ function desenhar() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
   if (!G) return;
-  // halo
+  // brilho em volta
   const raio = Math.min(w, h) * 0.38 * zoom;
   const halo = ctx.createRadialGradient(w / 2, h / 2, raio * 0.2, w / 2, h / 2, raio * 1.25);
   halo.addColorStop(0, 'rgba(124,77,255,0.10)');
@@ -102,7 +102,7 @@ function desenhar() {
   const ligados = new Set(foco >= 0 ? [foco, ...viz[foco]] : []);
   const temFiltro = !!filtro;
 
-  // lines
+  // linhas
   ctx.lineWidth = 0.7;
   for (const [a, b] of G.arestas) {
     const A = pr[a], B = pr[b];
@@ -114,7 +114,7 @@ function desenhar() {
     ctx.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},${alfa})`;
     ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
   }
-  // dots, back to front
+  // bolinhas, de trás para a frente
   const ordem = pr.map((p, i) => i).sort((a, b) => pr[a].z - pr[b].z);
   for (const i of ordem) {
     const p = pr[i];
@@ -130,7 +130,7 @@ function desenhar() {
     ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.shadowBlur = 0;
-  // labels: the focused node, its neighbours, and files on the front side
+  // nomes: a peça em foco, as vizinhas e os arquivos do lado da frente
   ctx.font = '600 11px Inter, system-ui, sans-serif';
   ctx.textBaseline = 'middle';
   for (const i of ordem) {
@@ -195,7 +195,7 @@ function legenda() {
   }));
   $('#grafo-fonte').textContent = G.fonte === 'codegraph'
     ? `CodeGraph · ${G.nos.length} peças · ${G.arestas.length} ligações`
-    : `Varredura do estúdio (sem CodeGraph) · ${G.nos.length} peças · ${G.arestas.length} ligações`;
+    : `Varredura do sistema (sem CodeGraph) · ${G.nos.length} peças · ${G.arestas.length} ligações`;
 }
 
 async function carregar(novo) {

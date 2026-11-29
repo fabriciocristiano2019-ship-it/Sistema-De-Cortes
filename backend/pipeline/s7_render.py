@@ -1,15 +1,15 @@
 """Etapa 7 · H.E.R.B.I.E. · Renderização final (1080x1920, 30 fps, loudnorm).
 
-Two FFmpeg passes driven by timeline.json:
+Duas passadas do FFmpeg guiadas pelo timeline.json:
 
-1. Cut the silences out of the raw video (frame-exact ``select``), keeping
-   the source resolution.
-2. Compose the vertical video: presenter framed on the face, punch-in zooms,
-   scenes full screen with the presenter in a rounded card, every caption /
-   sticker / stamp / title drawn by Pillow as a timed overlay, the progress
-   bar, the music ducking under the voice, the effects, and EBU R128 loudness.
+1. Tira os silêncios do vídeo bruto (``select`` exato no quadro), mantendo
+   a resolução original.
+2. Monta o vídeo vertical: apresentador enquadrado no rosto, zooms, cenas em
+   tela cheia com o apresentador num cartão arredondado, cada legenda / selo /
+   carimbo / título desenhado pelo Pillow como sobreposição no tempo certo, a
+   barra de progresso, a música abaixando sob a voz, os efeitos e o volume EBU R128.
 
-Every few hundred milliseconds it reports "quadro X de Y" to the studio.
+A cada algumas centenas de milissegundos avisa o sistema: "quadro X de Y".
 """
 import time
 from datetime import datetime
@@ -34,7 +34,7 @@ def _par(x):
 
 
 def enquadrar(sw, sh, rosto):
-    """Crop (w, h, x, y) of the source that becomes the full 9:16 frame, centered on the face."""
+    """Recorte (l, a, x, y) do bruto que vira o quadro 9:16 inteiro, centrado no rosto."""
     fx = (rosto[0] + rosto[2] / 2) * sw
     fy = (rosto[1] + rosto[3] / 2) * sh
     if sw / sh > 9 / 16:
@@ -51,7 +51,7 @@ def enquadrar(sw, sh, rosto):
 
 
 def recorte_pip(sw, sh, rosto):
-    """Crop of the source shown in the presenter card: the face with some shoulders."""
+    """Recorte do bruto mostrado no cartão do apresentador: o rosto com um pouco dos ombros."""
     p = LAYOUT["pip"]
     aspecto = (p["w"] * W) / (p["h"] * H)
     fx = (rosto[0] + rosto[2] / 2) * sw
@@ -67,10 +67,10 @@ def recorte_pip(sw, sh, rosto):
 
 
 # --------------------------------------------------------------------------- #
-# Overlay states: everything drawn on top, as a timed sequence of PNGs
+# Estados de sobreposição: tudo o que é desenhado por cima, como uma sequência de PNGs no tempo
 # --------------------------------------------------------------------------- #
 def elementos(tl):
-    """[(ini, fim, z, chave)] of everything drawn over the video."""
+    """[(ini, fim, z, chave)] de tudo o que é desenhado sobre o vídeo."""
     el = []
     um = 1 / FPS
     for c in timeline.faixa(tl, "legendas")["clipes"]:
@@ -83,7 +83,7 @@ def elementos(tl):
             fim = ws[j + 1]["i"] if j + 1 < len(ws) else c["fim"]
             if fim <= ini:
                 continue
-            if j == 0:                                     # pop in
+            if j == 0:                                     # surge
                 el.append((ini, min(fim, ini + um), 3, ("leg", c["id"], j, 1.14)))
                 el.append((ini + um, min(fim, ini + 2 * um), 3, ("leg", c["id"], j, 1.06)))
                 ini += 2 * um
@@ -110,7 +110,7 @@ def elementos(tl):
 
 
 def estados(el, dur):
-    """Merge the elements into consecutive states: [(ini, fim, (chaves...))]."""
+    """Junta os elementos em estados seguidos: [(ini, fim, (chaves...))]."""
     marcas = sorted({0.0, q(dur)} | {a for a, _, _, _ in el} | {b for _, b, _, _ in el})
     marcas = [m for m in marcas if 0 <= m <= q(dur)]
     out = []
@@ -151,7 +151,7 @@ def desenhar_estado(tl, chaves, indice):
 
 
 def gerar_sobreposicoes(ctx, tl, pasta):
-    """Write the overlay PNGs and the ffconcat that plays them in time."""
+    """Grava os PNGs de sobreposição e o ffconcat que toca cada um no tempo."""
     pasta.mkdir(parents=True, exist_ok=True)
     for velho in pasta.glob("*.png"):
         velho.unlink()
@@ -170,13 +170,13 @@ def gerar_sobreposicoes(ctx, tl, pasta):
             t0 = time.time()
             ctx.ev("render", AGENTE, fase="Desenhando legendas e selos", quadro=n + 1, quadros=len(sts))
     if sts:
-        linhas.append(f"file '{arquivos[sts[-1][2]]}'")      # concat demuxer: repeat the last one
+        linhas.append(f"file '{arquivos[sts[-1][2]]}'")      # demuxer concat: repete o último
     (pasta / "sobreposicoes.ffconcat").write_text("\n".join(linhas) + "\n", encoding="utf-8")
     return pasta / "sobreposicoes.ffconcat", len(arquivos)
 
 
 # --------------------------------------------------------------------------- #
-# FFmpeg passes
+# Passadas do FFmpeg
 # --------------------------------------------------------------------------- #
 def _script(ctx, nome, grafo):
     arq = ctx.caminho("render", nome)
@@ -198,7 +198,7 @@ def _rodar_grafo(ctx, entradas, grafo_arq, saida_args, total_quadros, fase):
     try:
         ffmpeg.rodar_com_progresso(args, progresso, cancelar=ctx.cancelado)
     except ffmpeg.FFmpegError as e:
-        if "filter_complex_script" in str(e) and "nrecognized" in str(e):   # FFmpeg 8 renamed the option
+        if "filter_complex_script" in str(e) and "nrecognized" in str(e):   # o FFmpeg 8 mudou o nome da opção
             args = [*entradas, "-/filter_complex", grafo_arq, *saida_args]
             ffmpeg.rodar_com_progresso(args, progresso, cancelar=ctx.cancelado)
         else:
@@ -206,7 +206,7 @@ def _rodar_grafo(ctx, entradas, grafo_arq, saida_args, total_quadros, fase):
 
 
 def cortar_bruto(ctx, tl):
-    """Pass 1: the raw video with the silences removed (source resolution)."""
+    """Passada 1: o vídeo bruto sem os silêncios (resolução original)."""
     fonte = tl["fontes"]["principal"]
     regioes = tl["cortes"]
     expr = "+".join(f"gte(t,{a - 0.004:.4f})*lt(t,{b - 0.004:.4f})" for a, b in regioes)
@@ -233,7 +233,7 @@ def _soma(janelas, var="t"):
 
 
 def compor(ctx, tl, bruto, sobreposicoes, saida):
-    """Pass 2: the final vertical video."""
+    """Passada 2: o vídeo vertical final."""
     fonte = tl["fontes"]["principal"]
     dur = tl["projeto"]["duracao"]
     sw, sh = fonte["largura"], fonte["altura"]
@@ -303,7 +303,7 @@ def compor(ctx, tl, bruto, sobreposicoes, saida):
         atual = "cb"
     grafo.append(f"[{atual}]format=yuv420p[vout]")
 
-    # ---- audio
+    # ---- áudio
     mix = []
     ducking = audio.get("ducking", True) and tl["fontes"].get("musica")
     grafo.append(f"[0:a]asetpts=PTS-STARTPTS,volume={audio.get('voz_db', 0):.1f}dB"
@@ -365,7 +365,7 @@ def executar(ctx):
     if dur <= 0:
         raise ValueError("A linha do tempo está vazia.")
     t0 = time.time()
-    ctx.cartao(AGENTE, "render", "Conferência e render")
+    ctx.cartao(AGENTE, "render", "Conferência e renderização")
     tl["render"] = {"estado": "renderizando", "saida": None}
     ctx.tarefa(AGENTE, "Desenhando legendas, selos e título")
     sobre, n_png = gerar_sobreposicoes(ctx, tl, ctx.pasta / "render" / "sobreposicoes")
@@ -389,6 +389,6 @@ def executar(ctx):
     ctx.ev("render_fim", AGENTE, **tl["render"], nome=nome)
     ctx.log(f"Vídeo pronto: output/{nome} ({tamanho:.1f} MB, {info['largura']}x{info['altura']}, "
             f"{info['duracao']:.1f} s) em {segundos:.0f} s.", "ok", AGENTE)
-    ctx.cartao(AGENTE, "render", "Conferência e render", estado="fechar")
+    ctx.cartao(AGENTE, "render", "Conferência e renderização", estado="fechar")
     ctx.cartao("vision", "conferencia", "Conferência", estado="fechar")
     return f"{nome} · {tamanho:.1f} MB"

@@ -1,5 +1,5 @@
-"""The studio's current project: which video, where its files are, and the
-pipeline thread. One project at a time, like a desk with one video on it."""
+"""O projeto atual do sistema: qual vídeo, onde ficam os arquivos e a thread do
+pipeline. Um projeto de cada vez, como uma mesa com um vídeo em cima."""
 import copy
 import threading
 from pathlib import Path
@@ -17,11 +17,11 @@ class Sessao:
         self.thread = None
         self.estado = "parado"         # parado | preparando | rodando | pronto | erro
         self.erro = None
-        self.sub = None                # the cut being edited / last cut edited (modo cortes)
-        self.cortes = []               # plan + results of the last modo cortes run
+        self.sub = None                # o corte em edição / o último corte editado (modo cortes)
+        self.cortes = []               # plano + resultados da última rodada do modo cortes
         self.lock = threading.RLock()
 
-    # -- project -----------------------------------------------------------
+    # -- projeto -----------------------------------------------------------
     def abrir(self, projeto):
         with self.lock:
             self.projeto = projeto
@@ -50,7 +50,7 @@ class Sessao:
         p = Path(self.projeto["entrada"])
         return (p if p.is_absolute() else config.RAIZ / p).exists()
 
-    # -- running -----------------------------------------------------------
+    # -- execução ----------------------------------------------------------
     def rodando(self):
         return self.thread is not None and self.thread.is_alive()
 
@@ -85,7 +85,7 @@ class Sessao:
                     ok = self._cortes(ctx) if em_cortes else pipeline.executar(ctx, etapas)
                     atual = self.ctx or ctx
                     self.estado = "pronto" if ok else ("parado" if atual.cancelado() else "erro")
-                except Exception as e:  # noqa: BLE001 - reported to the studio
+                except Exception as e:  # noqa: BLE001 - informado no sistema
                     self.estado, self.erro = "erro", str(e)
                     BUS.publicar("execucao", "jarvis", estado="erro", erro=str(e))
                 finally:
@@ -97,7 +97,7 @@ class Sessao:
             self.thread.start()
 
     def _cortes(self, ctx):
-        """Modo cortes: A.I.D.A. picks the moments, then each cut runs the whole pipeline."""
+        """Modo cortes: a A.I.D.A. escolhe os momentos e cada corte roda o pipeline inteiro."""
         c = self.projeto.get("cortes") or {}
         ctx.ev("cortes_inicio", "aida", quantidade=int(c.get("quantidade", 3)), duracao=float(c.get("duracao", 45)))
         planos = cortes.preparar(ctx, int(c.get("quantidade", 3)), float(c.get("duracao", 45)))
@@ -121,7 +121,7 @@ class Sessao:
         for c in {id(x): x for x in (self.ctx, getattr(self, "_mestre", None)) if x}.values():
             c.cancelar()
 
-    # -- edits from the page (or from Claude Code through the API) ----------
+    # -- edições vindas da página (ou do Claude Code pela API) ----------------
     def timeline_atual(self):
         if self.ctx is not None and self.ctx.tl is not None:
             return self.ctx.tl

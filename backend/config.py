@@ -1,11 +1,11 @@
-"""Paths and settings of the Sistema de Cortes.
+"""Pastas e configurações do Sistema de Cortes.
 
-Everything lives inside the project folder so it runs the same on Windows,
-macOS and Linux, straight from Claude Code, with no admin rights:
+Tudo fica dentro da pasta do projeto, para rodar igual no Windows, macOS e
+Linux, direto pelo Claude Code, sem precisar de administrador:
 
-    input/   the raw video (video.mp4), B-roll in input/broll, music in input/music
-    data/    per-project working files (timeline.json, events.jsonl, audio, frames)
-    output/  the finished vertical videos
+    input/   o vídeo bruto (video.mp4), cenas de apoio em input/broll, trilhas em input/music
+    data/    arquivos de trabalho de cada projeto (timeline.json, events.jsonl, áudio, quadros)
+    output/  os vídeos verticais prontos
 """
 import os
 from pathlib import Path
@@ -27,9 +27,9 @@ AUDIO_EXT = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"}
 
 
 def carregar_env(caminho=None):
-    """Read KEY=value lines from .env into os.environ (never overrides what is set).
+    """Lê as linhas CHAVE=valor do .env para o os.environ (nunca sobrescreve o que já existe).
 
-    A tiny parser on purpose: one less dependency to install on the user's PC.
+    Um leitor pequeno de propósito: uma dependência a menos para instalar no PC do dono.
     """
     caminho = Path(caminho or RAIZ / ".env")
     if not caminho.exists():

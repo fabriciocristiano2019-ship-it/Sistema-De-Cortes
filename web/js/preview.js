@@ -1,7 +1,7 @@
-// The 9:16 preview: composes the edit live from the timeline (presenter
-// framed on the face, scenes with the presenter in a card, captions with the
-// spoken word lit, stickers, stamps, title, progress bar, music with ducking).
-// After the render it can also play the final .mp4.
+// A prévia 9:16: monta a edição ao vivo a partir da linha do tempo (apresentador
+// enquadrado no rosto, cenas com o apresentador num cartão, legendas com a
+// palavra falada acesa, selos, carimbos, título, barra de progresso, música abaixando na fala).
+// Depois do render, também toca o .mp4 final.
 import { S, faixa, duracao } from './store.js';
 import { $, el, tempo, clamp, dbParaGanho } from './util.js';
 
@@ -79,7 +79,7 @@ export function mostrarFinal(ligar) {
     pausar();
     if (finalVideo.dataset.src !== S.saida.url) { finalVideo.dataset.src = S.saida.url; finalVideo.src = `${S.saida.url}?v=${Date.now()}`; }
   } else finalVideo.pause();
-  $('#ver-final').textContent = modoFinal ? 'Voltar à composição' : 'Ver render final';
+  $('#ver-final').textContent = modoFinal ? 'Voltar à composição' : 'Ver vídeo final';
 }
 
 export function marcarAnalise(ligado, texto) {
@@ -132,7 +132,7 @@ function passo(agora) {
   requestAnimationFrame(passo);
 }
 
-// ---- time mapping -----------------------------------------------------------
+// ---- conversão de tempo --------------------------------------------------------
 function clipeEm(lista, t) {
   for (const c of lista) if (t >= c.inicio && t < c.fim) return c;
   return null;
@@ -169,7 +169,7 @@ function sincronizar(forcar) {
   } else if (!musica.paused) musica.pause();
 }
 
-// ---- framing (same math as the render) -------------------------------------
+// ---- enquadramento (a mesma conta do render) --------------------------------
 function enquadrar(sw, sh, r) {
   const fx = (r[0] + r[2] / 2) * sw;
   const fy = (r[1] + r[3] / 2) * sh;
@@ -202,7 +202,7 @@ function posicionar(video, caixaW, caixaH, recorte) {
   video.style.top = `${-recorte.cy * e}px`;
 }
 
-// ---- drawing ----------------------------------------------------------------
+// ---- desenho ------------------------------------------------------------------
 let legChave = '';
 let fxChave = '';
 
@@ -221,7 +221,7 @@ function desenhar() {
   }
   base.style.visibility = camadas.apresentador ? 'visible' : 'hidden';
   const pronto = tl && !S.bruto && tl.cortes && tl.cortes.length;
-  // zoom punch-ins
+  // zooms
   const fx = pronto ? (faixa('destaques') || { clipes: [] }).clipes : [];
   const cenas = pronto ? (faixa('cenas') || { clipes: [] }).clipes : [];
   const cena = camadas.cenas ? clipeEm(cenas, T) : null;
@@ -229,7 +229,7 @@ function desenhar() {
   const fy = rosto[1] + rosto[3] / 2;
   base.style.transformOrigin = `50% ${Math.round(fy * 100)}%`;
   base.style.transform = zoom ? `scale(${zoom.escala || 1.12})` : '';
-  // scene + presenter card
+  // cena + cartão do apresentador
   cenaCamada.hidden = !cena;
   if (cena) {
     const m = cena.midia || {};
@@ -249,10 +249,10 @@ function desenhar() {
     Object.assign(pip.style, { left: `${p.x * 100}%`, top: `${p.y * 100}%`, width: `${p.w * 100}%`, height: `${p.h * 100}%` });
     if (pipVideo.videoWidth) posicionar(pipVideo, p.w * W, p.h * H, recortePip(pipVideo.videoWidth, pipVideo.videoHeight, rosto, (p.w * 1080) / (p.h * 1920)));
   } else if (!pipVideo.paused) pipVideo.pause();
-  // flash on scene changes
+  // flash nas trocas de cena
   const fl = fx.find((f) => f.tipo === 'flash' && T >= f.inicio && T < f.fim);
   flash.style.opacity = fl ? String(Math.max(0, 0.85 - (T - fl.inicio) * 6)) : '0';
-  // progress bar
+  // barra de progresso
   barra.hidden = !(pronto && tl.estilo.barra_progresso !== false);
   barra.style.width = `${(T / Math.max(0.1, duracao())) * 100}%`;
   desenharLegenda(W, pronto);

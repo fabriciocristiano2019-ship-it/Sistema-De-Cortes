@@ -1,8 +1,8 @@
 """Etapa 4 · VERONICA · Voz, trilha e ajustes.
 
-Picks the soundtrack (the first file in input/music, or one composed on the
-spot), measures how loud the voice is, plans the ducking (the music drops
-whenever someone speaks) and prepares the little whoosh/pop effects.
+Escolhe a trilha (o primeiro arquivo de input/music, ou uma composta na hora),
+mede o volume da voz, planeja o ducking (a música abaixa sempre que alguém
+fala) e prepara os efeitos de whoosh e pop.
 """
 import json
 import re
@@ -19,7 +19,7 @@ def _pasta(rel):
 
 
 def medir_lufs(arquivo):
-    """Integrated loudness (LUFS) of a file's audio, by FFmpeg's loudnorm analysis."""
+    """Volume integrado (LUFS) do áudio de um arquivo, pela análise loudnorm do FFmpeg."""
     try:
         r = ffmpeg.rodar(["-i", arquivo, "-vn", "-af", "loudnorm=print_format=json", "-f", "null", "-"])
     except ffmpeg.FFmpegError:
@@ -55,7 +55,7 @@ def executar(ctx):
                 ctx.log(f"Trilha do Openverse: {achada['credito']}", "ok", AGENTE)
             else:
                 ctx.log(f"Nada no Openverse para \"{termos}\".", "aviso", AGENTE)
-        except Exception as e:  # noqa: BLE001 - offline or rate limited: compose one instead
+        except Exception as e:  # noqa: BLE001 - sem internet ou limite de uso: compõe uma trilha
             ctx.log(f"Openverse indisponível ({e}). Vou compor a trilha.", "aviso", AGENTE)
     if musica is not None:
         pass
@@ -80,7 +80,7 @@ def executar(ctx):
     lufs = medir_lufs(tl["fontes"]["principal"]["caminho"]) if tl["fontes"]["principal"]["tem_audio"] else None
     tl["audio"]["voz_lufs"] = lufs
 
-    # music ducks under every stretch of speech (in output time)
+    # a música abaixa em cada trecho de fala (no tempo do vídeo final)
     cortes = timeline.Cortes(tl["cortes"])
     fala = []
     for a, b in tl["transcricao"].get("regioes_fala") or []:
@@ -108,7 +108,7 @@ def executar(ctx):
     ctx.ev("mixagem", AGENTE, voz_lufs=lufs, alvo_lufs=tl["audio"]["alvo_lufs"], ducking=fala,
            musica_db=tl["audio"]["musica_db"], voz_db=tl["audio"]["voz_db"])
     if lufs is not None:
-        ctx.log(f"Voz medida em {lufs:.1f} LUFS; o render normaliza para {tl['audio']['alvo_lufs']:.0f} LUFS.", "ok", AGENTE)
+        ctx.log(f"Voz medida em {lufs:.1f} LUFS; a renderização normaliza para {tl['audio']['alvo_lufs']:.0f} LUFS.", "ok", AGENTE)
     ctx.log(f"Trilha: {nome}. Ela abaixa sozinha em {len(fala)} trechos de fala.", "ok", AGENTE)
     ctx.cartao(AGENTE, "trilha", "Trilha e mixagem", estado="fechar")
-    return f"{nome} · ducking em {len(fala)} falas"
+    return f"{nome} · abaixa em {len(fala)} falas"

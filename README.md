@@ -6,7 +6,7 @@ você joga um vídeo bruto e vê os agentes trabalhando. Eles:
 - ouvem o áudio e transcrevem;
 - cortam os silêncios com a tesoura;
 - separam o roteiro por assunto;
-- pegam cada cena da pasta de B-roll e arrastam para a linha do tempo;
+- pegam cada cena da pasta de cenas de apoio e arrastam para a linha do tempo;
 - colocam legendas, selos, trilha e efeitos;
 - renderizam o .mp4 contando quadro a quadro.
 
@@ -15,8 +15,8 @@ Roda no seu computador, aberto pelo Claude Code ou com dois cliques. Não precis
 ## Ligar
 
 1. Instale o **Python 3.10 ou mais novo** ([python.org](https://www.python.org/downloads/)). No Windows, marque *Add python.exe to PATH*. Não precisa de administrador.
-2. Abra a pasta do estúdio:
-   - **No Claude Code:** peça "liga o estúdio".
+2. Abra a pasta do sistema:
+   - **No Claude Code:** peça "liga o sistema".
    - **No Windows:** dê dois cliques em `iniciar.bat`.
    - **No terminal:** rode `python iniciar.py`.
 3. O navegador abre em **http://localhost:3010**.
@@ -27,15 +27,15 @@ Sem vídeo em `input/`, ele abre a **demonstração**: um apresentador animado, 
 
 ```bash
 python iniciar.py --demo        # demonstração
-python iniciar.py --headless    # só no terminal; o vídeo vai para output/
+python iniciar.py --so-terminal # só no terminal; o vídeo vai para output/
 python iniciar.py --porta 3011  # outra porta
 ```
 
 ## Usar com o seu vídeo
 
-Para dar o vídeo ao estúdio:
+Para dar o vídeo ao sistema:
 
-- arraste o vídeo para a prévia no estúdio; ou
+- arraste o vídeo para a prévia do sistema; ou
 - clique em **Novo vídeo**; ou
 - salve o arquivo como `input/video.mp4`.
 
@@ -44,16 +44,16 @@ Pastas de apoio (todas opcionais):
 | Pasta | O que colocar |
 |---|---|
 | `input/broll/` | Cenas para cobrir a fala (vídeos ou imagens). **O nome do arquivo é a etiqueta**: `relogio-tempo-horas.mp4` entra quando alguém fala "horas". |
-| `input/music/` | A trilha. Sem nada aqui, o estúdio compõe uma na hora (90 BPM, livre de direitos). |
+| `input/music/` | A trilha. Sem nada aqui, o sistema compõe uma na hora (90 BPM, livre de direitos). |
 | `input/video.srt` | Uma legenda pronta, se você tiver. Ela substitui a transcrição. |
 
 O vídeo pronto vai para `output/nome-do-projeto_data-hora.mp4`. Nada é sobrescrito.
 
 ## A tela
 
-- **Esquerda:** as 7 etapas do pipeline com o estado ao vivo e os detalhes de cada uma. Embaixo, o **Código** que o agente está "escrevendo" e o **Terminal** com o log e "Renderizando quadro X / Y".
+- **Esquerda:** as 7 etapas com o estado ao vivo e os detalhes de cada uma. Embaixo, o **Código** que o agente está "escrevendo" e o **Terminal** com o log e "Renderizando quadro X / Y".
 - **Centro:** a prévia 9:16, montada ao vivo. Mostra o apresentador enquadrado no rosto, as cenas com o apresentador no cartão, as legendas com a palavra falada acesa, os selos, o carimbo, o título e a barra de progresso. Tem botões para ligar e desligar cada camada, play, busca e lista de assuntos.
-- **Direita:** a onda da voz e da trilha, a mixagem (voz, trilha, efeitos, ducking, normalização), o estilo das legendas e da cor, e a exportação com a conferência.
+- **Direita:** a onda da voz e da trilha, a mixagem (voz, trilha, efeitos, trilha abaixando na fala, normalização), o estilo das legendas e da cor, e a exportação com a conferência.
 - **Embaixo:** a linha do tempo, com régua, capítulos e 5 faixas coloridas: Vídeo/Cenas, Apresentador, Legendas, Destaques e Música/Áudio. Ela tem zoom (Ctrl + roda do mouse) e agulha sincronizada. **Clique num bloco** para mudar o texto ou o tempo e renderizar de novo.
 - **Rever a edição** repete tudo do começo, do jeito que aconteceu. **1× 2× 4×** e **Pular** controlam a velocidade das animações.
 
@@ -64,13 +64,13 @@ O vídeo pronto vai para `output/nome-do-projeto_data-hora.mp4`. Nada é sobresc
 | J.A.R.V.I.S. | Orquestra tudo | — |
 | F.R.I.D.A.Y. | Áudio e transcrição (faster-whisper) | — |
 | K.A.R.E.N. | Roteiro por assunto, cortes de silêncio | Apresentador |
-| E.D.I.T.H. | Cenas e B-roll | Vídeo / Cenas |
-| VERONICA | Trilha, ducking, volume, efeitos sonoros | Música / Áudio |
+| E.D.I.T.H. | Cenas de apoio | Vídeo / Cenas |
+| VERONICA | Trilha (abaixando na fala), volume, efeitos sonoros | Música / Áudio |
 | JOCASTA | Legendas sincronizadas | Legendas |
 | VISION | Montagem: título, zoom, selos, carimbo, flash, conferência | Destaques |
 | H.E.R.B.I.E. | Renderização FFmpeg (1080×1920, 30 fps, loudnorm −14 LUFS) | — |
 
-Tudo o que aparece na tela vem do pipeline de verdade. Cada agente publica um evento, por exemplo "E.D.I.T.H. colocou esta cena aos 12,4 s". A página anima esse evento: a esfera voa até o item, pega e solta na linha do tempo. Nada é encenado.
+Tudo o que aparece na tela vem das etapas de verdade. Cada agente publica um evento, por exemplo "E.D.I.T.H. colocou esta cena aos 12,4 s". A página anima esse evento: a esfera voa até o item, pega e solta na linha do tempo. Nada é encenado.
 
 ## Vídeo longo → vários cortes
 
@@ -85,7 +85,7 @@ editar de novo o vídeo que já está no sistema.
 
 1. A **A.I.D.A.** ouve o vídeo inteiro uma vez (Whisper).
 2. Ela dá nota a cada trecho e escolhe os melhores, sem repetir trecho. A nota considera fala corrida, palavras fortes, os assuntos que mais aparecem, um começo que prende (pergunta, número, "você") e um final que fecha a frase.
-3. Cada corte passa pelo pipeline inteiro, um de cada vez, na sua frente.
+3. Cada corte passa por todas as etapas, um de cada vez, na sua frente.
 4. Os vídeos ficam em `output/` (`nome-corte-1_…mp4`, `nome-corte-2_…mp4`…). A lista no painel tem o link de cada um.
 
 No terminal: `python iniciar.py --cortes 3 --duracao 45`.
@@ -101,7 +101,7 @@ O botão de engrenagem, no topo, abre as **Configurações**:
 - **Áudio:** volume da prévia e volume final do vídeo (-14 LUFS para YouTube, TikTok e Reels; -16 para podcast; -11 bem alto).
 - **Tela:** tela cheia, luzes RGB (ligadas, suaves ou desligadas), tamanho da tela (90 a 125%) e velocidade das animações.
 - **Edição:** idioma dos vídeos e precisão da transcrição (rápida, melhor ou máxima).
-- **Pastas:** abre, no seu PC, a pasta dos vídeos prontos, a de entrada, a de B-roll e a de trilhas.
+- **Pastas:** abre, no seu PC, a pasta dos vídeos prontos, a de entrada, a de cenas de apoio e a de trilhas.
 
 A tela cheia também liga e desliga com o botão ao lado da engrenagem ou com a tecla **F**.
 
@@ -113,7 +113,7 @@ sistema. Arraste para girar, use a roda do mouse para aproximar, clique numa bol
 ligações dela, e procure pelo nome.
 
 O mapa vem do CodeGraph (`.codegraph/codegraph.db`). **Atualizar grafo** roda o CodeGraph de novo
-(precisa do Node.js). Sem CodeGraph, o estúdio monta o mapa sozinho, lendo os próprios arquivos.
+(precisa do Node.js). Sem CodeGraph, o sistema monta o mapa sozinho, lendo os próprios arquivos.
 
 ## Economia de tokens
 
@@ -136,7 +136,7 @@ Copie `.env.example` para `.env`. Nada é obrigatório.
 
 ## Som
 
-Os efeitos (whoosh na troca de cena, pop nos selos, impacto no carimbo, riser antes da chamada final) vêm do **earshot**. Ele faz sons realistas por código, sem internet. Sem o earshot, o estúdio usa os sons próprios.
+Os efeitos (whoosh na troca de cena, pop nos selos, impacto no carimbo, riser antes da chamada final) vêm do **earshot**. Ele faz sons realistas por código, sem internet. Sem o earshot, o sistema usa os sons próprios.
 
 As skills de áudio para o Claude Code estão em `.claude/skills`: `earshot`, `real-sound` e `sfx-sync`. Veja `.claude/skills/LEIA-ME.md`.
 
@@ -163,12 +163,12 @@ conferencia   as checagens antes do render
 
 Os tempos dos clipes são no vídeo final. O clipe `apresentador` guarda também o `fonte_in`, que é o ponto do bruto de onde ele sai.
 
-A API é usada pelo Claude Code quando você pede uma mudança no chat. Com o cabeçalho `X-Agente: claude`, o estúdio mostra o cursor do Claude fazendo a mudança. Os exemplos estão no `CLAUDE.md`.
+A API é usada pelo Claude Code quando você pede uma mudança no chat. Com o cabeçalho `X-Agente: claude`, o sistema mostra o cursor do Claude fazendo a mudança. Os exemplos estão no `CLAUDE.md`.
 
 ## Estrutura
 
 ```text
-backend/            servidor (FastAPI) e pipeline
+backend/            servidor (FastAPI) e etapas
   pipeline/         s1_audio … s7_render: uma etapa por arquivo, um agente cada
   graficos.py       legendas, selos, carimbos e título (Pillow)
   efeitos.py        earshot, Openverse, síntese

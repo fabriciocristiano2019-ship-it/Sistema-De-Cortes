@@ -1,4 +1,4 @@
-// Left column (pipeline, code, terminal) and right column (audio, style, export).
+// Coluna da esquerda (pipeline, código, terminal) e da direita (áudio, estilo, exportação).
 import { S, faixa } from './store.js';
 import { $, $$, el, tempo, sleep } from './util.js';
 import { api } from './api.js';
@@ -56,7 +56,7 @@ function detalhes(id) {
   return out;
 }
 
-// ---- code panel: the agent "writes" the step's code -----------------------------
+// ---- painel de código: o agente "escreve" o código da etapa --------------------
 const PALAVRAS = new Set('def return import from for in if elif else while with as try except raise not and or None True False class lambda continue break yield pass global'.split(' '));
 function realcar(linha) {
   const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -119,7 +119,7 @@ export function progressoTerminal(r) {
   if (r.fase === 'Pronto') linhaRender = null;
 }
 
-// ---- right column -------------------------------------------------------------
+// ---- coluna da direita ---------------------------------------------------------
 let ondaRevelada = { voz: 1, musica: 1 };
 export function revelarOnda(qual) { ondaRevelada[qual] = 0; }
 

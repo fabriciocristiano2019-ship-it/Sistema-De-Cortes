@@ -1,7 +1,7 @@
-"""Everything drawn on top of the video, rendered with Pillow as transparent
-1080x1920 PNGs: captions (with the word being spoken highlighted), stickers,
-stamps, the opening title, the presenter's card frame, and the generated
-scene cards used when there is no B-roll for a topic.
+"""Tudo o que é desenhado por cima do vídeo, feito com o Pillow como PNGs
+transparentes de 1080x1920: legendas (com a palavra falada acesa), selos,
+carimbos, o título de abertura, a moldura do cartão do apresentador e as
+cenas geradas quando não há cena de apoio para um assunto.
 """
 import math
 import random
@@ -35,7 +35,7 @@ def _largura(texto, f, contorno=0):
 
 
 def _quebrar(palavras, f, max_w, contorno, espaco):
-    """Greedy line breaking; returns [[(idx, palavra), ...], ...]."""
+    """Quebra de linhas gulosa; devolve [[(idx, palavra), ...], ...]."""
     linhas, atual, w_atual = [], [], 0
     for i, p in enumerate(palavras):
         wp = _largura(p, f, contorno)
@@ -52,7 +52,7 @@ def _quebrar(palavras, f, max_w, contorno, espaco):
 
 
 def legenda(palavras, ativa, preset="bloco", maiusculas=True, escala=1.0, y_centro=None):
-    """Full-frame RGBA with the caption phrase; word ``ativa`` highlighted."""
+    """Quadro inteiro RGBA com a frase da legenda; a palavra ``ativa`` fica acesa."""
     st = LEGENDAS.get(preset, LEGENDAS["bloco"])
     palavras = [p.upper() if maiusculas else p for p in palavras]
     tamanho = st["tamanho"] * escala
@@ -112,7 +112,7 @@ def _girar_colar(base, peca, cx, cy, graus):
 
 
 def selo(texto, cor="#ffd23f", texto_cor="#111111", escala=1.0, y=None, x=None, graus=-4):
-    """A sticker like a price tag: bold text on a bright rounded block, tilted."""
+    """Um selo tipo etiqueta de preço: texto forte num bloco colorido arredondado, inclinado."""
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     f = fonte("Montserrat-Black.ttf", 62 * escala)
     tw = _largura(texto, f)
@@ -129,7 +129,7 @@ def selo(texto, cor="#ffd23f", texto_cor="#111111", escala=1.0, y=None, x=None, 
 
 
 def carimbo(texto, cor="#ff3b3b", escala=1.0, graus=-11, seed=5):
-    """A rubber stamp across the middle of the screen (e.g. LIXO!)."""
+    """Um carimbo atravessando o meio da tela (ex.: LIXO!)."""
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     f = fonte("Anton-Regular.ttf", 190 * escala)
     tw = _largura(texto, f)
@@ -141,7 +141,7 @@ def carimbo(texto, cor="#ff3b3b", escala=1.0, graus=-11, seed=5):
     dp.rounded_rectangle([borda // 2, borda // 2, pw - borda // 2, ph - borda // 2], radius=int(26 * escala),
                          outline=_rgb(cor), width=borda)
     dp.text(((pw - tw) / 2, 8 * escala), texto, font=f, fill=_rgb(cor))
-    # worn ink: punch random holes in the alpha so it reads as a stamp
+    # tinta gasta: fura a transparência em pontos aleatórios para parecer carimbo
     rng = random.Random(seed)
     alfa = peca.getchannel("A")
     da = ImageDraw.Draw(alfa)
@@ -155,7 +155,7 @@ def carimbo(texto, cor="#ff3b3b", escala=1.0, graus=-11, seed=5):
 
 
 def titulo(linhas, destaque=None, cor_destaque="#ff3d8b", escala=1.0):
-    """Opening title: each line in its own white block, like the reference shorts."""
+    """Título de abertura: cada linha no seu próprio bloco branco, como nos shorts de referência."""
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     f = fonte("Montserrat-Black.ttf", 58 * escala)
@@ -182,7 +182,7 @@ def titulo(linhas, destaque=None, cor_destaque="#ff3d8b", escala=1.0):
 
 
 def moldura_pip(cor="#9b7bff"):
-    """The presenter card's border and glow (the video goes inside it)."""
+    """A borda e o brilho do cartão do apresentador (o vídeo entra dentro dele)."""
     p = LAYOUT["pip"]
     x, y, w, h, r = p["x"] * W, p["y"] * H, p["w"] * W, p["h"] * H, p["raio"]
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -196,7 +196,7 @@ def moldura_pip(cor="#9b7bff"):
 
 
 def mascara_pip():
-    """Grayscale mask (white = visible) with the card's rounded corners."""
+    """Máscara em tons de cinza (branco = visível) com os cantos arredondados do cartão."""
     p = LAYOUT["pip"]
     w, h, r = int(p["w"] * W), int(p["h"] * H), p["raio"]
     m = Image.new("L", (w, h), 0)
@@ -213,7 +213,7 @@ PALETA_CENAS = [("#3b0764", "#ff3d8b"), ("#0c4a6e", "#22d3ee"), ("#064e3b", "#3d
 
 
 def cena(titulo_txt, palavra, indice=0, largura=W, altura=H):
-    """A generated scene for a topic with no B-roll: gradient, shapes, the topic in big type."""
+    """Uma cena gerada para um assunto sem cena de apoio: degradê, formas e o assunto em letras grandes."""
     import numpy as np
     c1, c2 = PALETA_CENAS[indice % len(PALETA_CENAS)]
     a, b = np.array(_rgb(c1)[:3], dtype=np.float32), np.array(_rgb(c2)[:3], dtype=np.float32)
@@ -258,7 +258,7 @@ def miniatura(img, largura=240):
 
 
 def curva_ease(x):
-    """easeOutBack-ish 0..1, used for pop-in scale states."""
+    """Curva tipo easeOutBack de 0 a 1, usada na escala dos elementos que surgem."""
     c1 = 1.70158
     c3 = c1 + 1
     return 1 + c3 * math.pow(x - 1, 3) + c1 * math.pow(x - 1, 2)

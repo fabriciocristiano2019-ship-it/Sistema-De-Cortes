@@ -1,4 +1,4 @@
-"""Small Portuguese text helpers: normalize, stop words, keywords, sentences."""
+"""Ajudantes de texto em português: normalizar, palavras vazias, palavras-chave, frases."""
 import re
 import unicodedata
 from collections import Counter
@@ -14,7 +14,7 @@ desse dessa deste desta nesse nessa neste nesta daqui disso disto né tá pra ge
 the and to of in is it you that
 """.split())
 
-# words that make a good sticker: money, time, numbers, extremes
+# palavras que dão um bom selo: dinheiro, tempo, números, extremos
 FORTES = set("""
 dinheiro grátis gratis lucro mesa horas minutos segundos dias anos milhões mil reais dólares
 nunca sempre erro errado certo segredo melhor pior único rápido fácil difícil incrível
@@ -62,7 +62,7 @@ def palavras_chave(textos, n=4):
 
 
 def frases(palavras, pausa=0.7):
-    """Group timed words into sentences (punctuation or a long pause ends one)."""
+    """Agrupa palavras com tempo em frases (pontuação ou uma pausa longa fecha a frase)."""
     out, atual = [], []
     for i, w in enumerate(palavras):
         if atual and w["i"] - atual[-1]["f"] > pausa:

@@ -14,7 +14,7 @@ from . import ffmpeg, texto, timeline
 from .pipeline import s1_audio
 
 AGENTE = "aida"
-FOLGA = 0.15          # s kept before the first word and after the last one
+FOLGA = 0.15          # segundos mantidos antes da primeira palavra e depois da última
 
 
 def _norm(p):
@@ -22,7 +22,7 @@ def _norm(p):
 
 
 def _nota(fs, chaves, alvo):
-    """Score of one window (list of sentences). Higher = better short."""
+    """Nota de uma janela (lista de frases). Quanto maior, melhor o corte."""
     ws = [w for f in fs for w in f["palavras"]]
     dur = fs[-1]["f"] - fs[0]["i"]
     if dur <= 0 or not ws:
@@ -53,10 +53,10 @@ def _nota(fs, chaves, alvo):
 
 
 def escolher(palavras, n, alvo, total):
-    """The N best non-overlapping windows of about ``alvo`` seconds.
+    """As N melhores janelas, sem sobrepor, de cerca de ``alvo`` segundos.
 
-    Returns [{ini, fim, nota, titulo, texto, motivos}] in video order.
-    Without words (no speech / no transcript) the video is split evenly.
+    Devolve [{ini, fim, nota, titulo, texto, motivos}] na ordem do vídeo.
+    Sem palavras (sem fala ou sem transcrição), o vídeo é dividido em partes iguais.
     """
     n = max(1, int(n))
     alvo = float(alvo)
@@ -75,7 +75,7 @@ def escolher(palavras, n, alvo, total):
             j = len(fr) - 1
             if fr[j]["f"] - fr[i]["i"] < min(alvo * 0.5, total * 0.8):
                 break
-        if fr[j]["f"] - fr[i]["i"] > alvo * 1.5:        # one very long sentence: skip this start
+        if fr[j]["f"] - fr[i]["i"] > alvo * 1.5:        # uma frase longa demais: pula este começo
             continue
         fs = fr[i:j + 1]
         nota, motivos = _nota(fs, chaves, alvo)
@@ -102,9 +102,9 @@ def _mmss(t):
 
 
 def preparar(ctx, n, alvo):
-    """Transcribe the long video, pick the N moments and cut them out.
+    """Transcreve o vídeo longo, escolhe os N momentos e recorta cada um.
 
-    Returns one sub-project per cut, ready for ``pipeline.executar``.
+    Devolve um subprojeto por corte, pronto para o ``pipeline.executar``.
     """
     p = ctx.projeto
     entrada = s1_audio._caminho(p["entrada"])
@@ -115,7 +115,7 @@ def preparar(ctx, n, alvo):
     ctx.log(f"Modo cortes: {n} vídeos de ~{alvo:.0f} s a partir de {entrada.name} ({_mmss(info['duracao'])}).",
             agente=AGENTE)
 
-    # 1. hear the whole thing once
+    # 1. ouvir o vídeo inteiro uma vez
     palavras = []
     srt = next((entrada.with_suffix(s) for s in (".srt", ".vtt") if entrada.with_suffix(s).exists()), None)
     ctx.cartao(AGENTE, "transcricao", "Ouvindo o vídeo longo")
@@ -134,7 +134,7 @@ def preparar(ctx, n, alvo):
     ctx.cartao(AGENTE, "transcricao", "Ouvindo o vídeo longo", estado="fechar")
     ctx.checar()
 
-    # 2. pick the moments
+    # 2. escolher os momentos
     ctx.tarefa(AGENTE, "Escolhendo os melhores momentos")
     escolhidos = escolher(palavras, n, alvo, info["duracao"])
     if len(escolhidos) < n:
@@ -172,7 +172,7 @@ def preparar(ctx, n, alvo):
 
 
 def sub_projeto(projeto, plano):
-    """The project for one cut: same style and audio, its own video and transcript."""
+    """O projeto de um corte: mesmo estilo e áudio, com o próprio vídeo e a própria transcrição."""
     sub = {**projeto, "estilo": dict(projeto.get("estilo", {})), "audio": dict(projeto.get("audio", {}))}
     sub["nome"] = f"{projeto['nome']} · corte {plano['n']}"
     sub["entrada"] = plano["arquivo"]

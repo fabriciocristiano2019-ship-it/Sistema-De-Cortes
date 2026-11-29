@@ -5,7 +5,7 @@ precisa (sem administrador, sem Docker). Depois abre http://localhost:3010.
 
     python iniciar.py              edita input/video.mp4 (ou roda a demonstração se não houver vídeo)
     python iniciar.py --demo       sempre a demonstração
-    python iniciar.py --headless   só no terminal, sem abrir o estúdio
+    python iniciar.py --so-terminal  só no terminal, sem abrir a tela do sistema
     python iniciar.py --sem-som-real   não instala o earshot (sons mais simples, instalação menor)
 """
 import hashlib
@@ -37,18 +37,18 @@ def preparar(som_real=True):
         sys.exit("O Sistema de Cortes precisa do Python 3.10 ou mais novo. Baixe em https://www.python.org/downloads/ "
                  "(marque 'Add python.exe to PATH'; não precisa de administrador).")
     if not PY.exists():
-        print("Criando o ambiente do estúdio (.venv)…", flush=True)
+        print("Criando o ambiente do sistema (.venv)…", flush=True)
         venv.create(VENV, with_pip=True)
     reqs = [RAIZ / "requirements.txt"] + ([RAIZ / "requirements-audio.txt"] if som_real else [])
     marca = VENV / ".instalado"
     atual = _hash(*reqs)
     if marca.exists() and marca.read_text().strip() == atual:
         return
-    print("Instalando o que o estúdio precisa (só na primeira vez, alguns minutos)…", flush=True)
+    print("Instalando o que o sistema precisa (só na primeira vez, alguns minutos)…", flush=True)
     if not _pip("-r", str(RAIZ / "requirements.txt")):
         sys.exit("A instalação falhou. Veja a mensagem acima (internet? Python 64 bits?).")
     if som_real and not _pip("-r", str(RAIZ / "requirements-audio.txt")):
-        print("Aviso: o earshot (sons mais reais) não instalou; o estúdio usa os sons próprios.", flush=True)
+        print("Aviso: o earshot (sons mais reais) não instalou; o sistema usa os sons próprios.", flush=True)
     marca.write_text(atual)
 
 

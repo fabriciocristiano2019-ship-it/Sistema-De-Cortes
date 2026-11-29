@@ -1,10 +1,10 @@
-"""Sound made from scratch with numpy, so the studio never needs a paid
-service or a download to have a soundtrack:
+"""Som feito do zero com numpy, para o sistema nunca precisar de serviço pago
+nem de download para ter trilha:
 
-* ``trilha``  a calm 90 BPM pad with a soft beat (royalty free: we made it)
-* ``whoosh`` / ``pop``  the little effects under scene changes and stickers
-* ``voz_demo``  a speech-like voice for the demo (no TTS needed): one
-  formant-shaped syllable per vowel group, with pauses where the script has them
+* ``trilha``  uma base calma de 90 BPM com batida suave (livre de direitos: nós fizemos)
+* ``whoosh`` / ``pop``  os efeitos pequenos nas trocas de cena e nos selos
+* ``voz_demo``  uma voz parecida com fala para a demonstração (sem TTS): uma
+  sílaba com formantes por grupo de vogais, com pausas onde o roteiro tem
 """
 import math
 import re
@@ -16,7 +16,7 @@ SR = 48000
 
 
 def salvar_wav(caminho, sinal, sr=SR):
-    """Mono or stereo float signal (-1..1) to 16-bit WAV."""
+    """Sinal float mono ou estéreo (-1..1) para WAV de 16 bits."""
     x = np.asarray(sinal, dtype=np.float32)
     x = np.clip(x, -1.0, 1.0)
     canais = 1 if x.ndim == 1 else x.shape[1]
@@ -30,7 +30,7 @@ def salvar_wav(caminho, sinal, sr=SR):
 
 
 def ler_wav_mono(caminho):
-    """(samples float32 mono, sample_rate) from a 16-bit WAV."""
+    """(amostras float32 mono, taxa de amostragem) de um WAV de 16 bits."""
     with wave.open(str(caminho), "rb") as w:
         sr = w.getframerate()
         n = w.getnframes()
@@ -42,7 +42,7 @@ def ler_wav_mono(caminho):
 
 
 def picos(sinal, n_barras):
-    """Peak per slice, 0..100 ints (what the waveforms draw)."""
+    """Pico de cada fatia, inteiros de 0 a 100 (o que as ondas desenham)."""
     x = np.abs(np.asarray(sinal, dtype=np.float32))
     if x.size == 0 or n_barras <= 0:
         return []
@@ -54,7 +54,7 @@ def picos(sinal, n_barras):
 
 
 # --------------------------------------------------------------------------- #
-# Music
+# Música
 # --------------------------------------------------------------------------- #
 _NOTAS = {"A": 57, "F": 53, "C": 48, "G": 55, "D": 50, "E": 52}
 
@@ -64,7 +64,7 @@ def _midi(n):
 
 
 def trilha(duracao, bpm=90, seed=7):
-    """Stereo pad + soft kick + hats, ``duracao`` seconds, about -18 LUFS."""
+    """Base estéreo + bumbo suave + chimbal, ``duracao`` segundos, cerca de -18 LUFS."""
     rng = np.random.default_rng(seed)
     n = int(duracao * SR)
     out = np.zeros(n, dtype=np.float32)
@@ -87,12 +87,12 @@ def trilha(duracao, bpm=90, seed=7):
             for det in (-0.12, 0.12):
                 ff = f * 2 ** (det / 12)
                 ph = rng.uniform(0, 2 * math.pi)
-                # soft "triangle-ish" pad: fundamental + a touch of the 2nd and 3rd harmonics
+                # base suave "quase triangular": fundamental + um toque do 2º e do 3º harmônicos
                 seg += (np.sin(2 * math.pi * ff * tt + ph) + 0.18 * np.sin(4 * math.pi * ff * tt + ph)
                         + 0.06 * np.sin(6 * math.pi * ff * tt)) * (0.11 if k < 3 else 0.06)
         out[a:b] += seg * env
         i += 1
-    # bass on the root, one note per beat
+    # baixo na tônica, uma nota por tempo
     k = 0
     while k * batida < duracao:
         raiz, _ = progressao[int(k * batida // acorde_dur) % len(progressao)]
@@ -102,7 +102,7 @@ def trilha(duracao, bpm=90, seed=7):
         tt = np.arange(b - a) / SR
         out[a:b] += 0.16 * np.sin(2 * math.pi * f * tt) * np.exp(-tt * 2.4)
         k += 1
-    # kick on 1 and 3, hats on the off-beats
+    # bumbo no 1 e no 3, chimbal nos contratempos
     k = 0
     while k * batida < duracao:
         a = int(k * batida * SR)
@@ -115,7 +115,7 @@ def trilha(duracao, bpm=90, seed=7):
         if h < n:
             b = min(n, h + int(0.05 * SR))
             ruido = rng.standard_normal(b - h).astype(np.float32)
-            ruido = ruido - np.convolve(ruido, np.ones(6) / 6, mode="same")   # crude high-pass
+            ruido = ruido - np.convolve(ruido, np.ones(6) / 6, mode="same")   # passa-alta simples
             out[h:b] += 0.05 * ruido * np.exp(-np.arange(b - h) / SR * 70)
         k += 1
     fade = int(min(2.0, duracao / 4) * SR)
@@ -124,7 +124,7 @@ def trilha(duracao, bpm=90, seed=7):
     out /= max(1e-6, np.abs(out).max())
     out *= 0.5
     esquerda = out
-    direita = np.roll(out, int(0.012 * SR))   # tiny delay: a bit of width
+    direita = np.roll(out, int(0.012 * SR))   # atraso mínimo: um pouco de largura
     return np.stack([esquerda, direita], axis=1)
 
 
@@ -136,7 +136,7 @@ def whoosh(dur=0.45, seed=3):
     bloco = 512
     for i in range(0, n, bloco):
         pos = i / n
-        janela = max(2, int(40 - 36 * math.sin(math.pi * pos)))   # bright in the middle
+        janela = max(2, int(40 - 36 * math.sin(math.pi * pos)))   # mais brilhante no meio
         seg = ruido[i:i + bloco]
         out[i:i + bloco] = np.convolve(seg, np.ones(janela) / janela, mode="same")
     env = np.sin(np.linspace(0, math.pi, n)) ** 2
@@ -153,7 +153,7 @@ def pop(dur=0.14):
 
 
 # --------------------------------------------------------------------------- #
-# Demo voice
+# Voz da demonstração
 # --------------------------------------------------------------------------- #
 _VOGAIS = "aeiouáàâãéêíóôõúü"
 _FORMANTES = {
@@ -202,10 +202,10 @@ def _silaba(dur, f0_ini, f0_fim, vogal, consoante, rng):
 
 
 def voz_demo(frases, seed=11):
-    """Speech-like audio for the demo script and the exact time of each word.
+    """Áudio parecido com fala para o roteiro da demonstração e o tempo exato de cada palavra.
 
     ``frases``: [(texto, pausa_depois_em_segundos)].
-    Returns (samples mono float32, [{"p", "i", "f"}]).
+    Devolve (amostras mono float32, [{"p", "i", "f"}]).
     """
     rng = np.random.default_rng(seed)
     pedacos = [np.zeros(int(0.6 * SR), dtype=np.float32)]
@@ -218,7 +218,7 @@ def voz_demo(frases, seed=11):
             limpa = re.sub(r"[^\wáàâãéêíóôõúüç]", "", tok.lower())
             n_sil, vogais = silabas(limpa or "a")
             dur_sil = 0.155 if n_sil > 1 else 0.19
-            # sentence declination: pitch drifts down, rises a bit on questions/emphasis
+            # entonação da frase: o tom desce, sobe um pouco em perguntas e ênfases
             pos = idx / max(1, n_tok - 1)
             f0 = 168 - 38 * pos + rng.uniform(-6, 6)
             ini = t
@@ -241,5 +241,5 @@ def voz_demo(frases, seed=11):
     sinal = np.concatenate(pedacos)
     sinal /= max(1e-6, np.abs(sinal).max())
     sinal *= 0.72
-    sinal += rng.standard_normal(sinal.size).astype(np.float32) * 0.0025   # room tone
+    sinal += rng.standard_normal(sinal.size).astype(np.float32) * 0.0025   # som ambiente da sala
     return sinal.astype(np.float32), palavras

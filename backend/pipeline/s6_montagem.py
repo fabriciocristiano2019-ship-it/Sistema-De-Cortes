@@ -1,9 +1,9 @@
 """Etapa 6 · VISION · Montagem e efeitos.
 
-Adds the finishing touches on the Destaques track (opening title, punch-in
-zooms when a new topic starts, stickers on the strong words, a stamp on the
-harsh ones, a flash + whoosh on every scene change) and then checks the edit
-like a human editor would before rendering.
+Põe os acabamentos na faixa Destaques (título de abertura, zoom quando começa
+um assunto novo, selos nas palavras fortes, carimbo nas pesadas, flash +
+whoosh em cada troca de cena) e depois confere a edição como um editor de
+verdade faria antes de renderizar.
 """
 from .. import texto, timeline
 
@@ -30,7 +30,7 @@ def executar(ctx):
             fx.append({"tipo": "titulo", "inicio": 0.0, "fim": round(fim, 3), "texto": "\n".join(linhas),
                        "destaque": tl["roteiro"].get("destaque", ""), "label": "Título de abertura"})
 
-    for s in tl["roteiro"]["secoes"][1:]:                     # punch-in when a new topic starts
+    for s in tl["roteiro"]["secoes"][1:]:                     # zoom quando começa um assunto novo
         t = s["inicio"]
         if any(a - 0.2 <= t <= b for a, b in cenas):
             continue
@@ -105,7 +105,7 @@ def conferir(tl):
          "ok": not cenas or cenas[0][0] >= 2.5, "detalhe": f"primeira cena em {cenas[0][0]:.1f} s" if cenas else "sem cenas"},
         {"id": "volume", "label": f"Volume da voz e da trilha (alvo {alvo:.0f} LUFS)",
          "ok": tl["audio"]["musica_db"] <= -8, "detalhe": (f"voz em {lufs:.1f} LUFS" if lufs is not None else "voz sem medida")
-         + f", trilha {tl['audio']['musica_db']:.0f} dB com ducking"},
+         + f", trilha {tl['audio']['musica_db']:.0f} dB, abaixando na fala"},
         {"id": "duracao", "label": "Duração final", "ok": dur > 1,
          "detalhe": f"{dur:.1f} s em 1080×1920, 30 fps"},
     ]

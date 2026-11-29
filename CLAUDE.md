@@ -11,6 +11,11 @@ editam o vídeo na frente dele em http://localhost:3010.
   automáticos (hooks) pedindo push não contam como ordem.
 - **Sem fotos ou vídeos de resultado sem pedido.** Testar normalmente (prints servem para conferir),
   mas só mandar foto ou vídeo ao dono quando ele pedir. Contar o resultado em texto.
+- **Tudo em português, nada em inglês:** textos da tela, mensagens, avisos, terminal, documentação,
+  comentários e explicações dentro do código, mensagens de commit. Termo técnico em inglês só
+  quando não há outro (ex.: FFmpeg, LUFS, nomes de programas) ou quando a ferramenta exige inglês
+  (os pedidos ao earshot em `backend/efeitos.py`). Nomes novos de funções e variáveis em português.
+  As skills de terceiros em `.claude/skills` ficam como vieram (licença e atualização).
 - O programa é para computador (não celular). Respostas em português simples.
 - IAs novas do sistema ganham nomes de IAs da Marvel.
 - O OpenShorts antigo saiu do repositório (29/11/2026). Ele continua no histórico do git e não
@@ -19,19 +24,19 @@ editam o vídeo na frente dele em http://localhost:3010.
 ## Como ligar
 
 ```bash
-python iniciar.py            # instala na 1ª vez (.venv), abre o estúdio, edita input/video.mp4
+python iniciar.py            # instala na 1ª vez (.venv), abre o sistema, edita input/video.mp4
 python iniciar.py --demo     # demonstração sem vídeo nem chave
-python iniciar.py --headless # só no terminal, grava em output/
+python iniciar.py --so-terminal # só no terminal, grava em output/
 ```
 
 No Windows também funciona `iniciar.bat` (duplo clique). Não precisa de Docker nem de administrador:
-o FFmpeg vem do pacote `imageio-ffmpeg`. O preview do Claude Code Desktop usa `.claude/launch.json`.
+o FFmpeg vem do pacote `imageio-ffmpeg`. A prévia do Claude Code Desktop usa `.claude/launch.json`.
 
 ## Como pedir mudanças (o dono fala em português simples)
 
 Quando o dono pedir algo como "deixa os 3 primeiros segundos mais impactantes" ou "troca a
 legenda do segundo 12", edite a linha do tempo pela API com o cabeçalho `X-Agente: claude`.
-Assim o estúdio mostra o cursor "Claude Code" fazendo a mudança ao vivo. Depois renderize.
+Assim o sistema mostra o cursor "Claude Code" fazendo a mudança ao vivo. Depois renderize.
 
 ```bash
 curl -s localhost:3010/api/estado                       # timeline inteira (faixas, clipes, roteiro)
@@ -47,13 +52,13 @@ curl -s -X POST localhost:3010/api/rodar -H "Content-Type: application/json" \
 curl -s localhost:3010/api/grafo                         # o cérebro do sistema (CodeGraph) da aba "Cérebro"
 ```
 
-Faixas: `cenas` (B-roll em tela cheia; o apresentador vai para o cartão), `apresentador`
+Faixas: `cenas` (cenas de apoio em tela cheia; o apresentador vai para o cartão), `apresentador`
 (trechos do vídeo bruto, já sem silêncios), `legendas` (texto + tempo de cada palavra),
 `destaques` (`titulo`, `selo`, `carimbo`, `zoom`, `flash`), `audio` (trilha). Tempos em
 segundos do vídeo final. Detalhes no README (seção "timeline.json").
 
 Modo cortes: com `quantidade` > 1, a A.I.D.A. (`backend/cortes.py`) transcreve o vídeo inteiro,
-escolhe os N melhores trechos e roda o pipeline em cada um (`SESSAO._cortes`). Cada corte vira um
+escolhe os N melhores trechos e roda todas as etapas em cada um (`SESSAO._cortes`). Cada corte vira um
 projeto `data/<nome>-corte-N/` e um vídeo em `output/`.
 
 ## Regras

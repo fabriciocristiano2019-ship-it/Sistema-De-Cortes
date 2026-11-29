@@ -1,7 +1,7 @@
-// "Configurações" window: audio, screen and editing preferences.
-// Screen/preview preferences live in this browser (localStorage); the editing ones
-// (language, transcription precision, loudness target) go to the project through the API,
-// so the pipeline uses them on the next video.
+// Janela "Configurações": preferências de áudio, tela e edição.
+// As de tela e prévia ficam neste navegador (localStorage); as de edição
+// (idioma, precisão da transcrição, volume final) vão para o projeto pela API,
+// e o pipeline usa no próximo vídeo.
 import { S } from './store.js';
 import { $, aviso } from './util.js';
 import { api } from './api.js';

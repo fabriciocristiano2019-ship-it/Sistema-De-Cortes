@@ -1,16 +1,16 @@
-// The studio's state, rebuilt from the agents' events.
-// `aplicar(ev)` is the only way the timeline changes on this page: the
-// director calls it at the moment an animation lands (a block drops, a cut
-// closes), so what you see is always what the agents have done so far.
+// O estado do sistema, remontado a partir dos eventos dos agentes.
+// `aplicar(ev)` é o único jeito de a linha do tempo mudar nesta página: o
+// diretor chama no momento em que uma animação termina (um bloco cai, um corte
+// fecha), então o que você vê é sempre o que os agentes já fizeram.
 export const S = {
   meta: null,            // agentes, etapas, faixas, estilos, ia
   projeto: null,
-  tl: null,              // timeline.json, as built so far
+  tl: null,              // timeline.json, do jeito que está até agora
   exec: 'parado',
   etapas: {},            // id -> { estado, detalhe, segundos }
   tarefas: {},           // agente -> { tarefa, estado }
-  palavras: [],          // transcript in source time
-  bruto: null,           // { duracao, removidos: [[a, b]] } while the silences are being cut
+  palavras: [],          // transcrição no tempo do bruto
+  bruto: null,           // { duracao, removidos: [[a, b]] } enquanto os silêncios são cortados
   cartoes: {},           // id -> { titulo, agente, itens: [] }
   render: null,          // { fase, quadro, quadros }
   saida: null,

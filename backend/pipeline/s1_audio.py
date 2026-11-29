@@ -1,9 +1,9 @@
 """Etapa 1 · F.R.I.D.A.Y. · Análise de áudio e transcrição.
 
-Reads the raw video, draws its waveform, finds where there is speech and
-transcribes every word with its time (faster-whisper). Without Whisper it
-falls back to a subtitle file next to the video (.srt/.vtt) or, at least,
-to the speech regions, so the cut of the silences still works.
+Lê o vídeo bruto, desenha a onda do áudio, acha onde há fala e transcreve
+cada palavra com o seu tempo (faster-whisper). Sem o Whisper, usa uma legenda
+ao lado do vídeo (.srt/.vtt) ou, pelo menos, as regiões de fala, para o corte
+dos silêncios continuar funcionando.
 """
 import json
 import re
@@ -22,7 +22,7 @@ def _caminho(rel):
 
 
 def regioes_de_fala(sinal, sr, janela=0.02, juntar=0.25, minimo=0.12):
-    """[(ini, fim)] in seconds where the audio is clearly above its noise floor."""
+    """[(ini, fim)] em segundos onde o áudio fica claramente acima do ruído de fundo."""
     n = int(sr * janela)
     if sinal.size < n * 4:
         return [(0.0, sinal.size / sr)] if sinal.size else []
@@ -31,7 +31,7 @@ def regioes_de_fala(sinal, sr, janela=0.02, juntar=0.25, minimo=0.12):
     piso, topo = np.percentile(db, 10), np.percentile(db, 97)
     limiar = piso + max(8.0, 0.32 * (topo - piso))
     fala = db > limiar
-    # hangover: keep 0.15 s after each loud frame so word endings are not chopped
+    # sobra: mantém 0,15 s depois de cada quadro alto para não cortar o fim das palavras
     resto = int(0.15 / janela)
     viva = np.zeros_like(fala)
     contador = 0
@@ -57,7 +57,7 @@ def regioes_de_fala(sinal, sr, janela=0.02, juntar=0.25, minimo=0.12):
 
 
 def _srt(caminho):
-    """Words from an .srt/.vtt: each cue's words spread over its time."""
+    """Palavras de um .srt/.vtt: as palavras de cada legenda espalhadas pelo tempo dela."""
     txt = caminho.read_text(encoding="utf-8", errors="replace")
     padrao = re.compile(r"(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)\s*\n(.+?)(?:\n\s*\n|\Z)", re.S)
     palavras = []
@@ -71,14 +71,14 @@ def _srt(caminho):
 
 
 def _whisper(ctx, wav, idioma):
-    """faster-whisper with word timestamps, published segment by segment."""
-    from faster_whisper import WhisperModel   # optional dependency (requirements-ia.txt)
+    """faster-whisper com o tempo de cada palavra, publicado trecho a trecho."""
+    from faster_whisper import WhisperModel   # dependência opcional (requirements-ia.txt)
     modelo = ctx.projeto.get("whisper_modelo") or config.env("WHISPER_MODEL", "small")
     device = config.env("WHISPER_DEVICE", "auto")
     compute = config.env("WHISPER_COMPUTE", "int8")
     ctx.log(f"Carregando o Whisper ({modelo}). Na primeira vez ele baixa o modelo, aguarde.", agente=AGENTE)
     model = WhisperModel(modelo, device=device, compute_type=compute)
-    audio, _ = sintese.ler_wav_mono(wav)          # array in: no PyAV decoding surprises
+    audio, _ = sintese.ler_wav_mono(wav)          # entra como array: sem surpresas na leitura pelo PyAV
     segmentos, info = model.transcribe(audio, language=idioma or None, word_timestamps=True,
                                        vad_filter=True, beam_size=1)
     ctx.log(f"Idioma detectado: {info.language} (confiança {info.language_probability:.2f}).", agente=AGENTE)
@@ -94,13 +94,13 @@ def _whisper(ctx, wav, idioma):
 
 
 def _rosto(entrada, dur):
-    """Median face box (normalized) over a few frames, if OpenCV is installed."""
+    """Caixa mediana do rosto (normalizada) em alguns quadros, se o OpenCV estiver instalado."""
     try:
         import cv2
     except ImportError:
         return None
     if not hasattr(cv2, "CascadeClassifier") or not hasattr(cv2, "data"):
-        return None                     # OpenCV 5 moved the classic face detector out
+        return None                     # o OpenCV 5 tirou o detector de rosto clássico
     cap = cv2.VideoCapture(str(entrada))
     if not cap.isOpened():
         return None

@@ -1,4 +1,4 @@
-// Talking to the backend: JSON calls and the live event stream.
+// Conversa com o servidor: chamadas JSON e o fluxo de eventos ao vivo.
 async function pedir(metodo, url, corpo) {
   const r = await fetch(url, {
     method: metodo,
@@ -25,7 +25,7 @@ export const api = {
   projeto: (mudancas) => pedir('PATCH', '/api/projeto', mudancas),
   abrirPasta: (pasta) => pedir('POST', '/api/abrir-pasta', { pasta }),
   grafoAtualizar: () => pedir('POST', '/api/grafo/atualizar', {}),
-  // XHR instead of fetch: a 2-hour video takes a while to copy, so we report the progress.
+  // XHR em vez de fetch: um vídeo de 2 horas demora para copiar, então mostramos o progresso.
   enviar(arquivo, tipo = 'video', progresso = null) {
     return new Promise((ok, falha) => {
       const x = new XMLHttpRequest();
@@ -42,7 +42,7 @@ export const api = {
   },
 };
 
-// Server-Sent Events, resuming after the last event seen.
+// Server-Sent Events, continuando depois do último evento visto.
 export function ouvir(depoisDe, aoEvento, aoEstado) {
   let ultimo = depoisDe;
   let fonte = null;

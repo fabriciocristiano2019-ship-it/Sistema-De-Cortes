@@ -1,9 +1,9 @@
 """Etapa 2 · K.A.R.E.N. · Roteiro e segmentos por assunto.
 
-Splits the speech into topics (with the language model when one is set in
-.env, otherwise by pauses and discourse markers), writes the opening title,
-and cuts the silences: the raw video lands on the presenter track and every
-pause is removed in front of the user, one scissor cut at a time.
+Divide a fala em assuntos (com o modelo de linguagem quando há um no .env;
+senão, pelas pausas e palavras de ligação), escreve o título de abertura e
+corta os silêncios: o vídeo bruto cai na faixa do apresentador e cada pausa
+sai na frente do dono, um corte de tesoura por vez.
 """
 import json
 
@@ -14,12 +14,12 @@ AGENTE = "karen"
 
 
 def q(t):
-    """Snap to the frame grid, so cuts never fall between two frames."""
+    """Encaixa no quadro mais próximo, para nenhum corte cair entre dois quadros."""
     return round(round(float(t) * FPS) / FPS, 4)
 
 
 def _titulo(chaves, falado):
-    """A topic title from its keywords: a spoken pair stays a pair ("Inteligência artificial")."""
+    """Um título de assunto a partir das palavras-chave: um par falado junto fica junto ("Inteligência artificial")."""
     ps = [texto.limpar_palavra(p) for p in falado.split()]
     baixas = [p.lower() for p in ps]
     for a in chaves[:3]:
@@ -96,7 +96,7 @@ def _abertura(frases):
 
 
 def _regioes(palavras, fala, manter, p, dur):
-    """Kept regions of the source: the speech of the kept topics, with breathing room."""
+    """Trechos do bruto que ficam: a fala dos assuntos mantidos, com uma folga para respirar."""
     if palavras:
         base = [(w["i"], w["f"]) for w in palavras if any(a - 0.05 <= w["i"] <= b + 0.05 for a, b in manter)]
     else:
@@ -165,7 +165,7 @@ def executar(ctx):
                        "fonte_i": fs[0]["i"], "fonte_f": fs[-1]["f"], "frases": [f["id"] for f in fs]})
     ctx.log(f"Roteiro em {len(secoes)} assuntos ({origem}).", "ok", AGENTE)
 
-    # a target length keeps the strongest topics (the hook always stays)
+    # uma duração alvo mantém os assuntos mais fortes (o gancho sempre fica)
     alvo = p.get("duracao_alvo")
     manter_ids = {s["id"] for s in secoes}
     if alvo and sum(s["fonte_f"] - s["fonte_i"] for s in secoes) > float(alvo) * 1.05:
@@ -183,7 +183,7 @@ def executar(ctx):
     mantidas = [s for s in secoes if s["id"] in manter_ids]
     manter = [(s["fonte_i"], s["fonte_f"]) for s in mantidas]
 
-    # the raw take goes on the timeline, then the scissors
+    # o take bruto vai para a linha do tempo, depois vem a tesoura
     ctx.tarefa(AGENTE, "Colocando o vídeo bruto na linha do tempo")
     ctx.ev("bruto", AGENTE, duracao=dur, de={"cartao": "bruto", "item": "principal"})
     regioes = _regioes(palavras, fala, manter, p, dur)
@@ -212,7 +212,7 @@ def executar(ctx):
         s["fim"] = round(cortes.para_saida_proximo(s["fonte_f"]), 3)
         ctx.item(AGENTE, "roteiro", id=s["id"], label=s["titulo"], detalhe=s["resumo"])
     for a, b in zip(mantidas, mantidas[1:]):
-        a["fim"] = b["inicio"]                  # topics tile the whole timeline
+        a["fim"] = b["inicio"]                  # os assuntos cobrem a linha do tempo inteira
     if mantidas:
         mantidas[0]["inicio"] = 0.0
         mantidas[-1]["fim"] = tl["projeto"]["duracao"]

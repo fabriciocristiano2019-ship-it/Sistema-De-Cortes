@@ -1,6 +1,6 @@
-// Modo cortes: the "Vídeo longo → cortes" panel and A.I.D.A.'s events.
-// With more than one cut, A.I.D.A. hears the whole long video, picks the best
-// moments, and the other agents edit each cut in turn.
+// Modo cortes: o painel "Vídeo longo → cortes" e os eventos da A.I.D.A.
+// Com mais de um corte, a A.I.D.A. ouve o vídeo longo inteiro, escolhe os melhores
+// momentos e os outros agentes editam um corte de cada vez.
 import { S } from './store.js';
 import { $, el, tempo } from './util.js';
 
@@ -12,7 +12,7 @@ export function opcoes() {
   return { quantidade: Number($('#cortes-qtd').value), duracao: Number($('#cortes-dur').value) };
 }
 
-// The right-panel select only lists common values; a custom one (ex.: 7) gets its own option.
+// A lista do painel da direita só tem os valores comuns; um valor diferente (ex.: 7) ganha a sua opção.
 function definirQuantidade(n) {
   const sel = $('#cortes-qtd');
   n = Math.max(1, Math.min(MAX_CORTES, Math.round(n) || 1));
@@ -37,7 +37,7 @@ function duracaoDoArquivo(arquivo) {
     const fim = (d) => {
       if (feito) return;
       feito = true;
-      v.removeAttribute('src'); v.load();          // stop reading the file before releasing it
+      v.removeAttribute('src'); v.load();          // para de ler o arquivo antes de liberar
       URL.revokeObjectURL(url);
       ok(d);
     };
@@ -49,7 +49,7 @@ function duracaoDoArquivo(arquivo) {
   });
 }
 
-// Opens the "Novo vídeo" window and resolves with {quantidade, duracao}, or null if cancelled.
+// Abre a janela "Novo vídeo" e devolve {quantidade, duracao}, ou null se cancelar.
 export async function perguntar(arquivo) {
   const jan = $('#janela-video');
   const dur = await duracaoDoArquivo(arquivo);

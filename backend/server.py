@@ -1,14 +1,14 @@
-"""The studio's web server (http://localhost:3010).
+"""O servidor web do sistema (http://localhost:3010).
 
-* ``/``                    the studio page (web/)
-* ``/api/eventos``         the live edit stream (Server-Sent Events)
-* ``/api/estado``          the whole project, to (re)draw the page
-* ``/api/rodar|parar|render``  run the pipeline / stop / render again
-* ``/api/clipe``           edit a block of the timeline (from the page or from
-                           Claude Code: send ``X-Agente: claude`` and the
-                           studio shows Claude's cursor making the change)
-* ``/media/...``           files under input/, data/, output/ (with Range, so
-                           the preview can seek)
+* ``/``                    a página do sistema (web/)
+* ``/api/eventos``         o fluxo da edição ao vivo (Server-Sent Events)
+* ``/api/estado``          o projeto inteiro, para (re)desenhar a página
+* ``/api/rodar|parar|render``  roda o pipeline / para / renderiza de novo
+* ``/api/clipe``           edita um bloco da linha do tempo (pela página ou pelo
+                           Claude Code: mande ``X-Agente: claude`` e o
+                           sistema mostra o cursor do Claude fazendo a mudança)
+* ``/media/...``           arquivos de input/, data/, output/ (com Range, para
+                           a prévia poder pular no tempo)
 """
 import asyncio
 import json
@@ -27,8 +27,8 @@ from .events import BUS
 from .sessao import SESSAO
 
 PASTAS_MIDIA = ("input", "data", "output", "web")
-# The studio only answers the owner's own browser on this PC. "testserver" is the name the
-# test client uses; it is not a real domain anyone can point at this machine.
+# O sistema só atende o navegador do próprio dono neste PC. "testserver" é o nome que o
+# cliente de testes usa; não é um domínio real que alguém consiga apontar para esta máquina.
 HOSTS_LOCAIS = {"localhost", "127.0.0.1", "::1", "testserver"}
 METODOS_LEITURA = ("GET", "HEAD", "OPTIONS")
 
@@ -42,12 +42,12 @@ def _nome_do_host(valor):
 
 
 def _bloqueio(request):
-    """Why this request must be refused, or None.
+    """Por que este pedido deve ser recusado, ou None.
 
-    * DNS rebinding: a site whose name points at 127.0.0.1 would talk to us with its own Host.
-    * CSRF: a page on another site can POST to localhost from the owner's browser; browsers
-      label that request with Origin / Sec-Fetch-Site, so anything that changes state and comes
-      from another site is refused.
+    * DNS rebinding: um site cujo nome aponta para 127.0.0.1 falaria conosco com o próprio Host.
+    * CSRF: uma página de outro site consegue mandar POST para o localhost pelo navegador do
+      dono; o navegador marca esse pedido com Origin / Sec-Fetch-Site, então tudo o que muda
+      algo e vem de outro site é recusado.
     """
     host = request.headers.get("host")
     if host and _nome_do_host(host) not in HOSTS_LOCAIS:
@@ -230,7 +230,7 @@ def criar_app():
         return {"clipe": c}
 
     @app.delete("/api/clipe")
-    def apagar_clipe(request: Request, faixa: str, id: str):  # noqa: A002 - API name
+    def apagar_clipe(request: Request, faixa: str, id: str):  # noqa: A002 - nome usado na API
         tl = _editavel()
         try:
             ok = timeline.remover_clipe(tl, faixa, id)
@@ -300,7 +300,7 @@ def criar_app():
 
     @app.post("/api/abrir-pasta")
     async def abrir_pasta(request: Request):
-        """Opens output/, input/… in the PC's file manager (the studio runs on the owner's PC)."""
+        """Abre output/, input/… no explorador de arquivos do PC (o sistema roda no PC do dono)."""
         corpo = await _json(request)
         pastas = {"output": config.OUTPUT, "input": config.INPUT, "broll": config.INPUT / "broll",
                   "music": config.INPUT / "music"}
@@ -310,7 +310,7 @@ def criar_app():
         alvo.mkdir(parents=True, exist_ok=True)
         try:
             if sys.platform.startswith("win"):
-                os.startfile(alvo)  # noqa: S606 - fixed folder, from the list above
+                os.startfile(alvo)  # noqa: S606 - pasta fixa, da lista acima
             else:
                 subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(alvo)])
         except (OSError, AttributeError):

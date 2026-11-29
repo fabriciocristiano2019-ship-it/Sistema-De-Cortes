@@ -1,4 +1,4 @@
-// The multitrack timeline: ruler, topics, five tracks, playhead, zoom.
+// A linha do tempo com várias faixas: régua, assuntos, cinco faixas, agulha e zoom.
 import { S, faixa, duracao } from './store.js';
 import { $, el, tempo, clamp } from './util.js';
 
@@ -45,7 +45,7 @@ const largura = () => Math.max(rolagem.clientWidth, 200) * zoom;
 export const pxPorSeg = () => largura() / Math.max(0.1, duracao());
 export const posX = (t) => t * pxPorSeg();
 
-// screen point of time t on a track (used by the flying agents)
+// ponto da tela do tempo t numa faixa (usado pelos agentes voando)
 export function pontoNaFaixa(faixaId, t, garantirVisivel = true) {
   const x = posX(t);
   if (garantirVisivel && (x < rolagem.scrollLeft + 20 || x > rolagem.scrollLeft + rolagem.clientWidth - 20)) {
@@ -154,7 +154,7 @@ function desenharAudio(lane, f) {
     const duck = (S.tl.audio && S.tl.audio.ducking_trechos) || [];
     if (S.tl.audio && S.tl.audio.ducking !== false) {
       for (const [a, z] of duck) {
-        filhos.push(el('div', { class: 'corte-marca', title: 'Trilha abaixa (ducking)', style: {
+        filhos.push(el('div', { class: 'corte-marca', title: 'A trilha abaixa na fala', style: {
           left: `${posX(a)}px`, width: `${Math.max(2, posX(z) - posX(a))}px`, top: '20px', height: '15px',
           background: 'rgba(0,0,0,.28)', border: 0, pointerEvents: 'none' } }));
       }

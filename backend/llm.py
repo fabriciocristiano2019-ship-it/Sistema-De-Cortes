@@ -1,9 +1,9 @@
-"""Optional language model for the script step (titles, topics, emphasis).
+"""Modelo de linguagem opcional para a etapa do roteiro (títulos, assuntos, ênfases).
 
-Chosen in .env with LLM_PROVIDER = none | anthropic | gemini | openai | ollama.
-Every call asks for JSON and every caller has a local heuristic fallback, so
-the studio works the same with no key at all; a model only writes better
-section titles and picks better emphasis words.
+Escolhido no .env com LLM_PROVIDER = none | anthropic | gemini | openai | ollama.
+Toda chamada pede JSON e todo uso tem uma reserva local (heurística), então o
+sistema funciona igual sem nenhuma chave; o modelo só escreve títulos de
+assunto melhores e escolhe melhor as palavras de ênfase.
 """
 import json
 import re
@@ -49,7 +49,7 @@ def _post(url, corpo, cabecalhos, timeout=90):
         raise LLMIndisponivel(f"Endereço do modelo inválido: {url[:80]}")
     req = urllib.request.Request(url, data=json.dumps(corpo).encode("utf-8"),
                                  headers={"Content-Type": "application/json", **cabecalhos})
-    with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 - http(s) checked above
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 - http(s) conferido acima
         return json.loads(r.read().decode("utf-8"))
 
 
@@ -58,7 +58,7 @@ def _anthropic(sistema, pedido):
         import anthropic
     except ImportError as e:
         raise LLMIndisponivel("Instale o pacote anthropic (pip install anthropic).") from e
-    client = anthropic.Anthropic()          # reads ANTHROPIC_API_KEY or an `ant auth login` profile
+    client = anthropic.Anthropic()          # lê a ANTHROPIC_API_KEY ou um perfil do `ant auth login`
     resposta = client.beta.messages.create(
         model=modelo("anthropic"),
         max_tokens=16000,
@@ -107,7 +107,7 @@ def _ollama(sistema, pedido):
 
 
 def pedir_json(sistema, pedido):
-    """Ask the configured model for JSON. Raises LLMIndisponivel when there is none or it fails."""
+    """Pede JSON ao modelo configurado. Levanta LLMIndisponivel quando não há modelo ou ele falha."""
     p = provedor()
     if p == "none":
         raise LLMIndisponivel("Nenhum modelo configurado (LLM_PROVIDER=none).")
@@ -115,5 +115,5 @@ def pedir_json(sistema, pedido):
         return {"anthropic": _anthropic, "gemini": _gemini, "openai": _openai, "ollama": _ollama}[p](sistema, pedido)
     except LLMIndisponivel:
         raise
-    except Exception as e:  # noqa: BLE001 - network, quota, bad JSON: the heuristic takes over
+    except Exception as e:  # noqa: BLE001 - rede, cota, JSON ruim: a heurística assume
         raise LLMIndisponivel(f"{p} falhou: {e}") from e

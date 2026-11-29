@@ -1,7 +1,7 @@
-// The director: plays the agents' events one by one as animations. Each
-// event first moves the agent (to its pipeline row, a card item, the timeline),
-// then lands its change in the store, so the edit builds up in front of you.
-// When the queue grows (a fast machine, a replay) it speeds up on its own.
+// O diretor: toca os eventos dos agentes um por um como animações. Cada
+// evento primeiro move o agente (até a linha da etapa, um item de cartão, a linha do tempo)
+// e depois grava a mudança no estado, para a edição se montar na sua frente.
+// Quando a fila cresce (máquina rápida, revisão da edição), ele acelera sozinho.
 import { S, aplicar } from './store.js';
 import { $, sleep, reduzMovimento, tempo } from './util.js';
 import * as ag from './agentes.js';
@@ -20,7 +20,7 @@ let animouCortes = 0;
 let replay = false;
 let legendasNaTela = 0;
 
-// where a piece shows up on the 9:16 screen (the director flies it there)
+// onde uma peça aparece na tela 9:16 (o diretor leva ela voando até lá)
 function pontoNaTela(faixaId, c) {
   const r = $('#tela').getBoundingClientRect();
   const lay = S.meta.estilos.layout;
@@ -280,7 +280,7 @@ async function tocar(ev) {
       lt.realcarBloco(ev.faixa, c.id);
       if (ev.faixa === 'audio') pv.carregarMusica();
       pv.irPara(Math.min(c.fim - 0.05, c.inicio + (ev.faixa === 'cenas' ? 0.6 : 0.12)));
-      // then it is placed into the video itself: the piece flies from the timeline onto the phone
+      // depois ela entra no próprio vídeo: a peça voa da linha do tempo para a prévia
       const naTela = pontoNaTela(ev.faixa, c);
       const bloco = lt.blocoEl(ev.faixa, c.id);
       if (naTela && bloco && (ev.faixa !== 'legendas' || legendasNaTela++ < 3)) {

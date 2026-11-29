@@ -1,4 +1,4 @@
-// Click a block on the timeline to change its text or time and render again.
+// Clique num bloco da linha do tempo para mudar o texto ou o tempo e renderizar de novo.
 import { S } from './store.js';
 import { $, el, tempo } from './util.js';
 import { api } from './api.js';
@@ -41,7 +41,7 @@ export function abrirInspetor(faixaId, clipe, origem, { aoRenderizar }) {
   const fim = el('input', { type: 'number', step: '0.05', min: '0', value: clipe.fim.toFixed(2), disabled: somenteLeitura });
   campos.push(el('div', { class: 'linha2' }, el('label', {}, 'Início (s)', ini), el('label', {}, 'Fim (s)', fim)));
   if (faixaId === 'apresentador') campos.push(el('p', { style: { color: 'var(--apagado)', margin: '0 0 8px' }, text: `Trecho do vídeo bruto a partir de ${tempo(clipe.fonte_in)}. Os cortes saem do roteiro; refaça a edição para mudar.` }));
-  if (faixaId === 'audio') campos.push(el('p', { style: { color: 'var(--apagado)', margin: '0 0 8px' }, text: 'O volume e o ducking da trilha ficam no painel Áudio, à direita.' }));
+  if (faixaId === 'audio') campos.push(el('p', { style: { color: 'var(--apagado)', margin: '0 0 8px' }, text: 'O volume da trilha e o quanto ela abaixa na fala ficam no painel Áudio, à direita.' }));
 
   const mudancas = () => {
     const m = { inicio: Number(ini.value), fim: Number(fim.value) };

@@ -1,4 +1,4 @@
-// Sistema de Cortes: boots the page, listens to the agents and lets you edit.
+// Sistema de Cortes: liga a página, ouve os agentes e deixa você editar.
 import { api, ouvir } from './api.js';
 import { S, iniciarMeta, reiniciar } from './store.js';
 import { $, $$, aviso } from './util.js';
@@ -62,7 +62,7 @@ async function renderizar() {
 async function enviar(arquivo) {
   if (!arquivo) return;
   if (!arquivo.type.startsWith('video/') && !/\.(mp4|mov|mkv|webm|m4v|avi)$/i.test(arquivo.name)) { aviso('Escolha um arquivo de vídeo.', true); return; }
-  const escolha = await cortes.perguntar(arquivo);      // the options window: how many cuts, how long
+  const escolha = await cortes.perguntar(arquivo);      // a janela de opções: quantos cortes, de quanto tempo
   $('#novo-video input').value = '';
   if (!escolha) return;
   aviso(`Enviando ${arquivo.name}… 0%`, false, 600000);
@@ -95,7 +95,7 @@ async function iniciar() {
   tudo();
   ag.repousar(true);
 
-  // live stream: everything after what the page already shows
+  // fluxo ao vivo: tudo o que vier depois do que a página já mostra
   ouvir(estado.ultimo_evento, (ev) => dr.enfileirar(ev));
 
   $$('.velocidade [data-vel]').forEach((b) => b.addEventListener('click', () => {
@@ -131,4 +131,4 @@ async function iniciar() {
 }
 
 window.estudio = { S };
-iniciar().catch((e) => { console.error(e); aviso(`Não consegui abrir o estúdio: ${e.message}`, true, 20000); });
+iniciar().catch((e) => { console.error(e); aviso(`Não consegui abrir o sistema: ${e.message}`, true, 20000); });

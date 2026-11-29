@@ -1,18 +1,18 @@
-"""Sound effects and music sources for VERONICA.
+"""Efeitos sonoros e trilhas para a VERONICA.
 
-Three free sources, best first (owner, 29-nov-2026, from the "conserte o som
-do Claude" video):
+Três fontes grátis, da melhor para a reserva (dono, 29-nov-2026, a partir do
+vídeo "conserte o som do Claude"):
 
-1. earshot (MIT, github.com/Leonxlnx/earshot): renders a real-sounding
-   effect from a request in words, on the CPU, no network. Optional install
-   (requirements-audio.txt). Its skill is in .claude/skills/earshot.
-2. Openverse (api.openverse.org): millions of openly licensed recordings;
-   used for the soundtrack when project.json asks for it. The credits go to
-   a .txt next to the video, because CC BY requires attribution.
-3. numpy synthesis (sintese.py): always available, the fallback.
+1. earshot (MIT, github.com/Leonxlnx/earshot): cria um efeito com som real a
+   partir de um pedido em palavras, no processador, sem internet. Instalação
+   opcional (requirements-audio.txt). A skill fica em .claude/skills/earshot.
+2. Openverse (api.openverse.org): milhões de gravações com licença aberta;
+   usado para a trilha quando o project.json pede. Os créditos vão para um
+   .txt ao lado do vídeo, porque a licença CC BY exige atribuição.
+3. Síntese com numpy (sintese.py): sempre disponível, a reserva.
 
-Where each effect lands is the sfx-sync rule (skill in .claude/skills/sfx-sync):
-on the frame the eye sees the change, the whoosh peaking on the cut.
+Onde cada efeito cai segue a regra do sfx-sync (skill em .claude/skills/sfx-sync):
+no quadro em que o olho vê a mudança, com o pico do whoosh no corte.
 """
 import json
 import shutil
@@ -24,7 +24,7 @@ from pathlib import Path
 
 from . import config, sintese
 
-# effect -> (earshot request, numpy fallback)
+# efeito -> pedido ao earshot (em inglês: é a língua que o earshot entende)
 PEDIDOS = {
     "whoosh": "a fast cinematic whoosh transition",
     "pop": "a soft pop appearing",
@@ -43,7 +43,7 @@ def tem_earshot():
 
 
 def gerar(nome, destino):
-    """Write effect ``nome`` to ``destino`` (wav). Returns the source used."""
+    """Grava o efeito ``nome`` em ``destino`` (wav). Devolve a fonte usada."""
     destino = Path(destino)
     destino.parent.mkdir(parents=True, exist_ok=True)
     exe = _earshot_bin()
@@ -53,7 +53,7 @@ def gerar(nome, destino):
             if r.returncode == 0 and destino.exists():
                 return "earshot"
         except (OSError, subprocess.TimeoutExpired):
-            pass                       # earshot broken or slow: fall back to the local synth
+            pass                       # earshot quebrado ou lento: usa a síntese local
     sinal = {"whoosh": sintese.whoosh, "pop": sintese.pop,
              "impacto": lambda: sintese.whoosh(0.3, seed=9) * 0.6 + _grave(),
              "riser": lambda: sintese.whoosh(1.2, seed=5)}[nome]()
@@ -75,11 +75,11 @@ API = "https://api.openverse.org/v1/audio/"
 
 
 def buscar_openverse(termos, categoria="music", licencas="cc0,by", quantos=5, timeout=20):
-    """Search openly licensed audio. Returns [{titulo, autor, licenca, url, pagina, duracao, formato, credito}]."""
+    """Busca áudios com licença aberta. Devolve [{titulo, autor, licenca, url, pagina, duracao, formato, credito}]."""
     q = urllib.parse.urlencode({"q": termos, "license": licencas, "category": categoria,
                                 "page_size": quantos, "mature": "false"})
     req = urllib.request.Request(f"{API}?{q}", headers={"User-Agent": "SistemaDeCortes/1.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 - fixed https API address
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 - endereço fixo https da API
         dados = json.loads(r.read().decode("utf-8"))
     out = []
     for item in dados.get("results", []):
@@ -101,7 +101,7 @@ def buscar_openverse(termos, categoria="music", licencas="cc0,by", quantos=5, ti
 
 
 def _so_https(url):
-    """Only real web downloads: a file:// or ftp:// URL in an API answer must never be opened."""
+    """Só downloads da web de verdade: um endereço file:// ou ftp:// numa resposta de API nunca é aberto."""
     if urllib.parse.urlparse(str(url)).scheme != "https":
         raise ValueError(f"Endereço recusado (só https): {str(url)[:80]}")
     return url
@@ -109,7 +109,7 @@ def _so_https(url):
 
 def baixar(url, destino, timeout=60, limite_mb=40):
     req = urllib.request.Request(_so_https(url), headers={"User-Agent": "SistemaDeCortes/1.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as r, open(destino, "wb") as f:  # nosec B310 - https only (_so_https)
+    with urllib.request.urlopen(req, timeout=timeout) as r, open(destino, "wb") as f:  # nosec B310 - só https (_so_https)
         total = 0
         while True:
             bloco = r.read(1 << 16)
@@ -123,7 +123,7 @@ def baixar(url, destino, timeout=60, limite_mb=40):
 
 
 def trilha_openverse(termos, pasta, duracao_min=20):
-    """Download the first fitting track; returns (path, info) or (None, None)."""
+    """Baixa a primeira trilha que serve; devolve (caminho, info) ou (None, None)."""
     for item in buscar_openverse(termos):
         if item["duracao"] and item["duracao"] < duracao_min:
             continue
@@ -137,5 +137,5 @@ def trilha_openverse(termos, pasta, duracao_min=20):
 
 
 def config_trilha(projeto):
-    """'auto' (input/music, then composed), 'gerada', or 'openverse:<search words>'."""
+    """'auto' (input/music, senão composta), 'gerada' ou 'openverse:<palavras da busca>'."""
     return str((projeto.get("audio") or {}).get("trilha") or config.env("TRILHA", "auto"))

@@ -1,8 +1,8 @@
-"""The code graph shown in the "Cérebro do sistema" tab.
+"""O mapa do código mostrado na aba "Cérebro do sistema".
 
-Read straight from CodeGraph's index (``.codegraph/codegraph.db``, built by
-``npx @colbymchenry/codegraph init``). Without that index the studio scans its
-own Python and JS files, so the tab never comes up empty.
+Lido direto do índice do CodeGraph (``.codegraph/codegraph.db``, criado por
+``npx @colbymchenry/codegraph init``). Sem esse índice, o sistema varre os
+próprios arquivos Python e JS, para a aba nunca abrir vazia.
 """
 import ast
 import re
@@ -20,7 +20,7 @@ _cache = {"chave": None, "grafo": None}
 
 
 def grupo(caminho):
-    """Which part of the studio a file belongs to (sets its color on the sphere)."""
+    """De que parte do sistema é um arquivo (define a cor dele na esfera)."""
     if caminho.startswith("backend/pipeline/"):
         return "pipeline"
     for prefixo, nome in (("backend/", "backend"), ("web/", "web"), ("tests/", "testes"), (".claude/", "skills")):
@@ -34,7 +34,7 @@ def _do_codegraph():
     try:
         marcas = ",".join("?" * len(TIPOS))
         linhas = con.execute(
-            f"SELECT id, kind, name, file_path, start_line FROM nodes WHERE kind IN ({marcas})", TIPOS)  # nosec B608 - only "?" marks, values bound.fetchall()
+            f"SELECT id, kind, name, file_path, start_line FROM nodes WHERE kind IN ({marcas})", TIPOS).fetchall()  # nosec B608 - só marcas "?", valores ligados
         indice = {}
         nos = []
         for id_, tipo, nome, arquivo, linha in linhas:
@@ -43,7 +43,7 @@ def _do_codegraph():
         marcas = ",".join("?" * len(LIGACOES))
         arestas = set()
         for origem, destino, tipo in con.execute(
-                f"SELECT source, target, kind FROM edges WHERE kind IN ({marcas})", LIGACOES):  # nosec B608 - only "?" marks
+                f"SELECT source, target, kind FROM edges WHERE kind IN ({marcas})", LIGACOES):  # nosec B608 - só marcas "?"
             a, b = indice.get(origem), indice.get(destino)
             if a is not None and b is not None and a != b:
                 arestas.add((a, b, tipo))
@@ -62,7 +62,7 @@ def _arquivos():
 
 
 def _varredura():
-    """Fallback without CodeGraph: files, functions and classes, linked by name."""
+    """Reserva sem CodeGraph: arquivos, funções e classes, ligados pelo nome."""
     nos, arestas, por_nome, chamadas = [], set(), {}, []
 
     def novo(nome, tipo, arquivo, linha):
@@ -101,7 +101,7 @@ def _varredura():
 
 
 def grafo():
-    """{fonte, nos: [...], arestas: [[a, b, tipo]]}. Cached until the index changes."""
+    """{fonte, nos: [...], arestas: [[a, b, tipo]]}. Guardado em memória até o índice mudar."""
     usa_codegraph = BANCO.is_file()
     chave = ("codegraph", BANCO.stat().st_mtime) if usa_codegraph else ("varredura", None)
     if chave != _cache["chave"] or chave[0] == "varredura":
@@ -119,7 +119,7 @@ def grafo():
 
 
 def comando_codegraph():
-    """The command that refreshes CodeGraph's index, or None when Node is missing."""
+    """O comando que atualiza o índice do CodeGraph, ou None quando falta o Node."""
     if shutil.which("codegraph"):
         return ["codegraph"]
     npx = shutil.which("npx")
@@ -127,10 +127,10 @@ def comando_codegraph():
 
 
 def atualizar():
-    """Run `codegraph init` (first time) or `codegraph sync`. Returns (ok, message)."""
+    """Roda `codegraph init` (primeira vez) ou `codegraph sync`. Devolve (ok, mensagem)."""
     base = comando_codegraph()
     if not base:
-        return False, "Instale o Node.js (nodejs.org) para usar o CodeGraph. Enquanto isso, o grafo vem da varredura do estúdio."
+        return False, "Instale o Node.js (nodejs.org) para usar o CodeGraph. Enquanto isso, o grafo vem da varredura do sistema."
     acao = ["sync"] if BANCO.is_file() else ["init", "-y"]
     try:
         r = subprocess.run(base + acao, cwd=config.RAIZ, capture_output=True, text=True, timeout=600,

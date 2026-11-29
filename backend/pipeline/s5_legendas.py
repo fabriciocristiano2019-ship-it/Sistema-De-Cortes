@@ -1,8 +1,8 @@
 """Etapa 5 · JOCASTA · Legendas sincronizadas.
 
-Turns the transcript into short caption blocks (a few words each, broken at
-punctuation and pauses), already on the edited timeline, each word with its
-own time so the one being spoken lights up.
+Transforma a transcrição em blocos curtos de legenda (poucas palavras cada,
+quebrados na pontuação e nas pausas), já na linha do tempo editada, cada
+palavra com o seu tempo, para a que está sendo falada acender.
 """
 import re
 
@@ -13,7 +13,7 @@ MAX_CARACTERES = 22
 
 
 def blocos(palavras_saida, por_bloco=3):
-    """Group output-time words into caption blocks."""
+    """Agrupa as palavras (no tempo do vídeo final) em blocos de legenda."""
     out, atual = [], []
 
     def fechar():
@@ -40,7 +40,7 @@ def blocos(palavras_saida, por_bloco=3):
                          "palavras": [{"p": re.sub(r"[,;:]$", "", w["p"]), "i": round(w["i"], 3), "f": round(w["f"], 3)}
                                       for w in ws],
                          "frase": ws[0].get("frase")})
-    for a, b in zip(legendas, legendas[1:]):   # no flicker between blocks said back to back
+    for a, b in zip(legendas, legendas[1:]):   # sem piscar entre blocos ditos em seguida
         if 0 < b["inicio"] - a["fim"] < 0.25:
             a["fim"] = b["inicio"]
         if a["fim"] > b["inicio"]:
@@ -66,7 +66,7 @@ def executar(ctx):
     for i, w in enumerate(palavras):
         oi, of = cortes.para_saida(w["i"]), cortes.para_saida(w["f"])
         if oi is None and of is None:
-            continue                                     # said in a part that was cut out
+            continue                                     # dita num trecho que foi cortado
         oi = oi if oi is not None else cortes.para_saida_proximo(w["i"])
         of = of if of is not None else cortes.para_saida_proximo(w["f"])
         if of - oi < 0.04:

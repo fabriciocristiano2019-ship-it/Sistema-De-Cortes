@@ -1,6 +1,6 @@
-// Floating work cards: each agent opens one over the studio while it works
-// (the raw take, the live transcript, the topics, the takes, the checks...),
-// and the agents pick items out of them to place on the timeline.
+// Cartões de trabalho flutuantes: cada agente abre um sobre o sistema enquanto trabalha
+// (o take bruto, a transcrição ao vivo, os assuntos, os takes, a conferência...),
+// e os agentes tiram itens deles para colocar na linha do tempo.
 import { S } from './store.js';
 import { $, el } from './util.js';
 

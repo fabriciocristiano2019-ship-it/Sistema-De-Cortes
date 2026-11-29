@@ -1,11 +1,11 @@
-"""Demo mode: real media made on the spot, so the studio edits something the
-first time it opens, with no camera, no API key and no download.
+"""Modo demonstração: mídia de verdade feita na hora, para o sistema editar algo
+na primeira vez que abre, sem câmera, sem chave de API e sem download.
 
-* input/demo/apresentador.mp4  a 1280x720 "presenter" talking (horizontal on
-  purpose: the edit has to reframe it to 9:16), with a speech-like voice
-* input/demo/broll/*.mp4       animated B-roll scenes, tagged by file name
-* input/demo/music/trilha.wav  a 90 BPM pad made with numpy
-* input/demo/transcricao.json  the exact time of every spoken word
+* input/demo/apresentador.mp4  um "apresentador" 1280x720 falando (deitado de
+  propósito: a edição precisa reenquadrar para 9:16), com uma voz parecida com fala
+* input/demo/broll/*.mp4       cenas de apoio animadas, com etiquetas no nome do arquivo
+* input/demo/music/trilha.wav  uma base de 90 BPM feita com numpy
+* input/demo/transcricao.json  o tempo exato de cada palavra falada
 """
 import json
 import math
@@ -31,7 +31,7 @@ ROTEIRO = [
     ("Se você ainda não usa IA no seu conteúdo, está deixando dinheiro na mesa.", 0.55),
     ("Comenta EU QUERO que eu te mostro como.", 0.0),
 ]
-ROSTO = [0.348, 0.222, 0.144, 0.29]   # the presenter's face in the frame (x, y, w, h, normalized)
+ROSTO = [0.348, 0.222, 0.144, 0.29]   # o rosto do apresentador no quadro (x, y, largura, altura, normalizados)
 PROJETO = {
     "nome": "Demonstração: a IA edita em minutos",
     "demo": True,
@@ -61,7 +61,7 @@ def _fechar(p):
 
 
 # --------------------------------------------------------------------------- #
-# Presenter
+# Apresentador
 # --------------------------------------------------------------------------- #
 def _fundo(w, h):
     xs = np.linspace(0, 1, w, dtype=np.float32)[None, :, None]
@@ -77,14 +77,14 @@ def _fundo(w, h):
         x, y = rng.uniform(0, w), rng.uniform(0, h * 0.7)
         cor = rng.choice([(255, 95, 162), (34, 211, 238), (255, 210, 63), (155, 123, 255)])
         d.ellipse([x - r, y - r, x + r, y + r], fill=(*cor, rng.randint(40, 90)))
-    # ring light behind the presenter and a desk
+    # ring light atrás do apresentador e uma mesa
     d.ellipse([w * 0.31, h * 0.06, w * 0.53, h * 0.06 + w * 0.22], outline=(255, 255, 255, 70), width=10)
     luzes = luzes.filter(ImageFilter.GaussianBlur(10))
     img.alpha_composite(luzes)
     d2 = ImageDraw.Draw(img)
     d2.rectangle([0, h * 0.86, w, h], fill=(20, 16, 34, 255))
     d2.line([(0, h * 0.86), (w, h * 0.86)], fill=(255, 95, 162, 255), width=3)
-    # a neon "ON AIR" sign on the right
+    # um letreiro neon "ON AIR" à direita
     d2.rounded_rectangle([w * 0.74, h * 0.16, w * 0.92, h * 0.27], radius=14, outline=(255, 61, 139, 255), width=5)
     for i, x in enumerate(np.linspace(w * 0.765, w * 0.895, 5)):
         d2.rounded_rectangle([x - 9, h * 0.19, x + 9, h * 0.24], radius=4, fill=(255, 61, 139, 220 if i % 2 else 160))
@@ -92,7 +92,7 @@ def _fundo(w, h):
 
 
 def _sprite_corpo(esc=4):
-    """Head, hair, shirt of the presenter, drawn big and scaled down (smooth edges)."""
+    """Cabeça, cabelo e camisa do apresentador, desenhados grandes e reduzidos (bordas suaves)."""
     w, h = 420 * esc, 470 * esc
     s = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(s)
@@ -101,11 +101,11 @@ def _sprite_corpo(esc=4):
                (cx + 165 * esc, 300 * esc), (cx + 190 * esc, h)], fill=(255, 95, 162, 255))
     d.polygon([(cx - 60 * esc, 262 * esc), (cx, 330 * esc), (cx + 60 * esc, 262 * esc)], fill=(245, 245, 250, 255))
     d.rectangle([cx - 30 * esc, 210 * esc, cx + 30 * esc, 275 * esc], fill=(214, 160, 128, 255))
-    d.ellipse([cx - 110 * esc, 10 * esc, cx + 110 * esc, 200 * esc], fill=(40, 26, 30, 255))        # hair back
-    d.ellipse([cx - 92 * esc, 40 * esc, cx + 92 * esc, 250 * esc], fill=(226, 172, 140, 255))      # face
-    d.ellipse([cx - 104 * esc, 120 * esc, cx - 80 * esc, 165 * esc], fill=(214, 160, 128, 255))   # ears
+    d.ellipse([cx - 110 * esc, 10 * esc, cx + 110 * esc, 200 * esc], fill=(40, 26, 30, 255))        # cabelo de trás
+    d.ellipse([cx - 92 * esc, 40 * esc, cx + 92 * esc, 250 * esc], fill=(226, 172, 140, 255))      # rosto
+    d.ellipse([cx - 104 * esc, 120 * esc, cx - 80 * esc, 165 * esc], fill=(214, 160, 128, 255))   # orelhas
     d.ellipse([cx + 80 * esc, 120 * esc, cx + 104 * esc, 165 * esc], fill=(214, 160, 128, 255))
-    d.pieslice([cx - 100 * esc, 18 * esc, cx + 100 * esc, 170 * esc], 180, 360, fill=(40, 26, 30, 255))  # fringe
+    d.pieslice([cx - 100 * esc, 18 * esc, cx + 100 * esc, 170 * esc], 180, 360, fill=(40, 26, 30, 255))  # franja
     d.line([(cx - 52 * esc, 106 * esc), (cx - 18 * esc, 100 * esc)], fill=(40, 26, 30, 255), width=7 * esc)
     d.line([(cx + 18 * esc, 100 * esc), (cx + 52 * esc, 106 * esc)], fill=(40, 26, 30, 255), width=7 * esc)
     d.line([(cx, 140 * esc), (cx - 8 * esc, 172 * esc), (cx + 4 * esc, 176 * esc)], fill=(190, 130, 104, 255), width=4 * esc)
@@ -146,7 +146,7 @@ def _apresentador(destino, voz_wav, voz, duracao):
     corpo = _sprite_corpo()
     olhos = [_sprite_olhos(False), _sprite_olhos(True)]
     bocas = [_sprite_boca(i / 11) for i in range(12)]
-    # mouth opening follows the voice loudness, frame by frame
+    # a boca abre conforme o volume da voz, quadro a quadro
     por_quadro = sintese.SR // fps
     n_quadros = int(duracao * fps)
     env = np.array([np.sqrt(np.mean(voz[i * por_quadro:(i + 1) * por_quadro] ** 2) + 1e-12) for i in range(n_quadros)])
@@ -169,7 +169,7 @@ def _apresentador(destino, voz_wav, voz, duracao):
 
 
 # --------------------------------------------------------------------------- #
-# B-roll scenes (animated, 540x960)
+# Cenas de B-roll (animadas, 540x960)
 # --------------------------------------------------------------------------- #
 def _grad(w, h, c1, c2):
     xs = np.linspace(0, 1, w, dtype=np.float32)[None, :, None]
@@ -324,7 +324,7 @@ def _broll(destino, cores, desenho, segundos=4.0):
 
 # --------------------------------------------------------------------------- #
 def preparar(forcar=False, avisar=None):
-    """Make (or reuse) the demo media; returns the demo project.json dict."""
+    """Faz (ou reaproveita) a mídia da demonstração; devolve o dict do project.json da demonstração."""
     avisar = avisar or (lambda *_: None)
     PASTA.mkdir(parents=True, exist_ok=True)
     (PASTA / "broll").mkdir(exist_ok=True)

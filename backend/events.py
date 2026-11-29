@@ -1,12 +1,12 @@
-"""The live edit stream.
+"""O fluxo da edição ao vivo.
 
-Every visible thing the agents do is an event: "F.R.I.D.A.Y. heard these
-words", "E.D.I.T.H. dropped this B-roll on the timeline at 12.4 s". The
-pipeline publishes them from its thread; the web page receives them by
-Server-Sent Events and animates each one (cursor flies, picks, drops).
+Tudo o que os agentes fazem e aparece na tela é um evento: "F.R.I.D.A.Y. ouviu
+estas palavras", "E.D.I.T.H. soltou esta cena de apoio na linha do tempo aos 12,4 s".
+O pipeline publica os eventos na sua thread; a página recebe por Server-Sent
+Events e anima cada um (o cursor voa, pega e solta).
 
-Events are also appended to ``events.jsonl`` so a finished edit can be
-replayed from the beginning, exactly as it happened.
+Os eventos também vão para o ``events.jsonl``, para uma edição pronta poder
+ser revista do começo, exatamente como aconteceu.
 """
 import json
 import threading
@@ -22,7 +22,7 @@ class Barramento:
         self._proximo = 1
 
     def abrir_arquivo(self, caminho, limpar=False):
-        """Persist events to ``caminho`` (one JSON per line)."""
+        """Grava os eventos em ``caminho`` (um JSON por linha)."""
         caminho = Path(caminho)
         caminho.parent.mkdir(parents=True, exist_ok=True)
         with self._cond:
@@ -43,12 +43,12 @@ class Barramento:
 
     def publicar(self, tipo, agente=None, **dados):
         with self._cond:
-            ev = {**dados, "id": self._proximo, "t": round(time.time(), 3), "tipo": tipo}   # payload never overrides these
+            ev = {**dados, "id": self._proximo, "t": round(time.time(), 3), "tipo": tipo}   # os dados do evento nunca sobrescrevem estes
             if agente:
                 ev["agente"] = agente
             self._proximo += 1
             linha = json.dumps(ev, ensure_ascii=False)
-            ev = json.loads(linha)          # frozen now: later changes to the timeline don't leak into it
+            ev = json.loads(linha)          # congelado agora: mudanças depois na linha do tempo não vazam para ele
             self._eventos.append(ev)
             if self._arquivo:
                 with open(self._arquivo, "a", encoding="utf-8") as f:
@@ -60,14 +60,14 @@ class Barramento:
         with self._cond:
             if not self._eventos or self._eventos[-1]["id"] <= ultimo_id:
                 return []
-            # ids only grow: walk back from the end
+            # os ids só crescem: anda de trás para frente
             i = len(self._eventos)
             while i > 0 and self._eventos[i - 1]["id"] > ultimo_id:
                 i -= 1
             return self._eventos[i:]
 
     def esperar(self, ultimo_id, timeout=15.0):
-        """Block until there is an event after ``ultimo_id`` (or timeout)."""
+        """Espera até existir um evento depois de ``ultimo_id`` (ou até o tempo acabar)."""
         with self._cond:
             if not (self._eventos and self._eventos[-1]["id"] > ultimo_id):
                 self._cond.wait(timeout)

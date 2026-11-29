@@ -1,8 +1,8 @@
-"""Runs the seven steps in order, each by its agent, publishing every move.
+"""Roda as sete etapas em ordem, cada uma pelo seu agente, publicando cada movimento.
 
-A step is a module with ``executar(ctx)``. It reads and changes ``ctx.tl``
-(the timeline document) and calls ``ctx.ev(...)`` for everything the studio
-should show happening: the page animates those events one by one.
+Uma etapa é um módulo com ``executar(ctx)``. Ela lê e muda o ``ctx.tl`` (o
+documento da linha do tempo) e chama ``ctx.ev(...)`` para tudo o que o sistema
+deve mostrar acontecendo: a página anima esses eventos um por um.
 """
 import importlib
 import time
@@ -28,7 +28,7 @@ class Contexto:
         self._cancelar = False
         self.pasta.mkdir(parents=True, exist_ok=True)
 
-    # -- events ------------------------------------------------------------
+    # -- eventos -----------------------------------------------------------
     def ev(self, tipo, agente=None, **dados):
         return self.bus.publicar(tipo, agente, **dados)
 
@@ -49,11 +49,11 @@ class Contexto:
         return self.ev("clipe", agente, faixa=faixa_id, clipe=clipe, de=de)
 
     def estado(self):
-        """Full snapshot, so a page opened mid-edit starts from the right place."""
+        """Retrato completo, para uma página aberta no meio da edição começar do lugar certo."""
         self.salvar()
         return self.ev("estado", timeline=self.tl)
 
-    # -- files -------------------------------------------------------------
+    # -- arquivos ----------------------------------------------------------
     def caminho(self, *partes):
         p = self.pasta.joinpath(*partes)
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -61,7 +61,7 @@ class Contexto:
 
     @staticmethod
     def url(caminho):
-        """URL the studio uses to load a file under the project folder."""
+        """Endereço que o sistema usa para carregar um arquivo da pasta do projeto."""
         rel = Path(caminho).resolve().relative_to(config.RAIZ)
         return "/media/" + rel.as_posix()
 
@@ -69,7 +69,7 @@ class Contexto:
         if self.tl is not None:
             timeline.salvar_json(self.pasta / "timeline.json", self.tl)
 
-    # -- control -----------------------------------------------------------
+    # -- controle ----------------------------------------------------------
     def cancelar(self):
         self._cancelar = True
 
@@ -82,7 +82,7 @@ class Contexto:
 
 
 def executar(ctx, etapas=None):
-    """Run ``etapas`` (ids; default all) in pipeline order. Returns True on success."""
+    """Roda ``etapas`` (ids; padrão: todas) na ordem do pipeline. Devolve True se der certo."""
     escolhidas = [e for e in ETAPAS if not etapas or e["id"] in etapas]
     ctx.ev("execucao", "jarvis", estado="inicio", etapas=[e["id"] for e in escolhidas],
            demo=ctx.demo, projeto=ctx.projeto["nome"])
@@ -107,7 +107,7 @@ def executar(ctx, etapas=None):
             ctx.ev("execucao", "jarvis", estado="parado")
             ctx.tarefa(agente, "Parado", estado="livre")
             return False
-        except Exception as err:  # noqa: BLE001 - shown in the studio, never swallowed
+        except Exception as err:  # noqa: BLE001 - aparece no sistema, nunca é engolido
             ctx.log(f"{AGENTES[agente]['nome']}: {err}", "erro", agente)
             ctx.log(traceback.format_exc(limit=6), "detalhe", agente)
             ctx.ev("etapa", agente, etapa=e["id"], estado="erro", detalhe=str(err))

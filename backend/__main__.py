@@ -1,8 +1,8 @@
-"""python -m backend [--demo] [--headless] [--porta 3010] [--entrada input/video.mp4] [--cortes 3 --duracao 45]
+"""python -m backend [--demo] [--so-terminal] [--porta 3010] [--entrada input/video.mp4] [--cortes 3 --duracao 45]
 
-Starts the studio at http://localhost:3010 and, when there is a video (or
-with --demo), edits it live in front of you. --headless runs the same
-pipeline in the terminal only and writes the video to output/.
+Liga o sistema em http://localhost:3010 e, quando há um vídeo (ou com
+--demo), edita ele ao vivo na sua frente. --so-terminal roda as mesmas
+etapas só no terminal e grava o vídeo em output/.
 """
 import argparse
 import sys
@@ -35,12 +35,13 @@ def _imprimir(ev):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m backend", description="Sistema de Cortes: edição de vídeo vertical ao vivo.")
     ap.add_argument("--demo", action="store_true", help="gera mídia de demonstração e edita ela (sem chaves de API)")
-    ap.add_argument("--headless", action="store_true", help="só o pipeline, no terminal, sem abrir o estúdio")
+    ap.add_argument("--so-terminal", "--headless", dest="headless", action="store_true",
+                    help="só as etapas, no terminal, sem abrir a tela do sistema")
     ap.add_argument("--entrada", help="vídeo a editar (padrão: o de project.json, input/video.mp4)")
     ap.add_argument("--etapas", help="ex.: render  ou  legendas,montagem,render")
     ap.add_argument("--porta", type=int, default=config.PORTA)
     ap.add_argument("--sem-navegador", action="store_true", help="não abrir o navegador sozinho")
-    ap.add_argument("--nao-iniciar", action="store_true", help="abre o estúdio sem começar a editar")
+    ap.add_argument("--nao-iniciar", action="store_true", help="abre o sistema sem começar a editar")
     ap.add_argument("--cortes", type=int, help="vídeo longo: quantos vídeos curtos fazer (ex.: 3)")
     ap.add_argument("--duracao", type=float, help="duração de cada corte em segundos (padrão 45)")
     a = ap.parse_args(argv)

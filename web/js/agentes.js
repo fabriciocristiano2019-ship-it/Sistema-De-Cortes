@@ -1,5 +1,5 @@
-// The agents on screen: glowing spheres with their name and task underneath,
-// flying across the studio, picking things up and dropping them in place.
+// Os agentes na tela: esferas brilhantes com o nome e a tarefa embaixo,
+// voando pelo sistema, pegando coisas e soltando no lugar.
 import { S } from './store.js';
 import { $, el, sleep, centro } from './util.js';
 
@@ -29,7 +29,7 @@ export function casa(id) {
     return { x: r.left - 44, y: r.bottom - 70 };
   }
   const etapa = S.meta.etapas.find((e) => e.agente === id);
-  if (etapa) {             // at rest an agent sits on its own step's dot in the pipeline
+  if (etapa) {             // parado, o agente fica no ponto da sua etapa no pipeline
     const dot = document.querySelector(`.etapa[data-etapa="${etapa.id}"] .ponto`);
     if (dot) { const r = dot.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
   }
@@ -100,7 +100,7 @@ export function falar(texto, ms = 3800) {
   falaTimer = setTimeout(() => o.el.querySelector('.fala-jarvis')?.remove(), ms);
 }
 
-// Carry a copy of `origem` (an element) to point `para`, the agent's sphere riding along.
+// Leva uma cópia de `origem` (um elemento) até o ponto `para`, com a esfera do agente junto.
 export async function carregar(id, origem, para, conteudo, dur = 700) {
   const o = orbs[id];
   const cor = (S.meta.agentes[id] || EXTRA[id] || { cor: '#fff' }).cor;

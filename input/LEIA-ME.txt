@@ -1,8 +1,8 @@
-Coloque aqui o vídeo bruto como  video.mp4  (ou arraste o vídeo para a tela do estúdio).
+Coloque aqui o vídeo bruto como  video.mp4  (ou arraste o vídeo para a tela do sistema).
 
-  broll/   cenas para cobrir a fala (vídeos .mp4 ou imagens .jpg/.png).
+  broll/   cenas de apoio para cobrir a fala (vídeos .mp4 ou imagens .jpg/.png).
            O NOME do arquivo é a etiqueta: relogio-tempo-horas.mp4 entra quando você fala "horas".
-  music/   a trilha (.mp3/.wav). Sem nada aqui, o estúdio compõe uma trilha na hora.
+  music/   a trilha (.mp3/.wav). Sem nada aqui, o sistema compõe uma trilha na hora.
 
 Se tiver uma legenda pronta, deixe ao lado do vídeo com o mesmo nome (video.srt):
-o estúdio usa ela em vez de transcrever.
+o sistema usa ela em vez de transcrever.

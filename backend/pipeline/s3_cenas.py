@@ -1,10 +1,10 @@
-"""Etapa 3 · E.D.I.T.H. · Seleção de cenas e B-roll.
+"""Etapa 3 · E.D.I.T.H. · Seleção de cenas de apoio.
 
-Lays out the takes found in input/broll (names are the tags: a file called
-``relogio-tempo-horas.mp4`` fits a topic about time), picks one per topic
-and drops it on the timeline exactly when the matching word is spoken. A
-topic with no matching take gets a generated scene card, so nothing is left
-without an image. While a scene is on screen the presenter goes to the card.
+Organiza os takes de input/broll (o nome é a etiqueta: um arquivo chamado
+``relogio-tempo-horas.mp4`` combina com um assunto sobre tempo), escolhe um por
+assunto e solta na linha do tempo no momento exato em que a palavra é falada.
+Um assunto sem take que combine ganha uma cena gerada, para nada ficar sem
+imagem. Enquanto uma cena está na tela, o apresentador vai para o cartão.
 """
 from pathlib import Path
 
@@ -33,7 +33,7 @@ def _rotulo(nome):
 def executar(ctx):
     tl, p = ctx.tl, ctx.projeto
     ctx.cartao(AGENTE, "cenas", "Takes por assunto")
-    ctx.tarefa(AGENTE, "Abrindo a pasta de B-roll")
+    ctx.tarefa(AGENTE, "Abrindo a pasta de cenas de apoio")
     pasta = _pasta(p.get("pasta_broll") or "input/broll")
     arquivos = sorted(f for f in pasta.glob("*") if f.suffix.lower() in config.VIDEO_EXT | config.IMAGEM_EXT) \
         if pasta.exists() else []
@@ -53,7 +53,7 @@ def executar(ctx):
         acervo.append(m)
         ctx.item(AGENTE, "cenas", id=m["id"], label=m["label"], thumb=m["thumb"], detalhe=detalhe)
     if not acervo:
-        ctx.log("Nenhum B-roll em " + str(pasta.relative_to(config.RAIZ) if pasta.is_relative_to(config.RAIZ) else pasta)
+        ctx.log("Nenhuma cena de apoio em " + str(pasta.relative_to(config.RAIZ) if pasta.is_relative_to(config.RAIZ) else pasta)
                 + ": vou gerar cenas com o assunto de cada trecho.", "aviso", AGENTE)
 
     cortes = timeline.Cortes(tl["cortes"])
@@ -68,7 +68,7 @@ def executar(ctx):
         falas = [w for w in palavras if s["fonte_i"] - 0.05 <= w["i"] <= s["fonte_f"] + 0.05]
         chaves_s = {texto.raiz(c) for c in s["palavras_chave"]}
         melhor = None
-        for w in falas:                       # the strongest spoken word that names a take
+        for w in falas:                       # a palavra falada mais forte que dá nome a um take
             r = texto.raiz(texto.limpar_palavra(w["p"]))
             if len(r) < 3 or not texto.conteudo(w["p"]):
                 continue

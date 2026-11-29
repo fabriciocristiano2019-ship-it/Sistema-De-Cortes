@@ -1,4 +1,4 @@
-// Small helpers shared by the studio modules.
+// Pequenos ajudantes usados pelos módulos do sistema.
 export const $ = (sel, raiz = document) => raiz.querySelector(sel);
 export const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
 

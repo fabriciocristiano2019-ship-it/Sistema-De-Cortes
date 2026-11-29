@@ -1,9 +1,9 @@
-"""FFmpeg helpers: find the binary, read media facts, run with live progress.
+"""Ajudantes do FFmpeg: achar o programa, ler os dados da mídia, rodar com progresso ao vivo.
 
-The user's PC may have no FFmpeg installed and no admin rights to install
-one, so the fallback is the static binary shipped by the ``imageio-ffmpeg``
-pip package. That build has no ffprobe, so media facts are read from the
-``ffmpeg -i`` banner instead.
+O PC do dono pode não ter o FFmpeg instalado nem permissão de administrador
+para instalar, então a reserva é o programa pronto que vem no pacote pip
+``imageio-ffmpeg``. Essa versão não traz o ffprobe, então os dados da mídia
+são lidos do cabeçalho que o ``ffmpeg -i`` imprime.
 """
 import os
 import re
@@ -30,20 +30,20 @@ def binario():
     try:
         import imageio_ffmpeg
         return imageio_ffmpeg.get_ffmpeg_exe()
-    except Exception as e:  # noqa: BLE001 - explained to the user below
+    except Exception as e:  # noqa: BLE001 - explicado ao dono logo abaixo
         raise FFmpegError("FFmpeg não encontrado. Rode o iniciar (ele instala o imageio-ffmpeg) "
                           "ou instale o FFmpeg e coloque no PATH.") from e
 
 
 def _sem_janela():
-    """On Windows, keep FFmpeg from flashing a console window."""
+    """No Windows, evita que o FFmpeg pisque uma janela de console."""
     if os.name == "nt":
         return {"creationflags": 0x08000000}
     return {}
 
 
 def rodar(args, timeout=None):
-    """Run ffmpeg with ``args``; raise FFmpegError with the last stderr lines on failure."""
+    """Roda o ffmpeg com ``args``; se falhar, levanta FFmpegError com as últimas linhas do stderr."""
     cmd = [binario(), "-hide_banner", "-y", *[str(a) for a in args]]
     r = subprocess.run(cmd, capture_output=True, timeout=timeout, **_sem_janela())
     if r.returncode != 0:
@@ -53,10 +53,10 @@ def rodar(args, timeout=None):
 
 
 def rodar_com_progresso(args, ao_progresso=None, ao_log=None, cancelar=None):
-    """Run ffmpeg reporting ``frame`` / ``out_time`` as it encodes.
+    """Roda o ffmpeg informando ``frame`` / ``out_time`` enquanto codifica.
 
-    ``ao_progresso(dict)`` receives frame, segundos and speed; ``cancelar()``
-    returning True stops the encode. Returns the stderr tail.
+    ``ao_progresso(dict)`` recebe o quadro, os segundos e a velocidade; ``cancelar()``
+    devolvendo True para a codificação. Devolve o final do stderr.
     """
     cmd = [binario(), "-hide_banner", "-y", "-nostats", "-progress", "pipe:1", *[str(a) for a in args]]
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **_sem_janela())
@@ -106,7 +106,7 @@ _RE_ROT = re.compile(r"rotation of (-?\d+(?:\.\d+)?) degrees|rotate\s*:\s*(-?\d+
 
 
 def info(caminho):
-    """Duration, size, fps and whether there is audio, from the ``ffmpeg -i`` banner."""
+    """Duração, tamanho, fps e se tem áudio, lidos do cabeçalho do ``ffmpeg -i``."""
     cmd = [binario(), "-hide_banner", "-i", str(caminho)]
     r = subprocess.run(cmd, capture_output=True, **_sem_janela())
     txt = r.stderr.decode("utf-8", "replace")
@@ -142,7 +142,7 @@ def info(caminho):
 
 
 def extrair_quadro(video, segundo, destino, largura=320):
-    """One JPEG thumbnail at ``segundo``."""
+    """Uma miniatura JPEG no ``segundo``."""
     rodar(["-ss", f"{max(0.0, segundo):.2f}", "-i", video, "-frames:v", "1",
            "-vf", f"scale={largura}:-2", "-q:v", "4", destino])
     return destino

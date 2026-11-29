@@ -1,9 +1,9 @@
-"""The project model: project.json (what the user asks for) and timeline.json
-(the edit the agents build, shared by the web studio and the final render).
+"""O modelo do projeto: project.json (o que o dono pede) e timeline.json
+(a edição que os agentes montam, usada pela página e pela renderização final).
 
-Time on the timeline is OUTPUT time, after the silences are cut. The
-``cortes`` list maps it back to the raw video: each kept region of the source
-lands contiguously on the output.
+O tempo na linha do tempo é o tempo do VÍDEO FINAL, depois de cortar os
+silêncios. A lista ``cortes`` leva de volta ao vídeo bruto: cada trecho
+mantido do bruto entra emendado no vídeo final.
 """
 import copy
 import json
@@ -15,7 +15,7 @@ from pathlib import Path
 from . import config
 
 FAIXAS = [
-    # id, label, kind, color (also the color of the agent that fills it)
+    # id, nome, tipo, cor (também a cor do agente que preenche a faixa)
     ("cenas", "Vídeo / Cenas", "video", "#3ddc97"),
     ("apresentador", "Apresentador / Webcam", "overlay", "#9b7bff"),
     ("legendas", "Legendas", "texto", "#ffd23f"),
@@ -29,11 +29,11 @@ PROJETO_PADRAO = {
     "pasta_broll": "input/broll",
     "pasta_musica": "input/music",
     "idioma": "pt",
-    "duracao_alvo": None,          # seconds; None keeps every part, only cuts silences
+    "duracao_alvo": None,          # segundos; None mantém todas as partes, só corta os silêncios
     "cortar_silencios": True,
-    "silencio_min": 0.45,          # pauses longer than this are cut
-    "cortes": {"quantidade": 1, "duracao": 45},   # >1: A.I.D.A. picks this many shorts from a long video
-    "respiro": 0.12,               # padding kept around speech
+    "silencio_min": 0.45,          # pausas maiores que isto são cortadas
+    "cortes": {"quantidade": 1, "duracao": 45},   # >1: a A.I.D.A. tira essa quantidade de vídeos curtos de um vídeo longo
+    "respiro": 0.12,               # folga mantida em volta da fala
     "estilo": {
         "legenda": "bloco",        # bloco | impacto | neon | limpo
         "cor": "natural",          # natural | quente | frio | vibrante | pb
@@ -49,10 +49,10 @@ PROJETO_PADRAO = {
         "loudnorm": True,
         "alvo_lufs": -14.0,
         "efeitos_db": -8.0,
-        "trilha": "auto",          # auto (input/music, then composed) | gerada | openverse:<palavras>
+        "trilha": "auto",          # auto (input/music, senão composta) | gerada | openverse:<palavras>
     },
     "apresentador": {
-        "rosto": None,             # [x, y, w, h] normalized; None = detect / center
+        "rosto": None,             # [x, y, l, a] normalizado; None = detectar / centralizar
         "pip_canto": "superior-direito",
     },
     "render": {"qualidade": "alta"},   # rapida | alta
@@ -99,10 +99,10 @@ def ler_json(caminho, padrao=None):
 
 
 # --------------------------------------------------------------------------- #
-# Cut map: source time <-> output time
+# Mapa de cortes: tempo do bruto <-> tempo do vídeo final
 # --------------------------------------------------------------------------- #
 class Cortes:
-    """Kept regions of the source, in order: [(src_ini, src_fim), ...]."""
+    """Trechos mantidos do bruto, em ordem: [(src_ini, src_fim), ...]."""
 
     def __init__(self, regioes):
         self.regioes = [(float(a), float(b)) for a, b in regioes if b > a]
@@ -114,14 +114,14 @@ class Cortes:
         self.duracao = acc
 
     def para_saida(self, t_src):
-        """Output time of a source instant, or None if it was cut."""
+        """Tempo no vídeo final de um instante do bruto, ou None se ele foi cortado."""
         for (a, b), o in zip(self.regioes, self.inicios):
             if a - 1e-6 <= t_src <= b + 1e-6:
                 return o + (min(max(t_src, a), b) - a)
         return None
 
     def para_saida_proximo(self, t_src):
-        """Like para_saida but snaps a cut instant to the nearest kept edge."""
+        """Como para_saida, mas encaixa um instante cortado na borda mantida mais próxima."""
         melhor, dist = 0.0, None
         for (a, b), o in zip(self.regioes, self.inicios):
             if a <= t_src <= b:
@@ -142,7 +142,7 @@ class Cortes:
         return 0.0
 
     def clipes(self):
-        """The kept regions as apresentador clips (output time + source in-point)."""
+        """Os trechos mantidos como clipes do apresentador (tempo final + ponto de entrada no bruto)."""
         out = []
         for i, ((a, b), o) in enumerate(zip(self.regioes, self.inicios)):
             out.append({"id": f"a{i + 1}", "inicio": round(o, 3), "fim": round(o + (b - a), 3),
@@ -151,7 +151,7 @@ class Cortes:
 
 
 # --------------------------------------------------------------------------- #
-# Timeline document
+# Documento da linha do tempo
 # --------------------------------------------------------------------------- #
 def novo_timeline(projeto, fonte):
     return {
@@ -212,7 +212,7 @@ def atualizar_clipe(tl, faixa_id, clipe_id, mudancas):
 
 
 def redistribuir_palavras(texto, ini, fim):
-    """Word timings for an edited caption: spread by word length."""
+    """Tempos das palavras de uma legenda editada: divididos pelo tamanho de cada palavra."""
     palavras = [p for p in str(texto).split() if p]
     if not palavras:
         return []
@@ -242,5 +242,5 @@ def proximo_id(tl, prefixo):
 
 
 def janelas_de_cena(tl):
-    """[(ini, fim)] where a scene covers the screen (the presenter goes to PiP)."""
+    """[(ini, fim)] onde uma cena cobre a tela (o apresentador vai para o cartão)."""
     return sorted((c["inicio"], c["fim"]) for c in faixa(tl, "cenas")["clipes"])

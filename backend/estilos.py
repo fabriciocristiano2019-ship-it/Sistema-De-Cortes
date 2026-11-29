@@ -1,8 +1,8 @@
-"""Visual presets shared by the web preview and the FFmpeg render.
+"""Estilos visuais usados pela prévia na página e pelo render no FFmpeg.
 
-The page reads these through /api/estado and draws captions with the same
-fonts and colors that graphics.py burns into the final video, so what the
-preview shows is what the render delivers.
+A página lê estes valores por /api/estado e desenha as legendas com as mesmas
+fontes e cores que o graficos.py grava no vídeo final, para a prévia mostrar
+exatamente o que o render entrega.
 """
 
 LEGENDAS = {
@@ -28,7 +28,7 @@ LEGENDAS = {
     },
 }
 
-# Color looks: CSS filter for the preview, FFmpeg filter for the render.
+# Cores: filtro CSS para a prévia, filtro FFmpeg para o render.
 CORES = {
     "natural": {"nome": "Natural", "css": "none", "ffmpeg": ""},
     "quente": {"nome": "Quente", "css": "sepia(.18) saturate(1.15) contrast(1.03)",
@@ -40,9 +40,9 @@ CORES = {
     "pb": {"nome": "P&B", "css": "grayscale(1) contrast(1.12)", "ffmpeg": "hue=s=0,eq=contrast=1.12"},
 }
 
-# Where things sit on the 1080x1920 frame (fractions of the height/width).
+# Onde cada coisa fica no quadro 1080x1920 (frações da altura/largura).
 LAYOUT = {
-    "legenda_y": 0.705,          # center of the caption block
+    "legenda_y": 0.705,          # centro do bloco de legenda
     "legenda_largura": 0.84,
     "selo_y": 0.255,
     "titulo_y": 0.085,
