@@ -35,7 +35,7 @@ python iniciar.py --porta 3011  # outra porta
 
 Para dar o vídeo ao estúdio:
 
-- arraste o vídeo para a tela do celular no estúdio; ou
+- arraste o vídeo para a prévia no estúdio; ou
 - clique em **Novo vídeo**; ou
 - salve o arquivo como `input/video.mp4`.
 
@@ -71,6 +71,43 @@ O vídeo pronto vai para `output/nome-do-projeto_data-hora.mp4`. Nada é sobresc
 | H.E.R.B.I.E. | Renderização FFmpeg (1080×1920, 30 fps, loudnorm −14 LUFS) | — |
 
 Tudo o que aparece na tela vem do pipeline de verdade. Cada agente publica um evento, por exemplo "E.D.I.T.H. colocou esta cena aos 12,4 s". A página anima esse evento: a esfera voa até o item, pega e solta na linha do tempo. Nada é encenado.
+
+## Vídeo longo → vários cortes
+
+Para tirar vários vídeos curtos de um vídeo longo (uma live ou um podcast de 30 minutos, por
+exemplo), escolha no painel **Vídeo longo → cortes** quantos vídeos você quer (ex.: 3) e a duração
+de cada um (30, 45, 60 ou 90 s). Depois envie o vídeo ou clique em **Editar o vídeo com estas opções**.
+
+1. A **A.I.D.A.** ouve o vídeo inteiro uma vez (Whisper).
+2. Ela dá nota a cada trecho e escolhe os melhores, sem repetir trecho. A nota considera fala corrida, palavras fortes, os assuntos que mais aparecem, um começo que prende (pergunta, número, "você") e um final que fecha a frase.
+3. Cada corte passa pelo pipeline inteiro, um de cada vez, na sua frente.
+4. Os vídeos ficam em `output/` (`nome-corte-1_…mp4`, `nome-corte-2_…mp4`…). A lista no painel tem o link de cada um.
+
+No terminal: `python iniciar.py --cortes 3 --duracao 45`.
+
+Num vídeo de 30 minutos, a transcrição é a parte demorada. No `small` em CPU, conte com alguns
+minutos. Uma GPU NVIDIA (`WHISPER_DEVICE=cuda`) deixa bem mais rápido.
+
+## Grafo do código
+
+O botão **Grafo do código** abre o mapa do código do estúdio: uma esfera girando, com uma bolinha
+para cada arquivo, classe ou função e uma linha para cada chamada ou import. A cor indica a parte do
+sistema. Arraste para girar, use a roda do mouse para aproximar, clique numa bolinha para ver as
+ligações dela, e procure pelo nome.
+
+O mapa vem do CodeGraph (`.codegraph/codegraph.db`). **Atualizar grafo** roda o CodeGraph de novo
+(precisa do Node.js). Sem CodeGraph, o estúdio monta o mapa sozinho, lendo os próprios arquivos.
+
+## Economia de tokens
+
+Para gastar menos tokens no Claude Code, rode uma vez no PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\instalar-economia-tokens.ps1
+```
+
+Ele instala o Caveman, o RTK e o Headroom e pergunta antes de mexer nas configurações. Os detalhes
+estão em `.claude/skills/LEIA-ME.md`.
 
 ## Configuração (`.env`)
 

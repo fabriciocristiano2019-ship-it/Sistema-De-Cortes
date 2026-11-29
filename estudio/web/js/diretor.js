@@ -9,6 +9,7 @@ import * as cards from './cartoes.js';
 import * as lt from './timeline.js';
 import * as pv from './preview.js';
 import * as pn from './paineis.js';
+import * as cortes from './cortes.js';
 
 const fila = [];
 let ocupado = false;
@@ -347,6 +348,17 @@ async function tocar(ev) {
       pn.sincronizarControles();
       ui.preview();
       lt.desenharTimeline();
+      return;
+    }
+    case 'cortes_inicio':
+    case 'cortes_plano':
+    case 'corte_inicio':
+    case 'corte_pronto':
+    case 'cortes_fim': {
+      if (ev.tipo === 'cortes_inicio') { S.exec = 'rodando'; cards.fecharTodos(); ui.status(); }
+      const fala = cortes.evento(ev);
+      if (fala) ag.falar(fala, 5000);
+      if (ev.tipo === 'cortes_inicio') ag.tarefa('jarvis', 'A.I.D.A. está garimpando o vídeo longo', true);
       return;
     }
     default:

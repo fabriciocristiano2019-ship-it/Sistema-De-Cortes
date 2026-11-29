@@ -21,6 +21,8 @@ export const api = {
   apagar: (faixa, id) => pedir('DELETE', `/api/clipe?faixa=${encodeURIComponent(faixa)}&id=${encodeURIComponent(id)}`),
   ajustes: (corpo) => pedir('PATCH', '/api/ajustes', corpo),
   codigo: (etapa) => pedir('GET', `/api/codigo/${etapa}`),
+  grafo: () => pedir('GET', '/api/grafo'),
+  grafoAtualizar: () => pedir('POST', '/api/grafo/atualizar', {}),
   async enviar(arquivo, tipo = 'video') {
     const r = await fetch(`/api/enviar?tipo=${tipo}&nome=${encodeURIComponent(arquivo.name)}`, { method: 'PUT', body: arquivo });
     const d = await r.json().catch(() => ({}));

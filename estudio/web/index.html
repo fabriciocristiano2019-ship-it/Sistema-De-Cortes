@@ -11,7 +11,7 @@
 <body>
   <header class="topo">
     <div class="marca">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="2" width="20" height="28" rx="5"/><circle cx="16" cy="16" r="5"/></svg>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="rgb-marca" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff0055"/><stop offset=".5" stop-color="#7a2cff"/><stop offset="1" stop-color="#00d5ff"/></linearGradient></defs><rect x="6" y="2" width="20" height="28" rx="5"/><circle cx="16" cy="16" r="5"/></svg>
       <span>Estúdio IA</span>
     </div>
     <div class="projeto">
@@ -25,6 +25,7 @@
         <button type="button" data-vel="4">4×</button>
         <button type="button" id="pular" title="Mostrar o resultado sem animar">Pular</button>
       </div>
+      <button type="button" class="botao" id="abrir-grafo" aria-pressed="false" title="O mapa do código do estúdio (CodeGraph)">Grafo do código</button>
       <button type="button" class="botao" id="rever">Rever a edição</button>
       <button type="button" class="botao" id="demo">Demonstração</button>
       <label class="botao" id="novo-video">Novo vídeo<input type="file" accept="video/*" hidden></label>
@@ -77,6 +78,33 @@
   </main>
 
   <aside class="coluna direita" aria-label="Áudio, estilo e exportação">
+    <section class="painel" id="painel-cortes">
+      <h2>Vídeo longo → cortes</h2>
+      <div class="cortes-op">
+        <label>Quantos vídeos
+          <select id="cortes-qtd">
+            <option value="1">1 (o vídeo inteiro)</option>
+            <option value="2">2 cortes</option>
+            <option value="3">3 cortes</option>
+            <option value="4">4 cortes</option>
+            <option value="5">5 cortes</option>
+            <option value="8">8 cortes</option>
+            <option value="10">10 cortes</option>
+          </select>
+        </label>
+        <label>Duração de cada
+          <select id="cortes-dur">
+            <option value="30">30 s</option>
+            <option value="45">45 s</option>
+            <option value="60">60 s</option>
+            <option value="90">90 s</option>
+          </select>
+        </label>
+      </div>
+      <p class="cortes-dica" id="cortes-dica"></p>
+      <button type="button" class="botao" id="cortes-rodar">Editar o vídeo com estas opções</button>
+      <ol class="lista-cortes" id="lista-cortes" hidden></ol>
+    </section>
     <section class="painel">
       <h2>Áudio</h2>
       <canvas id="onda" height="120" aria-label="Forma de onda da voz e da trilha"></canvas>
@@ -129,6 +157,22 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <section class="grafo" id="grafo" hidden aria-label="Grafo do código">
+    <div class="grafo-topo">
+      <div>
+        <h2>Grafo do código</h2>
+        <span id="grafo-fonte"></span>
+      </div>
+      <input type="search" id="grafo-busca" placeholder="Procurar função ou arquivo…" aria-label="Procurar no grafo">
+      <button type="button" class="botao" id="grafo-atualizar" title="Roda o CodeGraph de novo (precisa do Node.js)">Atualizar grafo</button>
+      <button type="button" class="botao" id="fechar-grafo">Fechar</button>
+    </div>
+    <canvas id="grafo-canvas" aria-label="Esfera com as peças do código e suas ligações"></canvas>
+    <ul class="grafo-legenda" id="grafo-legenda"></ul>
+    <div class="grafo-detalhe" id="grafo-detalhe" hidden></div>
+    <p class="grafo-dica">Arraste para girar · roda do mouse para aproximar · clique numa bolinha para ver as ligações</p>
   </section>
 
   <div class="mesa" id="mesa" aria-hidden="true"></div>

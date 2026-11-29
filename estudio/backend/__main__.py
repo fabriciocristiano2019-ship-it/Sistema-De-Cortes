@@ -1,4 +1,4 @@
-"""python -m backend [--demo] [--headless] [--porta 3010] [--entrada input/video.mp4]
+"""python -m backend [--demo] [--headless] [--porta 3010] [--entrada input/video.mp4] [--cortes 3 --duracao 45]
 
 Starts the studio at http://localhost:3010 and, when there is a video (or
 with --demo), edits it live in front of you. --headless runs the same
@@ -23,6 +23,11 @@ def _imprimir(ev):
         print(f"{marca} {ev['etapa']} {ev.get('detalhe', '')}", flush=True)
     elif tipo == "render" and ev.get("quadros"):
         print(f"\r  {ev.get('fase')}: quadro {ev['quadro']} / {ev['quadros']}   ", end="", flush=True)
+    elif tipo == "cortes_plano":
+        for c in ev["cortes"]:
+            print(f"  ✂ corte {c['n']}: {c['ini']:.1f}–{c['fim']:.1f} s · {c['titulo']} (nota {c['nota']})", flush=True)
+    elif tipo == "corte_inicio":
+        print(f"\n=== Corte {ev['n']} de {ev['total']}: {ev['titulo']} ===", flush=True)
     elif tipo == "render_fim":
         print(f"\n  ⇒ {ev.get('saida')}", flush=True)
 
@@ -36,6 +41,8 @@ def main(argv=None):
     ap.add_argument("--porta", type=int, default=config.PORTA)
     ap.add_argument("--sem-navegador", action="store_true", help="não abrir o navegador sozinho")
     ap.add_argument("--nao-iniciar", action="store_true", help="abre o estúdio sem começar a editar")
+    ap.add_argument("--cortes", type=int, help="vídeo longo: quantos vídeos curtos fazer (ex.: 3)")
+    ap.add_argument("--duracao", type=float, help="duração de cada corte em segundos (padrão 45)")
     a = ap.parse_args(argv)
 
     config.carregar_env()
@@ -47,6 +54,9 @@ def main(argv=None):
     if a.entrada:
         SESSAO.projeto["entrada"] = a.entrada
         SESSAO.abrir(SESSAO.projeto)
+    if a.cortes:
+        SESSAO.projeto["cortes"] = {"quantidade": max(1, min(10, a.cortes)),
+                                    "duracao": a.duracao or SESSAO.projeto.get("cortes", {}).get("duracao", 45)}
     etapas = [e.strip() for e in a.etapas.split(",")] if a.etapas else None
     precisa_demo = a.demo
 

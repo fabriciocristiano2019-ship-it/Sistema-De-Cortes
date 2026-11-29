@@ -26,6 +26,7 @@ export function iniciarMeta(estado) {
   S.projeto = estado.projeto;
   S.tl = estado.timeline || null;
   S.exec = estado.estado;
+  S.cortes = estado.cortes || [];
   if (S.tl) {
     for (const e of S.meta.etapas) S.etapas[e.id] = { estado: 'concluido' };
     S.checagens = S.tl.conferencia || [];

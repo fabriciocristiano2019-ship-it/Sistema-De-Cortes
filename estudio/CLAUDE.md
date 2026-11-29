@@ -30,12 +30,19 @@ curl -s -X POST localhost:3010/api/clipe -H "Content-Type: application/json" -H 
 curl -s -X PATCH localhost:3010/api/ajustes -H "Content-Type: application/json" -H "X-Agente: claude" \
   -d '{"estilo":{"legenda":"impacto","cor":"vibrante"},"audio":{"musica_db":-20}}'
 curl -s -X POST localhost:3010/api/render -H "Content-Type: application/json" -d '{"qualidade":"alta"}'
+curl -s -X POST localhost:3010/api/rodar -H "Content-Type: application/json" \
+  -d '{"cortes":{"quantidade":3,"duracao":45}}'           # vídeo longo -> 3 shorts (A.I.D.A.)
+curl -s localhost:3010/api/grafo                         # o grafo do código (CodeGraph) da aba "Grafo do código"
 ```
 
 Faixas: `cenas` (B-roll em tela cheia; o apresentador vai para o cartão), `apresentador`
 (trechos do vídeo bruto, já sem silêncios), `legendas` (texto + tempo de cada palavra),
 `destaques` (`titulo`, `selo`, `carimbo`, `zoom`, `flash`), `audio` (trilha). Tempos em
 segundos do vídeo final. Detalhes no README (seção "timeline.json").
+
+Modo cortes: com `quantidade` > 1, a A.I.D.A. (`backend/cortes.py`) transcreve o vídeo inteiro,
+escolhe os N melhores trechos e roda o pipeline em cada um (`SESSAO._cortes`). Cada corte vira um
+projeto `data/<nome>-corte-N/` e um vídeo em `output/`.
 
 ## Regras
 
@@ -62,4 +69,9 @@ npx @colbymchenry/codegraph sync        # depois de mudar código
 npx @colbymchenry/codegraph context "onde o render desenha as legendas"
 ```
 
-A telemetria fica desligada (`CODEGRAPH_TELEMETRY=0`).
+A telemetria fica desligada (`CODEGRAPH_TELEMETRY=0`). A aba "Grafo do código" do estúdio desenha
+esse mesmo índice (`backend/grafo.py`, `web/js/grafo.js`).
+
+## Economia de tokens
+
+Caveman (skills em `.claude/skills/caveman*`), RTK e Headroom. No PC: `instalar-economia-tokens.ps1`.

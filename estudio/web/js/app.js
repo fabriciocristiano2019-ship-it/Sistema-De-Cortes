@@ -8,6 +8,8 @@ import * as pv from './preview.js';
 import * as pn from './paineis.js';
 import * as dr from './diretor.js';
 import { abrirInspetor } from './inspetor.js';
+import { montarGrafo } from './grafo.js';
+import * as cortes from './cortes.js';
 
 const ESTADOS = { parado: 'Parado', preparando: 'Preparando', rodando: 'Editando ao vivo', pronto: 'Pronto', erro: 'Erro' };
 
@@ -63,7 +65,7 @@ async function enviar(arquivo) {
   try {
     await api.enviar(arquivo, 'video');
     aviso('Vídeo recebido. Os agentes vão começar.');
-    await api.rodar({});
+    await api.rodar({ cortes: cortes.opcoes() });
   } catch (e) { aviso(e.message, true, 8000); }
 }
 
@@ -78,6 +80,12 @@ async function iniciar() {
   });
   pv.montarPreview({ mudouTempo: (t) => { lt.moverAgulha(t); if (!ondaAnimando) pn.desenharOnda(t); } });
   ag.montarAgentes();
+  montarGrafo();
+  cortes.montarCortes({
+    rodar: async () => {
+      try { await api.rodar({ cortes: cortes.opcoes() }); } catch (e) { aviso(e.message, true, 8000); }
+    },
+  });
   dr.iniciarDiretor({ tudo, status, onda, trechos, preview: () => pv.atualizarPreview() });
   tudo();
   ag.repousar(true);

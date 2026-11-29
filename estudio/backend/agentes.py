@@ -14,6 +14,7 @@ AGENTES = {
     "jocasta": {"nome": "JOCASTA", "papel": "Legendas", "cor": "#ffd23f"},
     "vision": {"nome": "VISION", "papel": "Montagem e efeitos", "cor": "#4ea8ff"},
     "herbie": {"nome": "H.E.R.B.I.E.", "papel": "Renderização", "cor": "#ff5d5d"},
+    "aida": {"nome": "A.I.D.A.", "papel": "Garimpa os cortes do vídeo longo", "cor": "#b8ff3d"},
 }
 
 # Pipeline order. "modulo" is the file whose code the studio shows while it runs.

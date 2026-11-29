@@ -4,7 +4,7 @@ import copy
 import threading
 from pathlib import Path
 
-from . import config, demo, pipeline, timeline
+from . import config, cortes, demo, pipeline, timeline
 from .events import BUS
 
 
@@ -17,6 +17,8 @@ class Sessao:
         self.thread = None
         self.estado = "parado"         # parado | preparando | rodando | pronto | erro
         self.erro = None
+        self.sub = None                # the cut being edited / last cut edited (modo cortes)
+        self.cortes = []               # plan + results of the last modo cortes run
         self.lock = threading.RLock()
 
     # -- project -----------------------------------------------------------
@@ -59,12 +61,18 @@ class Sessao:
             completo = not etapas or etapas[0] == "audio"
             if completo:
                 BUS.abrir_arquivo(self.pasta / "events.jsonl", limpar=True)
-            ctx = pipeline.Contexto(copy.deepcopy(self.projeto), self.pasta, BUS, demo=bool(self.projeto.get("demo")))
+                self.sub = None
+            n_cortes = int((self.projeto.get("cortes") or {}).get("quantidade") or 1)
+            em_cortes = completo and n_cortes > 1 and not self.projeto.get("demo")
+            projeto = self.sub or self.projeto
+            pasta = config.DATA / timeline.slug(projeto["nome"]) if self.sub else self.pasta
+            ctx = pipeline.Contexto(copy.deepcopy(projeto), pasta, BUS, demo=bool(projeto.get("demo")))
             if not completo:
-                ctx.tl = copy.deepcopy(self.tl) or timeline.ler_json(self.pasta / "timeline.json")
+                ctx.tl = copy.deepcopy(self.tl) or timeline.ler_json(pasta / "timeline.json")
                 if not ctx.tl:
                     raise RuntimeError("Ainda não existe edição para renderizar. Rode o pipeline completo primeiro.")
             self.ctx = ctx
+            self._mestre = ctx
             self.estado = "preparando" if preparar_demo else "rodando"
             self.erro = None
 
@@ -74,21 +82,44 @@ class Sessao:
                         BUS.publicar("log", "jarvis", nivel="info", texto="Preparando a mídia da demonstração…")
                         demo.preparar(avisar=lambda t: BUS.publicar("log", "jarvis", nivel="info", texto=t))
                         self.estado = "rodando"
-                    ok = pipeline.executar(ctx, etapas)
-                    self.estado = "pronto" if ok else ("parado" if ctx.cancelado() else "erro")
+                    ok = self._cortes(ctx) if em_cortes else pipeline.executar(ctx, etapas)
+                    atual = self.ctx or ctx
+                    self.estado = "pronto" if ok else ("parado" if atual.cancelado() else "erro")
                 except Exception as e:  # noqa: BLE001 - reported to the studio
                     self.estado, self.erro = "erro", str(e)
                     BUS.publicar("execucao", "jarvis", estado="erro", erro=str(e))
                 finally:
-                    if ctx.tl is not None:
-                        self.tl = ctx.tl
+                    atual = self.ctx or ctx
+                    if atual.tl is not None:
+                        self.tl = atual.tl
 
             self.thread = threading.Thread(target=trabalho, daemon=True)
             self.thread.start()
 
+    def _cortes(self, ctx):
+        """Modo cortes: A.I.D.A. picks the moments, then each cut runs the whole pipeline."""
+        c = self.projeto.get("cortes") or {}
+        ctx.ev("cortes_inicio", "aida", quantidade=int(c.get("quantidade", 3)), duracao=float(c.get("duracao", 45)))
+        planos = cortes.preparar(ctx, int(c.get("quantidade", 3)), float(c.get("duracao", 45)))
+        self.cortes = [{k: pl[k] for k in ("n", "ini", "fim", "titulo", "nota", "thumb")} for pl in planos]
+        for item, plano in zip(self.cortes, planos):
+            if ctx.cancelado():
+                return False
+            sub = cortes.sub_projeto(self.projeto, plano)
+            ctx_k = pipeline.Contexto(sub, config.DATA / timeline.slug(sub["nome"]), BUS)
+            self.ctx, self.sub = ctx_k, sub
+            ctx.ev("corte_inicio", "aida", n=plano["n"], total=len(planos), titulo=plano["titulo"])
+            if ctx.cancelado() or not pipeline.executar(ctx_k):
+                return False
+            item["url"] = (ctx_k.tl.get("render") or {}).get("url")
+            ctx.ev("corte_pronto", "aida", n=plano["n"], total=len(planos), url=item["url"], titulo=plano["titulo"])
+            self.tl = ctx_k.tl
+        ctx.ev("cortes_fim", "aida", cortes=self.cortes)
+        return True
+
     def parar(self):
-        if self.ctx:
-            self.ctx.cancelar()
+        for c in {id(x): x for x in (self.ctx, getattr(self, "_mestre", None)) if x}.values():
+            c.cancelar()
 
     # -- edits from the page (or from Claude Code through the API) ----------
     def timeline_atual(self):
@@ -99,7 +130,8 @@ class Sessao:
     def salvar(self):
         tl = self.timeline_atual()
         if tl is not None:
-            timeline.salvar_json(self.pasta / "timeline.json", tl)
+            pasta = config.DATA / timeline.slug(self.sub["nome"]) if self.sub else self.pasta
+            timeline.salvar_json(pasta / "timeline.json", tl)
             self.tl = tl
 
 

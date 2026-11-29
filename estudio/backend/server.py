@@ -19,7 +19,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import agentes, config, efeitos, estilos, llm, timeline
+from . import agentes, config, efeitos, estilos, grafo, llm, timeline
 from .events import BUS
 from .sessao import SESSAO
 
@@ -35,6 +35,7 @@ def _resumo():
         "entrada_existe": s.entrada_existe(),
         "timeline": s.timeline_atual(),
         "ultimo_evento": BUS.ultimo_id,
+        "cortes": s.cortes,
         "agentes": agentes.AGENTES,
         "etapas": agentes.ETAPAS,
         "faixas": [{"id": i, "label": l, "tipo": k, "cor": c} for i, l, k, c in timeline.FAIXAS],
@@ -104,7 +105,17 @@ def criar_app():
         corpo = await _json(request)
         if corpo.get("demo"):
             SESSAO.abrir_padrao(demo_mode=True)
-        elif not SESSAO.entrada_existe():
+        if isinstance(corpo.get("cortes"), dict) and not corpo.get("demo"):
+            c = corpo["cortes"]
+            try:
+                n, dur = max(1, min(10, int(c.get("quantidade", 1)))), max(15.0, min(180.0, float(c.get("duracao", 45))))
+            except (TypeError, ValueError):
+                raise HTTPException(400, "Cortes inválidos: quantidade de 1 a 10, duração de 15 a 180 s.")
+            SESSAO.projeto["cortes"] = {"quantidade": n, "duracao": dur}
+            salvo = timeline.ler_json(config.PROJETO_PADRAO, {}) or {}
+            salvo["cortes"] = SESSAO.projeto["cortes"]
+            timeline.salvar_json(config.PROJETO_PADRAO, salvo)
+        if not corpo.get("demo") and not SESSAO.entrada_existe():
             raise HTTPException(400, f"Não achei {SESSAO.projeto['entrada']}. Envie um vídeo ou rode a demonstração.")
         try:
             SESSAO.iniciar(corpo.get("etapas"), preparar_demo=bool(corpo.get("demo")))
@@ -211,6 +222,17 @@ def criar_app():
             raise HTTPException(404, "Etapa desconhecida.")
         arq = config.RAIZ / "backend" / "pipeline" / f"{e['modulo']}.py"
         return {"arquivo": f"backend/pipeline/{arq.name}", "codigo": arq.read_text(encoding="utf-8")}
+
+    @app.get("/api/grafo")
+    def ver_grafo():
+        return grafo.grafo()
+
+    @app.post("/api/grafo/atualizar")
+    async def atualizar_grafo():
+        ok, msg = await asyncio.to_thread(grafo.atualizar)
+        if not ok:
+            raise HTTPException(503, msg)
+        return {"ok": True, "mensagem": msg, **grafo.grafo()}
 
     @app.put("/api/enviar")
     async def enviar(request: Request, tipo: str = "video", nome: str = "video.mp4"):

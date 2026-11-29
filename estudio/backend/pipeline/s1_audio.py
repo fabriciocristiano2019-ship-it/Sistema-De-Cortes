@@ -167,7 +167,7 @@ def executar(ctx):
     srt = next((entrada.with_suffix(s) for s in (".srt", ".vtt") if entrada.with_suffix(s).exists()), None)
     if p.get("transcricao") and _caminho(p["transcricao"]).exists():
         dados = json.loads(_caminho(p["transcricao"]).read_text(encoding="utf-8"))
-        palavras, origem = dados["palavras"], "roteiro da demonstração"
+        palavras, origem = dados["palavras"], dados.get("origem", "roteiro da demonstração")
         idioma = dados.get("idioma", idioma)
         for i in range(0, len(palavras), 6):
             ctx.ev("palavras", AGENTE, palavras=palavras[i:i + 6], ate=palavras[min(len(palavras), i + 6) - 1]["f"])

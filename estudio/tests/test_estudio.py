@@ -168,3 +168,44 @@ def test_demo_renders_a_real_vertical_video(tmp_path, monkeypatch):
     assert (info["largura"], info["altura"], info["fps"]) == (1080, 1920, 30.0) and info["tem_audio"]
     from backend.pipeline.s4_trilha import medir_lufs
     assert abs(medir_lufs(saida) - (-14)) < 1.5
+
+
+def test_cortes_escolhe_os_melhores_sem_sobrepor():
+    from backend import cortes
+    palavras, t = [], 0.0
+    falas = ["Você sabia que 90% das pessoas erram isso?", "então tipo assim né", "O segredo é simples e rápido.",
+             "hum", "Nunca faça esse erro horrível no seu vídeo!", "e aí pessoal tudo bem"] * 6
+    for frase in falas:
+        for p in frase.split():
+            palavras.append({"p": p, "i": round(t, 2), "f": round(t + 0.3, 2)})
+            t += 0.33
+        t += 0.9
+    total = t
+    escolhidos = cortes.escolher(palavras, 3, 20, total)
+    assert len(escolhidos) == 3
+    for a, b in zip(escolhidos, escolhidos[1:]):
+        assert a["fim"] <= b["ini"]
+    for e in escolhidos:
+        assert 8 <= e["fim"] - e["ini"] <= 30
+    # sem fala: divide em partes iguais
+    iguais = cortes.escolher([], 3, 30, 300)
+    assert [round(e["ini"]) for e in iguais] == [0, 100, 200]
+
+
+def test_sub_projeto_do_corte():
+    from backend import cortes
+    proj = {"nome": "Live longa", "entrada": "input/video.mp4", "estilo": {"legenda": "neon"}, "audio": {},
+            "cortes": {"quantidade": 3, "duracao": 45}}
+    sub = cortes.sub_projeto(proj, {"n": 2, "arquivo": "/x/corte_2.mp4", "transcricao": "/x/corte_2.json"})
+    assert sub["nome"] == "Live longa · corte 2" and sub["entrada"] == "/x/corte_2.mp4"
+    assert sub["cortes"]["quantidade"] == 1 and sub["estilo"] == {"legenda": "neon"}
+    assert proj["entrada"] == "input/video.mp4"
+
+
+def test_grafo_do_codigo_sem_codegraph(monkeypatch, tmp_path):
+    from backend import grafo
+    monkeypatch.setattr(grafo, "BANCO", tmp_path / "nao-existe.db")
+    g = grafo.grafo()
+    assert g["fonte"] == "varredura" and len(g["nos"]) > 50 and g["arestas"]
+    nomes = {n["nome"] for n in g["nos"]}
+    assert {"executar", "grafo.py"} <= nomes

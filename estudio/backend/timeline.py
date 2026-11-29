@@ -32,6 +32,7 @@ PROJETO_PADRAO = {
     "duracao_alvo": None,          # seconds; None keeps every part, only cuts silences
     "cortar_silencios": True,
     "silencio_min": 0.45,          # pauses longer than this are cut
+    "cortes": {"quantidade": 1, "duracao": 45},   # >1: A.I.D.A. picks this many shorts from a long video
     "respiro": 0.12,               # padding kept around speech
     "estilo": {
         "legenda": "bloco",        # bloco | impacto | neon | limpo
