@@ -130,18 +130,20 @@ def test_old_tab_after_update_reloads_once_instead_of_dying():
     assert "instalarRecuperacao()" in (SRC.parent / "main.jsx").read_text(encoding="utf-8")
 
 
-def test_agent_studio_follows_the_ad():
-    """"Segue o vídeo": each stage as its agent's card (radar, roteiro.txt with
-    gancho / virada / clímax, voice bars, vertical frame, timeline, folder)."""
-    palco = (SRC / "PalcoAgente.jsx").read_text(encoding="utf-8")
-    for trecho in ("ROTEIRO.TXT", "CENA 1 · GANCHO FORTE", "CENA 2 · A VIRADA", "CENA 3 · CLÍMAX",
-                   "TIMELINE · AUTO", "VÍDEOS NOVOS", "palco-radar", "AGENTE ·"):
-        assert trecho in palco
-    assert "auto_hook?.text" in palco and "peak_time" in palco        # real data, not a mock-up
-    assert "Sem voz instalada" in palco                                  # says so when Voz is skipped
-    assert "<PalcoAgente" in (SRC / "GamingHub.jsx").read_text(encoding="utf-8")
+def test_mesa_de_edicao_follows_the_reference_video():
+    """28-nov-2026: the edit happens in front of the owner - materials, the
+    vertical video, checklist, a timeline that fills up and a cursor carrying
+    each new block. Built from the job's real stages, not a mock-up."""
+    assert not (SRC / "PalcoAgente.jsx").exists()
+    mesa = (SRC / "MesaEdicao.jsx").read_text(encoding="utf-8")
+    for trecho in ("EDITANDO AO VIVO", "MATERIAIS", "['VÍDEO', 'VISION', 'video', 1]", "'ÁUDIO'", "['GANCHO', 'A.I.D.A.', 'gancho', 3]", "'LEGENDA'", "'PASTA'",
+                   "Conferência e render", "concluído", "mesa-cursor", "Ver a edição de novo", "prefers-reduced-motion"):
+        assert trecho in mesa
+    assert "snap?.construcao" in mesa and "/quadro?t=" in mesa          # real stages and real frames
+    assert "<MesaEdicao" in (SRC / "GamingHub.jsx").read_text(encoding="utf-8")
     css = (SRC / "sede.css").read_text(encoding="utf-8")
-    assert ".palco-luzes" in css and "prefers-reduced-motion" in css
+    assert ".mesa-timeline" in css and "@keyframes mesa-leva" in css and ".palco" not in css
+    assert 'snap["fonte_s"]' in (RAIZ / "gaming_api.py").read_text(encoding="utf-8")
 
 
 def test_painel_is_detailed_and_has_no_views_or_likes():

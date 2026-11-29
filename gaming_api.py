@@ -1236,6 +1236,7 @@ def _tempo_e_construcao(job_id, st, snap, tem_horarios):
                 snap["progress"] = snap["tempo"]["progresso"]   # time-based: the stage-weighted bar overshot
         prontos = [int(c.get("clip_index", i)) + 1 for i, c in enumerate((st.get("result") or {}).get("clips") or [])]
         snap["construcao"] = progresso.construcao(job_dir, job_id, console, prontos)
+        snap["fonte_s"] = progresso.ler_console(console).get("fonte_s")   # the mesa's timeline length
     except Exception as e:      # never break the room view over an estimate
         print(f"⚠️ progresso: {e}")
 
