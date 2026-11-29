@@ -1,8 +1,0 @@
-# Estúdio IA: o essencial (Python 3.10+). O iniciar.py instala tudo sozinho.
-fastapi>=0.110
-uvicorn>=0.29
-numpy>=1.26
-pillow>=10.1
-imageio-ffmpeg>=0.5     # traz o FFmpeg pronto: não precisa instalar nada como administrador
-opencv-python-headless>=4.8,<5   # acha o rosto do apresentador (o OpenCV 5 tirou o detector clássico)
-faster-whisper>=1.0     # transcrição com o tempo de cada palavra (baixa o modelo na 1ª vez)

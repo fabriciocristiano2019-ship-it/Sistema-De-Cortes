@@ -1,0 +1,134 @@
+"""Sound effects and music sources for VERONICA.
+
+Three free sources, best first (owner, 29-nov-2026, from the "conserte o som
+do Claude" video):
+
+1. earshot (MIT, github.com/Leonxlnx/earshot): renders a real-sounding
+   effect from a request in words, on the CPU, no network. Optional install
+   (requirements-audio.txt). Its skill is in .claude/skills/earshot.
+2. Openverse (api.openverse.org): millions of openly licensed recordings;
+   used for the soundtrack when project.json asks for it. The credits go to
+   a .txt next to the video, because CC BY requires attribution.
+3. numpy synthesis (sintese.py): always available, the fallback.
+
+Where each effect lands is the sfx-sync rule (skill in .claude/skills/sfx-sync):
+on the frame the eye sees the change, the whoosh peaking on the cut.
+"""
+import json
+import shutil
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+from . import config, sintese
+
+# effect -> (earshot request, numpy fallback)
+PEDIDOS = {
+    "whoosh": "a fast cinematic whoosh transition",
+    "pop": "a soft pop appearing",
+    "impacto": "a deep cinematic impact hit",
+    "riser": "a riser before a reveal, 1.2 seconds",
+}
+
+
+def _earshot_bin():
+    perto = Path(sys.executable).parent / ("earshot.exe" if sys.platform == "win32" else "earshot")
+    return str(perto) if perto.exists() else shutil.which("earshot")
+
+
+def tem_earshot():
+    return _earshot_bin() is not None
+
+
+def gerar(nome, destino):
+    """Write effect ``nome`` to ``destino`` (wav). Returns the source used."""
+    destino = Path(destino)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    exe = _earshot_bin()
+    if exe and nome in PEDIDOS:
+        try:
+            r = subprocess.run([exe, "make", PEDIDOS[nome], "-o", str(destino)], capture_output=True, timeout=120)
+            if r.returncode == 0 and destino.exists():
+                return "earshot"
+        except (OSError, subprocess.TimeoutExpired):
+            pass                       # earshot broken or slow: fall back to the local synth
+    sinal = {"whoosh": sintese.whoosh, "pop": sintese.pop,
+             "impacto": lambda: sintese.whoosh(0.3, seed=9) * 0.6 + _grave(),
+             "riser": lambda: sintese.whoosh(1.2, seed=5)}[nome]()
+    sintese.salvar_wav(destino, sinal)
+    return "síntese local"
+
+
+def _grave():
+    import numpy as np
+    n = int(0.3 * sintese.SR)
+    t = np.arange(n) / sintese.SR
+    return (np.sin(2 * np.pi * (45 + 60 * np.exp(-t * 25)) * t) * np.exp(-t * 9) * 0.9).astype("float32")
+
+
+# --------------------------------------------------------------------------- #
+# Openverse
+# --------------------------------------------------------------------------- #
+API = "https://api.openverse.org/v1/audio/"
+
+
+def buscar_openverse(termos, categoria="music", licencas="cc0,by", quantos=5, timeout=20):
+    """Search openly licensed audio. Returns [{titulo, autor, licenca, url, pagina, duracao, formato, credito}]."""
+    q = urllib.parse.urlencode({"q": termos, "license": licencas, "category": categoria,
+                                "page_size": quantos, "mature": "false"})
+    req = urllib.request.Request(f"{API}?{q}", headers={"User-Agent": "EstudioIA/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        dados = json.loads(r.read().decode("utf-8"))
+    out = []
+    for item in dados.get("results", []):
+        if not item.get("url"):
+            continue
+        licenca = f"CC {str(item.get('license', '')).upper()} {item.get('license_version', '')}".strip()
+        out.append({
+            "titulo": item.get("title") or "sem título",
+            "autor": item.get("creator") or "autor desconhecido",
+            "licenca": licenca,
+            "licenca_url": item.get("license_url"),
+            "url": item["url"],
+            "pagina": item.get("foreign_landing_url"),
+            "duracao": (item.get("duration") or 0) / 1000.0,
+            "formato": item.get("filetype") or Path(urllib.parse.urlparse(item["url"]).path).suffix.lstrip("."),
+            "credito": item.get("attribution") or f"\"{item.get('title')}\" por {item.get('creator')} ({licenca})",
+        })
+    return out
+
+
+def baixar(url, destino, timeout=60, limite_mb=40):
+    req = urllib.request.Request(url, headers={"User-Agent": "EstudioIA/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as r, open(destino, "wb") as f:
+        total = 0
+        while True:
+            bloco = r.read(1 << 16)
+            if not bloco:
+                break
+            total += len(bloco)
+            if total > limite_mb * 1024 * 1024:
+                raise ValueError("Arquivo de áudio grande demais.")
+            f.write(bloco)
+    return destino
+
+
+def trilha_openverse(termos, pasta, duracao_min=20):
+    """Download the first fitting track; returns (path, info) or (None, None)."""
+    for item in buscar_openverse(termos):
+        if item["duracao"] and item["duracao"] < duracao_min:
+            continue
+        ext = (item["formato"] or "mp3").lower()
+        if ext not in ("mp3", "wav", "ogg", "flac", "m4a"):
+            continue
+        destino = Path(pasta) / f"openverse_trilha.{ext}"
+        baixar(item["url"], destino)
+        return destino, item
+    return None, None
+
+
+def config_trilha(projeto):
+    """'auto' (input/music, then composed), 'gerada', or 'openverse:<search words>'."""
+    return str((projeto.get("audio") or {}).get("trilha") or config.env("TRILHA", "auto"))

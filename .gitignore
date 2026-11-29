@@ -1,65 +1,19 @@
-# Video files
-*.mp4
-*.webm
-*.mov
-*.mkv
-
-# YOLO model
-*.pt
-
-# Python virtual environment
-.venv
+.venv/
 __pycache__/
 *.pyc
-
-# Temporary files / runtime dirs
-temp_*
-uploads/
-downloads/
-videos/
-output/
-
-# OS / IDE
-.DS_Store
-.idea/
-.vscode/
-
-# Secrets
 .env
-
-# Generated metadata
-*_metadata.json
-
-# Cache dirs
-.cache/
-.config/
-# Multi-agent Skills
-.agents/
-.agent/
-.claude/*
-!.claude/skills/
-!.claude/settings.json
-# skills/ holds third-party installs (symlinks); our own published skill is versioned
-skills/*
-!skills/openshorts/
-skills-lock.json
-
-
-# Cloud env example kept local only (avoid leaking infra hints)
-.env.cloud.example
-.worktrees
-
-# Codespaces logs
-.logs/
-
-# graphify: share the map, not the machine-specific cache
-graphify-out/cache/
-graphify-out/.graphify_python
-graphify-out/.graphify_root
-graphify-out/.graphify_*.json
-!graphify-out/.graphify_labels.json
-prontos/
-
-# Understand-Anything: grafo do projeto (gerado; abre no dashboard da skill)
-.ua/*
-!.ua/.understandignore
+data/*
+!data/.gitkeep
+output/*
+!output/.gitkeep
+input/*
+!input/LEIA-ME.txt
+!input/broll/
+!input/music/
+input/broll/*
+input/music/*
+!input/broll/.gitkeep
+!input/music/.gitkeep
+.pytest_cache/
+graphify-out/
+.graphifyignore

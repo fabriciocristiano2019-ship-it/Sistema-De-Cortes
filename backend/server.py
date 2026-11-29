@@ -1,0 +1,286 @@
+"""The studio's web server (http://localhost:3010).
+
+* ``/``                    the studio page (web/)
+* ``/api/eventos``         the live edit stream (Server-Sent Events)
+* ``/api/estado``          the whole project, to (re)draw the page
+* ``/api/rodar|parar|render``  run the pipeline / stop / render again
+* ``/api/clipe``           edit a block of the timeline (from the page or from
+                           Claude Code: send ``X-Agente: claude`` and the
+                           studio shows Claude's cursor making the change)
+* ``/media/...``           files under input/, data/, output/ (with Range, so
+                           the preview can seek)
+"""
+import asyncio
+import json
+import shutil
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import agentes, config, efeitos, estilos, grafo, llm, timeline
+from .events import BUS
+from .sessao import SESSAO
+
+PASTAS_MIDIA = ("input", "data", "output", "web")
+
+
+def _resumo():
+    s = SESSAO
+    return {
+        "projeto": s.projeto,
+        "estado": s.estado if not s.rodando() else ("preparando" if s.estado == "preparando" else "rodando"),
+        "erro": s.erro,
+        "entrada_existe": s.entrada_existe(),
+        "timeline": s.timeline_atual(),
+        "ultimo_evento": BUS.ultimo_id,
+        "cortes": s.cortes,
+        "agentes": agentes.AGENTES,
+        "etapas": agentes.ETAPAS,
+        "faixas": [{"id": i, "label": l, "tipo": k, "cor": c} for i, l, k, c in timeline.FAIXAS],
+        "estilos": estilos.para_web(),
+        "ia": {"llm": llm.descricao(), "earshot": efeitos.tem_earshot(),
+               "whisper": _tem_whisper()},
+    }
+
+
+def _tem_whisper():
+    try:
+        import faster_whisper  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def criar_app():
+    app = FastAPI(title="Sistema de Cortes", docs_url="/api/docs")
+    app.state.iniciar_quando_abrir = None
+    app.mount("/web", StaticFiles(directory=config.WEB), name="web")
+
+    @app.get("/")
+    def pagina():
+        return FileResponse(config.WEB / "index.html", headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/estado")
+    def estado():
+        return _resumo()
+
+    @app.get("/api/eventos")
+    async def eventos(request: Request, depois: int = 0):
+        pedido = app.state.iniciar_quando_abrir
+        if pedido and not SESSAO.rodando():
+            app.state.iniciar_quando_abrir = None
+            SESSAO.iniciar(pedido.get("etapas"), preparar_demo=pedido.get("demo", False))
+
+        async def fluxo():
+            ultimo = depois
+            silencio = 0.0
+            yield "retry: 1500\n\n"
+            while True:
+                if await request.is_disconnected():
+                    break
+                novos = BUS.depois_de(ultimo)
+                if novos:
+                    for ev in novos:
+                        ultimo = ev["id"]
+                        yield f"id: {ev['id']}\ndata: {json.dumps(ev, ensure_ascii=False)}\n\n"
+                    silencio = 0.0
+                else:
+                    await asyncio.sleep(0.08)
+                    silencio += 0.08
+                    if silencio > 12:
+                        silencio = 0.0
+                        yield ": ainda aqui\n\n"
+
+        return StreamingResponse(fluxo(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+    @app.get("/api/eventos/todos")
+    def todos():
+        return {"eventos": BUS.todos()}
+
+    @app.post("/api/rodar")
+    async def rodar(request: Request):
+        corpo = await _json(request)
+        if corpo.get("demo"):
+            SESSAO.abrir_padrao(demo_mode=True)
+        if isinstance(corpo.get("cortes"), dict) and not corpo.get("demo"):
+            c = corpo["cortes"]
+            try:
+                n, dur = max(1, min(10, int(c.get("quantidade", 1)))), max(15.0, min(180.0, float(c.get("duracao", 45))))
+            except (TypeError, ValueError):
+                raise HTTPException(400, "Cortes inválidos: quantidade de 1 a 10, duração de 15 a 180 s.")
+            SESSAO.projeto["cortes"] = {"quantidade": n, "duracao": dur}
+            salvo = timeline.ler_json(config.PROJETO_PADRAO, {}) or {}
+            salvo["cortes"] = SESSAO.projeto["cortes"]
+            timeline.salvar_json(config.PROJETO_PADRAO, salvo)
+        if not corpo.get("demo") and not SESSAO.entrada_existe():
+            raise HTTPException(400, f"Não achei {SESSAO.projeto['entrada']}. Envie um vídeo ou rode a demonstração.")
+        try:
+            SESSAO.iniciar(corpo.get("etapas"), preparar_demo=bool(corpo.get("demo")))
+        except RuntimeError as e:
+            raise HTTPException(409, str(e))
+        return {"ok": True}
+
+    @app.post("/api/parar")
+    def parar():
+        SESSAO.parar()
+        return {"ok": True}
+
+    @app.post("/api/render")
+    async def render(request: Request):
+        corpo = await _json(request)
+        tl = SESSAO.timeline_atual()
+        if not tl:
+            raise HTTPException(400, "Ainda não há edição para renderizar.")
+        if corpo.get("qualidade") in ("rapida", "alta"):
+            tl.setdefault("render", {})["qualidade"] = corpo["qualidade"]
+            SESSAO.salvar()
+        try:
+            SESSAO.iniciar(["render"])
+        except RuntimeError as e:
+            raise HTTPException(409, str(e))
+        return {"ok": True}
+
+    def _editavel():
+        if SESSAO.rodando():
+            raise HTTPException(409, "Espere a edição terminar para mexer na linha do tempo.")
+        tl = SESSAO.timeline_atual()
+        if not tl:
+            raise HTTPException(400, "Ainda não há linha do tempo.")
+        return tl
+
+    @app.patch("/api/clipe")
+    async def editar_clipe(request: Request):
+        corpo = await _json(request)
+        tl = _editavel()
+        try:
+            c = timeline.atualizar_clipe(tl, corpo["faixa"], corpo["id"], corpo.get("mudancas") or {})
+        except KeyError:
+            raise HTTPException(404, "Bloco não encontrado.")
+        except (ValueError, TypeError) as e:
+            raise HTTPException(400, str(e))
+        SESSAO.salvar()
+        BUS.publicar("clipe_mudou", _agente(request), faixa=corpo["faixa"], clipe=c)
+        return {"clipe": c}
+
+    @app.post("/api/clipe")
+    async def novo_clipe(request: Request):
+        corpo = await _json(request)
+        tl = _editavel()
+        faixa_id = corpo.get("faixa")
+        c = dict(corpo.get("clipe") or {})
+        try:
+            f = timeline.faixa(tl, faixa_id)
+            c["id"] = timeline.proximo_id(tl, {"cenas": "c", "legendas": "l", "destaques": "x", "audio": "m"}.get(faixa_id, "n"))
+            ini, fim = float(c["inicio"]), float(c["fim"])
+        except (KeyError, ValueError, TypeError):
+            raise HTTPException(400, "Bloco inválido: informe faixa, inicio e fim.")
+        if not 0 <= ini < fim <= tl["projeto"]["duracao"] + 0.01:
+            raise HTTPException(400, "Tempo fora do vídeo.")
+        if faixa_id == "legendas" and not c.get("palavras"):
+            c["palavras"] = timeline.redistribuir_palavras(c.get("texto", ""), ini, fim)
+        f["clipes"].append(c)
+        f["clipes"].sort(key=lambda x: x["inicio"])
+        SESSAO.salvar()
+        BUS.publicar("clipe", _agente(request), faixa=faixa_id, clipe=c, de=None)
+        return {"clipe": c}
+
+    @app.delete("/api/clipe")
+    def apagar_clipe(request: Request, faixa: str, id: str):  # noqa: A002 - API name
+        tl = _editavel()
+        try:
+            ok = timeline.remover_clipe(tl, faixa, id)
+        except KeyError:
+            ok = False
+        if not ok:
+            raise HTTPException(404, "Bloco não encontrado.")
+        SESSAO.salvar()
+        BUS.publicar("clipe_removido", _agente(request), faixa=faixa, id_clipe=id)
+        return {"ok": True}
+
+    @app.patch("/api/ajustes")
+    async def ajustes(request: Request):
+        corpo = await _json(request)
+        tl = SESSAO.timeline_atual()
+        if not tl:
+            raise HTTPException(400, "Ainda não há linha do tempo.")
+        for grupo in ("estilo", "audio"):
+            for k, v in (corpo.get(grupo) or {}).items():
+                if k in tl.get(grupo, {}) or k in ("trilha",):
+                    tl[grupo][k] = v
+                    SESSAO.projeto.setdefault(grupo, {})[k] = v
+        SESSAO.salvar()
+        BUS.publicar("ajustes", _agente(request), estilo=tl["estilo"], audio=tl["audio"])
+        return {"estilo": tl["estilo"], "audio": tl["audio"]}
+
+    @app.get("/api/codigo/{etapa}")
+    def codigo(etapa: str):
+        e = agentes.POR_ID.get(etapa)
+        if not e:
+            raise HTTPException(404, "Etapa desconhecida.")
+        arq = config.RAIZ / "backend" / "pipeline" / f"{e['modulo']}.py"
+        return {"arquivo": f"backend/pipeline/{arq.name}", "codigo": arq.read_text(encoding="utf-8")}
+
+    @app.get("/api/grafo")
+    def ver_grafo():
+        return grafo.grafo()
+
+    @app.post("/api/grafo/atualizar")
+    async def atualizar_grafo():
+        ok, msg = await asyncio.to_thread(grafo.atualizar)
+        if not ok:
+            raise HTTPException(503, msg)
+        return {"ok": True, "mensagem": msg, **grafo.grafo()}
+
+    @app.put("/api/enviar")
+    async def enviar(request: Request, tipo: str = "video", nome: str = "video.mp4"):
+        destino_dir = {"video": config.INPUT, "broll": config.INPUT / "broll", "musica": config.INPUT / "music"}.get(tipo)
+        ext = Path(nome).suffix.lower()
+        permitidas = {"video": config.VIDEO_EXT, "broll": config.VIDEO_EXT | config.IMAGEM_EXT, "musica": config.AUDIO_EXT}
+        if destino_dir is None or ext not in permitidas[tipo]:
+            raise HTTPException(400, "Tipo de arquivo não aceito.")
+        if SESSAO.rodando():
+            raise HTTPException(409, "Espere a edição atual terminar.")
+        destino_dir.mkdir(parents=True, exist_ok=True)
+        limpo = timeline.slug(Path(nome).stem) + ext
+        destino = destino_dir / (f"video{ext}" if tipo == "video" else limpo)
+        tmp = destino.with_suffix(destino.suffix + ".parcial")
+        with open(tmp, "wb") as f:
+            async for bloco in request.stream():
+                f.write(bloco)
+        shutil.move(tmp, destino)
+        if tipo == "video":
+            p = timeline.carregar_projeto()
+            p["entrada"] = destino.relative_to(config.RAIZ).as_posix()
+            p["nome"] = Path(nome).stem.replace("-", " ").replace("_", " ")[:60] or "Meu vídeo"
+            salvo = timeline.ler_json(config.PROJETO_PADRAO, {}) or {}
+            salvo.update({"nome": p["nome"], "entrada": p["entrada"]})
+            timeline.salvar_json(config.PROJETO_PADRAO, salvo)
+            SESSAO.abrir(timeline.carregar_projeto())
+        return {"ok": True, "arquivo": destino.relative_to(config.RAIZ).as_posix()}
+
+    @app.get("/media/{caminho:path}")
+    def midia(caminho: str):
+        alvo = (config.RAIZ / caminho).resolve()
+        raiz = config.RAIZ.resolve()
+        if not any(alvo.is_relative_to(raiz / p) for p in PASTAS_MIDIA) or not alvo.is_file():
+            raise HTTPException(404, "Arquivo não encontrado.")
+        return FileResponse(alvo, headers={"Cache-Control": "no-cache"})
+
+    return app
+
+
+def _agente(request):
+    a = (request.headers.get("x-agente") or "voce").lower()
+    return a if a in agentes.AGENTES or a in ("voce", "claude") else "voce"
+
+
+async def _json(request):
+    try:
+        corpo = await request.json()
+        return corpo if isinstance(corpo, dict) else {}
+    except (ValueError, json.JSONDecodeError):
+        return {}
+
