@@ -125,17 +125,6 @@ ligações dela, e procure pelo nome.
 O mapa vem do CodeGraph (`.codegraph/codegraph.db`). **Atualizar cérebro** roda o CodeGraph de novo
 (precisa do Node.js). Ele mostra só as peças do nosso sistema, com nomes em português (as skills de terceiros ficam de fora). Sem CodeGraph, o sistema monta o mapa sozinho, lendo os próprios arquivos.
 
-## Economia de tokens
-
-Para gastar menos tokens no Claude Code, rode uma vez no PowerShell:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\instalar-economia-tokens.ps1
-```
-
-Ele instala o Caveman, o RTK e o Headroom e pergunta antes de mexer nas configurações. Os detalhes
-estão em `.claude/skills/LEIA-ME.md`.
-
 ## O olhar de editor profissional
 
 O sistema edita seguindo as regras de um editor de shorts (`backend/editor.py`):

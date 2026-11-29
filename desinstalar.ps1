@@ -104,9 +104,6 @@ if ($feito -and $feito.python_instalado_pelo_sistema) {
 
 Write-Host ""
 Write-Host "Observações:" -ForegroundColor Cyan
-Write-Host "* As ferramentas de economia de tokens (Caveman, RTK, Headroom) são instaladas à parte."
-Write-Host "  Se instalou e quiser tirar: 'claude plugin uninstall caveman@caveman', 'rtk init -g --uninstall'"
-Write-Host "  e depois 'winget uninstall rtk-ai.rtk', e 'headroom unwrap claude' e 'py -m pip uninstall headroom-ai'."
 Write-Host "* As preferências da tela (volume, luzes RGB) ficam no navegador, em localhost:3010."
 Write-Host "  Para apagar: no navegador, limpe os dados do site localhost."
 

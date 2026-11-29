@@ -98,7 +98,3 @@ A lista das escolhidas e quando usar cada uma está em `docs/SKILLS.md`. O resum
 - vídeo e áudio: `ffmpeg-skill`, `sfx-sync`, `earshot`, `hyperframes`, `reel-export`, `short-video-distribution`;
 - antes de subir: `security-review`, `python-testing`, `e2e-testing`/`webapp-testing` e `production-audit`;
 - erros: `systematic-debugging` (achar a causa antes de mexer) e `surgical-patch` (mudança mínima).
-
-## Economia de tokens
-
-Caveman (skills em `.claude/skills/caveman*`), RTK e Headroom. No PC: `instalar-economia-tokens.ps1`.

@@ -35,14 +35,6 @@ passo a passo), `code-simplifier` (limpeza de código) e `claude-md-management` 
   custo escondido), os de LSP (pedem programas extras), `playwright` (o projeto já testa com Playwright direto)
   e os de outras linguagens ou serviços.
 
-## Headroom (headroomlabs-ai/headroom, Apache-2.0): no seu Claude Code, não no sistema
-
-Comprime o que a IA lê para gastar menos tokens. Não entra no código do sistema: ele comprime mensagens no
-formato OpenAI/Anthropic, e o sistema fala com o Gemini pela biblioteca `google-genai`; e o que vai para a IA é
-transcrição (texto corrido) e imagens, onde o próprio projeto mede economia pequena. Onde ajuda: nas suas
-sessões longas do Claude Code no PC, com `uv tool install --python 3.13 "headroom-ai[all]"` e `headroom wrap claude`
-(desfaz com `headroom unwrap claude`).
-
 ## Avaliados e não instalados
 
 | Repositório | Motivo |
@@ -58,7 +50,7 @@ sessões longas do Claude Code no PC, com `uv tool install --python 3.13 "headro
 
 ---
 
-## Skills de áudio e economia de tokens (vieram do Estúdio)
+## Skills de áudio (vieram do Estúdio)
 
 Instaladas em 29-nov-2026 a partir do vídeo "Conserte o som do Claude" (três ferramentas grátis).
 Todas com licença MIT; o arquivo LICENSE de cada uma está na própria pasta.
@@ -75,19 +67,5 @@ com licença aberta (CC0 e CC BY), baixa a trilha e grava os créditos num `.txt
 
 Não instalei a skill `sound-effects` do OpenMontage: ela usa a API paga da ElevenLabs.
 
-## Economia de tokens (instalado em 29-nov-2026)
-
-As 3 ferramentas mais bem avaliadas do GitHub para gastar menos tokens no Claude Code
-(estrelas contadas em 29/11/2026). Todas grátis.
-
-| Ferramenta | Origem | Licença | O que faz | Como fica neste projeto |
-|---|---|---|---|---|
-| Caveman | github.com/JuliusBrussee/caveman (~123 mil ★), commit e74a11c | MIT / Apache-2.0 | Respostas curtas, sem enrolação, com todo o conteúdo técnico. `/caveman` liga, "stop caveman" desliga. | Skills `caveman` e `caveman-compress` copiadas aqui |
-| RTK (Rust Token Killer) | github.com/rtk-ai/rtk (~88 mil ★) | Apache-2.0 (motor de compressão BUSL-1.1, uso grátis) | Encolhe a saída de comandos (`git status`, testes, listas) antes de chegar ao Claude: 60-90% menos | Programa do PC: `instalar-economia-tokens.ps1` instala (winget) e liga (`rtk init -g`) |
-| Headroom | github.com/headroomlabs-ai/headroom (~81 mil ★) | Apache-2.0 | Comprime arquivos, logs e respostas de ferramentas no caminho até o modelo | Programa do PC: o mesmo script instala (`pip`); abra o Claude com `headroom wrap claude` |
-
-`caveman-compress` reescreve um arquivo de texto (ex.: CLAUDE.md) em "caveman" para economizar
-contexto; ele manda o texto ao modelo configurado e guarda o original em outra pasta.
-
-
-Em 29/11/2026 saíram `react-patterns`, `react-performance` (eram do painel React antigo), `newsletter-promo` e `model-showdown`. A lista das skills escolhidas para o sistema está em `docs/SKILLS.md`.
+As ferramentas de economia de tokens (Caveman, RTK, Headroom) não ficam no projeto: elas são do Claude Code
+(da conversa), não do sistema. O Caveman já vem nas skills da conta do dono.

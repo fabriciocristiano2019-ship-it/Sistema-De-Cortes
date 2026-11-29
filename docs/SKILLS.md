@@ -39,13 +39,11 @@ conta) fica só com o dono, fora do repositório.
 | `accessibility`, `frontend-a11y` | projeto | Teclado, foco visível e contraste na tela do sistema |
 | `web-design-guidelines`, `impeccable-design-polish`, `make-interfaces-feel-better` | projeto | Acabamento visual do tema Dark RGB |
 
-### Instalação e economia de tokens
+### Instalação
 
 | Skill | Onde fica | Para que usamos aqui |
 |---|---|---|
 | `generating-python-installer` | sua conta | Se quiser, gerar um instalador de Windows com ícone, no lugar do `iniciar.bat` |
-| `caveman`, `caveman-compress` | projeto | Respostas curtas e CLAUDE.md compacto (menos tokens) |
-| `context-budget`, `token-budget-advisor` | sua conta | Medir e cortar o gasto de contexto em sessões longas |
 | `graphify` + CodeGraph | sua conta / `.mcp.json` | Mapa do código (o Cérebro do sistema) |
 
 ### Tiradas do projeto em 29/11/2026
@@ -69,8 +67,6 @@ outros trabalhos do dono, não servem para o Sistema de Cortes. Os plugins da Ad
 | `api-design` | Boas práticas para desenhar a API do servidor (rotas, erros, respostas) |
 | `apple-launch-film` | Vídeo de lançamento no estilo dos filmes de produto, feito em código |
 | `brand-intake` | Entrevista curta que cria o guia visual (brand.md e MOTION.md) usado pelas skills de animação |
-| `caveman` | Respostas curtas e diretas, sem enrolação, mantendo todo o conteúdo técnico (menos tokens) |
-| `caveman-compress` | Reescreve um arquivo de texto (ex.: CLAUDE.md) de forma compacta para gastar menos contexto |
 | `codebase-onboarding` | Mapeia um código desconhecido e gera um guia de arquitetura e um CLAUDE.md inicial |
 | `cost-aware-llm-pipeline` | Corta custo de chamadas a modelos de IA: escolher modelo, cache e controle de gasto |
 | `design-md` | Escreve o guia visual do projeto (design.md) |
