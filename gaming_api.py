@@ -1241,6 +1241,23 @@ def _tempo_e_construcao(job_id, st, snap, tem_horarios):
         print(f"⚠️ progresso: {e}")
 
 
+@router.get("/api/gaming/jobs/{job_id}/onda")
+async def onda(job_id: str):
+    """The source's real audio outline for the mesa de edição's timeline."""
+    from gaming import onda as onda_mod
+    from gaming import reprocessar
+    _check_id(job_id)
+    fonte = reprocessar.fonte(job_id)
+    if not fonte:
+        raise HTTPException(status_code=404, detail="Vídeo original não encontrado.")
+    job_dir = os.path.join(_out(), job_id)
+    os.makedirs(job_dir, exist_ok=True)
+    try:
+        return await asyncio.to_thread(onda_mod.calcular, fonte, os.path.join(job_dir, ".onda.json"))
+    except (OSError, subprocess.SubprocessError, ValueError) as e:
+        raise HTTPException(status_code=500, detail=f"Não consegui ler o áudio: {e}")
+
+
 @router.get("/api/gaming/jobs/{job_id}/quadro")
 async def quadro(job_id: str, t: float = 0.0):
     """A 9:16 still of the source at second t: what a clip being cut looks like

@@ -94,6 +94,10 @@ LINHA = [
 ]
 
 
+FALA_MAX = 300
+_RE_FALA = re.compile(r"^\s*\[(\d+(?:\.\d+)?)s -> (\d+(?:\.\d+)?)s\]\s?(.*)$")
+
+
 def linha(states):
     """Each stage's state from its agents' states."""
     out = []
@@ -264,6 +268,7 @@ def snapshot(logs, status, times=None, clips_ready=None):
     last_agent = None
     console = []
     segments = 0
+    fala = {}                            # start -> {s, e, t}: what Whisper heard, for the mesa
     whisper_pct = None
     for i, ln in enumerate(logs):
         agent, text, level = classify(ln)
@@ -272,7 +277,14 @@ def snapshot(logs, status, times=None, clips_ready=None):
             seen[agent] = True
             last_agent = agent
         if level == "segment":           # one line per transcript segment: count, don't flood
-            segments += 1
+            mm = _RE_FALA.match(str(ln))
+            if mm:
+                ini = float(mm.group(1))
+                if ini not in fala:      # a retried transcription prints the same lines again
+                    segments += 1
+                fala[ini] = {"s": ini, "e": float(mm.group(2)), "t": mm.group(3).strip()[:90]}
+            else:
+                segments += 1
             continue
         if level == "progress":          # whisper percentage: drives the bar, not the console
             mm = re.search(r"(\d+)%", str(ln))
@@ -404,6 +416,10 @@ def snapshot(logs, status, times=None, clips_ready=None):
         "progress": pct,
         "clips": {"total": total, "started": started, "reframed": reframed, "ready": ready},
         "whisper_pct": whisper_pct,
+        # The mesa's FALA track: the newest lines (a 30-minute video has ~600)
+        # and how far into the source Whisper has got.
+        "fala": [fala[k] for k in sorted(fala)][-FALA_MAX:],
+        "fala_ate": max((f["e"] for f in fala.values()), default=None),
         "console": console,
     }
 

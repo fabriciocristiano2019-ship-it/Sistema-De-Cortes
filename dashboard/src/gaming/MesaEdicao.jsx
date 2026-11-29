@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Circle, FolderOpen, Loader2, Play, Radio } from 'lucide-react';
+import { apiJson } from '../lib/api';
 import { mediaUrl } from './util';
 
 // Mesa de edição ao vivo (owner, 28-nov-2026: "a edição feita na minha
@@ -20,6 +21,15 @@ const CHECK = [
   { p: 4, label: 'Conferência e render' },
   { p: 4, label: 'Na pasta de vídeos novos' },
 ];
+// Before the first clip exists (a 30-minute video spends minutes here) the
+// mesa shows the analysis itself: the source's real waveform, the transcript
+// filling up as Whisper hears it, and these four steps.
+const ANALISE = [
+  { id: 'ingest', label: 'Recebendo o vídeo bruto' },
+  { id: 'whisper', label: 'Transcrevendo a fala' },
+  { id: 'vision', label: 'Ouvindo picos e olhando a tela' },
+  { id: 'slicer', label: 'Escolhendo os momentos' },
+];
 // One track per agent, like the "10 agents on one timeline" reference.
 const FAIXAS = [
   ['VÍDEO', 'VISION', 'video', 1], ['ÁUDIO', 'F.R.I.D.A.Y.', 'audio', 2], ['GANCHO', 'A.I.D.A.', 'gancho', 3],
@@ -30,6 +40,9 @@ const mmss = (s) => {
   const t = Math.max(0, Math.round(Number(s) || 0));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 };
+// A frame can 404 for a moment (the upload is still being saved); show it again once it loads.
+const esconder = (e) => { e.currentTarget.style.visibility = 'hidden'; };
+const mostrar = (e) => { e.currentTarget.style.visibility = ''; };
 const semMovimento = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 function obrasDe(construcao, clips) {
@@ -74,12 +87,26 @@ export default function MesaEdicao({ snap, clips, jobId, ativo = false, onAbrirP
       .filter((o) => o.passo > 0);
   }, [reais, replay]);
 
-  const total = Math.max(snap?.fonte_s || 0, ...reais.map((o) => o.fim), 1) * 1.02;
+  // Real audio outline of the source (gaming/onda.py), fetched once per job.
+  const [onda, setOnda] = useState(null);
+  const temFonte = !!(snap?.fonte_s || reais.length);
+  useEffect(() => {
+    setOnda(null);
+    if (!jobId || !temFonte) return undefined;
+    let vivo = true;
+    apiJson(`/api/gaming/jobs/${jobId}/onda`).then((d) => { if (vivo) setOnda(d); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [jobId, temFonte]);
+
+  const fala = snap?.fala || [];
+  const total = Math.max(snap?.fonte_s || 0, onda?.duracao || 0, ...reais.map((o) => o.fim), 1) * 1.02;
+  const analisando = ativo && !reais.length;
   const emObra = obras.filter((o) => o.passo < 4);
   const atual = (emObra.length ? emObra[emObra.length - 1] : obras[obras.length - 1]) || null;
   const editando = ativo || replay !== null;
   const prontos = obras.filter((o) => o.passo >= 4).length;
-  const agulha = atual ? ((atual.inicio + (atual.fim - atual.inicio) * (atual.passo / 4)) / total) * 100 : 0;
+  const agulha = analisando ? ((snap?.fala_ate || 0) / total) * 100
+    : atual ? ((atual.inicio + (atual.fim - atual.inicio) * (atual.passo / 4)) / total) * 100 : 0;
   const decorrido = snap?.tempo?.decorrido_s;
 
   // Ghost cursor: when a block appears, carry it from its material to the timeline.
@@ -120,7 +147,7 @@ export default function MesaEdicao({ snap, clips, jobId, ativo = false, onAbrirP
     return () => clearTimeout(t);
   }, [cursor]);
 
-  if (!reais.length) {
+  if (!reais.length && !analisando) {
     return (
       <section className="mesa mb-4" aria-label="Mesa de edição">
         <p className="mesa-vazia">
@@ -134,6 +161,9 @@ export default function MesaEdicao({ snap, clips, jobId, ativo = false, onAbrirP
   const clip = atual?.clip;
   const gancho = clip?.auto_hook?.text || clip?.viral_hook_text;
   const linhas = (snap?.console || []).slice(-6);
+  const estados = Object.fromEntries((snap?.agents || []).map((a) => [a.id, a.state]));
+  const ultimaFala = fala[fala.length - 1];
+  const ouvido = Math.round((snap?.fala_ate || 0) / 5) * 5;          // frames cached every 5 s
 
   return (
     <section ref={raiz} className="mesa mb-4" aria-label="Mesa de edição ao vivo">
@@ -143,7 +173,7 @@ export default function MesaEdicao({ snap, clips, jobId, ativo = false, onAbrirP
           {ativo ? 'EDITANDO AO VIVO' : replay !== null ? 'REPLAY DA EDIÇÃO' : 'PROJETO EDITADO'}
         </span>
         <span className="mesa-meta">
-          {prontos}/{reais.length} cortes prontos{decorrido ? ` · ${ativo ? 'há' : 'em'} ${mmss(decorrido)}` : ''}
+          {analisando ? `analisando o vídeo bruto${snap?.fonte_s ? ` de ${mmss(snap.fonte_s)}` : ''}` : `${prontos}/${reais.length} cortes prontos`}{decorrido ? ` · ${ativo ? 'há' : 'em'} ${mmss(decorrido)}` : ''}
         </span>
         {!ativo && (
           <button type="button" className="mesa-botao" onClick={() => setReplay(0)} disabled={replay !== null}>
@@ -156,13 +186,20 @@ export default function MesaEdicao({ snap, clips, jobId, ativo = false, onAbrirP
         <div className="mesa-materiais" aria-label="Materiais do projeto">
           <p className="mesa-rotulo">MATERIAIS · momentos achados</p>
           <ul>
+            {jobId && (temFonte || analisando) && (
+              <li data-mesa="mat-bruto" className="is-usado is-bruto" style={{ '--cor': '#94a3b8' }}>
+                <img src={mediaUrl(`/api/gaming/jobs/${jobId}/quadro?t=${Math.min(ouvido, Math.max(0, (snap?.fonte_s || 1) - 1))}`)} alt=""
+                  onError={esconder} onLoad={mostrar} />
+                <span><b>vídeo bruto</b>{snap?.fonte_s ? mmss(snap.fonte_s) : 'recebendo…'}</span>
+              </li>
+            )}
             {reais.map((o, i) => {
               const usado = obras.some((x) => x.indice === o.indice);
               return (
                 <li key={o.indice} data-mesa={`mat-${o.indice}`} className={usado ? 'is-usado' : ''} style={{ '--cor': CORES[i % CORES.length] }}>
                   {jobId && (
                     <img src={mediaUrl(`/api/gaming/jobs/${jobId}/quadro?t=${Math.round(o.inicio)}`)} alt=""
-                      loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+                      loading="lazy" onError={esconder} onLoad={mostrar} />
                   )}
                   <span>
                     <b>Corte {o.indice}</b>
@@ -176,16 +213,39 @@ export default function MesaEdicao({ snap, clips, jobId, ativo = false, onAbrirP
 
         <div className="mesa-centro">
           <div className="mesa-celular">
-            {atual?.video_url && atual.passo >= 2 ? (
+            {analisando ? (
+              jobId ? <img key={ouvido} src={mediaUrl(`/api/gaming/jobs/${jobId}/quadro?t=${ouvido}`)} alt="O trecho que está sendo ouvido agora"
+                onError={esconder} onLoad={mostrar} /> : <span className="mesa-916">9:16</span>
+            ) : atual?.video_url && atual.passo >= 2 ? (
               <video key={atual.video_url} src={mediaUrl(atual.video_url)} autoPlay muted playsInline loop aria-label={`Corte ${atual.indice}`} />
             ) : atual && jobId ? (
               <img src={mediaUrl(`/api/gaming/jobs/${jobId}/quadro?t=${Math.round(atual.inicio)}`)} alt={`Corte ${atual.indice} sendo recortado`} />
             ) : <span className="mesa-916">9:16</span>}
+            {analisando && ultimaFala && <span key={ultimaFala.s} className="mesa-fala">{ultimaFala.t}</span>}
             {gancho && atual?.passo >= 3 && !(atual.video_url && atual.passo >= 2) && <span className="mesa-gancho">{gancho}</span>}
           </div>
         </div>
 
         <div className="mesa-lado">
+          {analisando && (
+            <ol className="mesa-check" aria-label="Análise do vídeo bruto">
+              {ANALISE.map((c) => {
+                const st = estados[c.id];
+                const feito = st === 'done' || st === 'skipped';
+                const agora = st === 'working';
+                const pct = c.id === 'whisper' && agora && snap?.fala_ate && snap?.fonte_s
+                  ? ` ${Math.min(99, Math.round((snap.fala_ate / snap.fonte_s) * 100))}%` : '';
+                return (
+                  <li key={c.id} className={feito ? 'is-feito' : agora ? 'is-agora' : ''}>
+                    {feito ? <CheckCircle2 size={13} aria-hidden="true" /> : agora ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <Circle size={13} aria-hidden="true" />}
+                    <span>{c.label}</span>
+                    <em>{feito ? 'concluído' : agora ? `fazendo${pct}` : ''}</em>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {analisando && fala.length > 0 && <p className="mesa-arquivo"><span>{fala.length >= 300 ? 'centenas de' : fala.length} trecho(s) de fala ouvidos</span></p>}
           {atual && (
             <div className="mesa-arquivo">
               <b>corte_{String(atual.indice).padStart(2, '0')}.mp4</b>
@@ -196,7 +256,7 @@ export default function MesaEdicao({ snap, clips, jobId, ativo = false, onAbrirP
               </div>
             </div>
           )}
-          <ol className="mesa-check" aria-label="Etapas do corte atual">
+          {!analisando && <ol className="mesa-check" aria-label="Etapas do corte atual">
             {CHECK.map((c) => {
               const feito = atual && (atual.passo > c.p || (atual.passo === 4 && c.p === 4));
               const agora = atual && !feito && atual.passo === c.p && editando;
@@ -208,7 +268,7 @@ export default function MesaEdicao({ snap, clips, jobId, ativo = false, onAbrirP
                 </li>
               );
             })}
-          </ol>
+          </ol>}
           <button type="button" className="mesa-pasta" onClick={onAbrirPasta}>
             <FolderOpen size={14} aria-hidden="true" /> Pasta de vídeos novos
           </button>
@@ -219,6 +279,28 @@ export default function MesaEdicao({ snap, clips, jobId, ativo = false, onAbrirP
         <div className="mesa-regua" aria-hidden="true">
           {[0, 0.25, 0.5, 0.75].map((f) => <span key={f} style={{ left: `${f * 100}%` }}>{mmss(total * f)}</span>)}
         </div>
+        {onda?.barras?.length > 0 && (
+          <div className="mesa-faixa">
+            <span className="mesa-faixa-nome">FONTE<small>bruto</small></span>
+            <div className="mesa-faixa-trilho">
+              <svg className="mesa-fonte" viewBox={`0 0 ${onda.barras.length} 100`} preserveAspectRatio="none"
+                style={{ width: `${(onda.duracao / total) * 100}%` }} aria-hidden="true">
+                <path d={onda.barras.map((v, i) => `M${i + 0.5} ${50 - v * 46}V${50 + v * 46}`).join('')} />
+              </svg>
+            </div>
+          </div>
+        )}
+        {fala.length > 0 && (
+          <div className="mesa-faixa">
+            <span className="mesa-faixa-nome">FALA<small>K.A.R.E.N.</small></span>
+            <div className="mesa-faixa-trilho">
+              {fala.map((f) => (
+                <span key={f.s} className="mesa-bloco is-fala" title={f.t}
+                  style={{ left: `${(f.s / total) * 100}%`, width: `${Math.max(0.4, ((f.e - f.s) / total) * 100)}%` }} />
+              ))}
+            </div>
+          </div>
+        )}
         {FAIXAS.map(([nome, agente, tipo, min]) => (
           <div key={tipo} className="mesa-faixa">
             <span className="mesa-faixa-nome">{nome}<small>{agente}</small></span>
@@ -239,7 +321,7 @@ export default function MesaEdicao({ snap, clips, jobId, ativo = false, onAbrirP
             </div>
           </div>
         ))}
-        {editando && atual && <b className="mesa-agulha" style={{ left: `calc(92px + (100% - 92px) * ${agulha / 100})` }} aria-hidden="true" />}
+        {editando && (atual || analisando) && <b className="mesa-agulha" style={{ left: `calc(92px + (100% - 92px) * ${agulha / 100})` }} aria-hidden="true" />}
       </div>
 
       {linhas.length > 0 && (

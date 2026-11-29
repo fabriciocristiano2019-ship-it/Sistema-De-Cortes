@@ -84,6 +84,13 @@ class _TranscribeProgress:
             print(f"🎙️ Transcribing… {self.next_pct}% ({elapsed}s)", flush=True)
             self.next_pct += 25
 
+    def fala(self, start, end, text):
+        """One spoken line the moment Whisper hears it: the panel's mesa
+        draws the transcript filling up while it runs (owner, 28-nov-2026)."""
+        text = str(text or "").strip()
+        if text:
+            print(f"   [{float(start):.2f}s -> {float(end):.2f}s] {text}", flush=True)
+
 # --- whisper singleton ------------------------------------------------------
 
 _whisper_model = None
@@ -123,6 +130,7 @@ def _run_whisper_once(media_path, **params):
         materialized = []
         for segment in segments:
             materialized.append(segment)
+            progress.fala(segment.start, segment.end, segment.text)
             progress.update(segment.end)
         # VAD trims trailing silence, so the last segment can end short of the
         # media duration — force the 100% line.
@@ -276,6 +284,7 @@ def _transcribe_with_parakeet(media_path):
             results = []
             for seg in model.recognize(wav_path):
                 results.append(seg)
+                progress.fala(seg.start, seg.end, seg.text)
                 progress.update(float(seg.end))
             progress.update(progress.total)
     finally:

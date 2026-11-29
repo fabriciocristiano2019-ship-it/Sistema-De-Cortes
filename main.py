@@ -1490,11 +1490,9 @@ def transcribe_video(video_path):
 
     transcript = transcribe_media(video_path)
 
+    # Each segment was already printed live by the backend, as Whisper heard it.
     print(f"   Detected language '{transcript['language']}', "
           f"{len(transcript['segments'])} segments")
-    for segment in transcript['segments']:
-        # Print progress to keep user informed (and prevent timeouts feeling)
-        print(f"   [{segment['start']:.2f}s -> {segment['end']:.2f}s] {segment['text']}")
 
     return transcript
 

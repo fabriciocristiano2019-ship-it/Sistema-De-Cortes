@@ -155,3 +155,31 @@ def test_painel_is_detailed_and_has_no_views_or_likes():
     for dentro in ("Cortes por dia", "Revisão dos cortes", "Por jogo", "Por tipo de momento", "Qualidade dos cortes",
                    "Últimas gameplays", "Máquina", "Música nos cortes", "Custo", "/api/gaming/prontos", "/api/gaming/system"):
         assert dentro in p
+
+
+def test_mesa_shows_the_analysis_live(tmp_path):
+    """A 30-minute video spends minutes before the first clip: the mesa shows
+    the transcript arriving line by line and the source's real waveform."""
+    import numpy as np
+    from gaming import onda
+    logs = ["🎙️  Transcribing video...", "   [0.00s -> 2.50s] Bora galera", "   [2.50s -> 4.00s] olha isso",
+            "   [0.00s -> 2.50s] Bora galera"]                       # a retried transcription repeats lines
+    snap = pipeline.snapshot(logs, "processing")
+    assert snap["fala"] == [{"s": 0.0, "e": 2.5, "t": "Bora galera"}, {"s": 2.5, "e": 4.0, "t": "olha isso"}]
+    assert snap["fala_ate"] == 4.0
+    assert any("2 trecho(s)" in c["text"] for c in snap["console"])
+    many = [f"   [{i}.00s -> {i}.50s] fala {i}" for i in range(pipeline.FALA_MAX + 50)]
+    assert len(pipeline.snapshot(many, "processing")["fala"]) == pipeline.FALA_MAX
+    p = onda.picos(np.array([0, 100, -400, 50, 0, 200], dtype=np.int16), barras=3)
+    assert p == [0.25, 1.0, 0.5] and onda.picos([]) == []
+    import subprocess
+    src = tmp_path / "f.mp4"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "sine=f=440:d=3", str(src)], check=True)
+    d = onda.calcular(str(src), str(tmp_path / ".onda.json"))
+    assert 2.9 < d["duracao"] < 3.1 and len(d["barras"]) == onda.BARRAS and max(d["barras"]) == 1.0
+    assert onda.calcular(str(src), str(tmp_path / ".onda.json")) == d          # cached
+    mesa = (SRC / "MesaEdicao.jsx").read_text(encoding="utf-8")
+    for trecho in ("analisando o vídeo bruto", "FONTE", "FALA", "/onda", "Transcrevendo a fala", "mesa-fala"):
+        assert trecho in mesa
+    tb = (RAIZ / "transcribe_backends.py").read_text(encoding="utf-8")
+    assert tb.count("progress.fala(") == 2                                     # both engines print live
