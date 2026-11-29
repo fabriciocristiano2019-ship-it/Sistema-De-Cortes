@@ -462,3 +462,25 @@ body { background: radial-gradient(1200px 600px at 50% -10%, rgba(122, 44, 255, 
   .botao.secundario span, .botao.principal span, .grupo.velocidade .com-icone span { display: none; }
 }
 .marca-texto #projeto-nome { background: none; -webkit-text-fill-color: currentColor; animation: none; }
+
+/* ---- Prévia no formato de celular (estilo iPhone 17 Pro Max) -------------
+   A tela continua exatamente 9:16 (é o vídeo de verdade); em volta vêm a borda preta
+   fina, o aro de titânio, a ilha dinâmica em cima e os botões laterais. */
+.celular { height: calc(100% - 52px); margin-top: 34px; border-radius: 12% / 6.75%; background: #000;
+  box-shadow: 0 0 0 7px #050507, 0 0 0 8px #5b5e66, 0 0 0 10px #2a2c31, 0 0 0 11px #75787f,
+              0 26px 60px rgba(0, 0, 0, .7), 0 0 50px rgba(122, 44, 255, .12); }
+.celular::before { top: -32px; }
+.celular::after { inset: -14px; border-radius: 14% / 7.6%; }
+.tela { border-radius: 12% / 6.75%; }
+.ilha { position: absolute; z-index: 30; top: 1.7%; left: 50%; width: 30%; aspect-ratio: 3.3 / 1; transform: translateX(-50%);
+  border-radius: 999px; background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, .04); pointer-events: none; }
+.ilha::after { content: ""; position: absolute; right: 12%; top: 50%; width: 15%; aspect-ratio: 1; transform: translateY(-50%);
+  border-radius: 50%; background: radial-gradient(circle at 35% 35%, #2b3550 0 25%, #0a0c14 60%); }
+.botao-lado { position: absolute; width: 4px; border-radius: 2px; background: linear-gradient(90deg, #4a4d55, #8a8d95, #4a4d55); pointer-events: none; }
+.botao-lado.acao, .botao-lado.volume-mais, .botao-lado.volume-menos { left: -15px; }
+.botao-lado.ligar, .botao-lado.camera { right: -15px; }
+.botao-lado.acao { top: 17%; height: 4%; }
+.botao-lado.volume-mais { top: 24%; height: 7.5%; }
+.botao-lado.volume-menos { top: 33.5%; height: 7.5%; }
+.botao-lado.ligar { top: 26%; height: 11%; }
+.botao-lado.camera { top: 54%; height: 6.5%; border-radius: 3px; }
