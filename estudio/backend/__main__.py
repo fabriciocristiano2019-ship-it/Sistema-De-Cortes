@@ -1,0 +1,87 @@
+"""python -m backend [--demo] [--headless] [--porta 3010] [--entrada input/video.mp4]
+
+Starts the studio at http://localhost:3010 and, when there is a video (or
+with --demo), edits it live in front of you. --headless runs the same
+pipeline in the terminal only and writes the video to output/.
+"""
+import argparse
+import sys
+import threading
+import time
+import webbrowser
+
+from . import config
+
+
+def _imprimir(ev):
+    tipo = ev["tipo"]
+    if tipo == "log":
+        if ev.get("nivel") != "detalhe":
+            print(f"  {ev.get('texto')}", flush=True)
+    elif tipo == "etapa" and ev.get("estado") in ("processando", "concluido", "erro"):
+        marca = {"processando": "▶", "concluido": "✓", "erro": "✗"}[ev["estado"]]
+        print(f"{marca} {ev['etapa']} {ev.get('detalhe', '')}", flush=True)
+    elif tipo == "render" and ev.get("quadros"):
+        print(f"\r  {ev.get('fase')}: quadro {ev['quadro']} / {ev['quadros']}   ", end="", flush=True)
+    elif tipo == "render_fim":
+        print(f"\n  ⇒ {ev.get('saida')}", flush=True)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="python -m backend", description="Estúdio IA: edição de vídeo vertical ao vivo.")
+    ap.add_argument("--demo", action="store_true", help="gera mídia de demonstração e edita ela (sem chaves de API)")
+    ap.add_argument("--headless", action="store_true", help="só o pipeline, no terminal, sem abrir o estúdio")
+    ap.add_argument("--entrada", help="vídeo a editar (padrão: o de project.json, input/video.mp4)")
+    ap.add_argument("--etapas", help="ex.: render  ou  legendas,montagem,render")
+    ap.add_argument("--porta", type=int, default=config.PORTA)
+    ap.add_argument("--sem-navegador", action="store_true", help="não abrir o navegador sozinho")
+    ap.add_argument("--nao-iniciar", action="store_true", help="abre o estúdio sem começar a editar")
+    a = ap.parse_args(argv)
+
+    config.carregar_env()
+    config.garantir_pastas()
+    from .events import BUS
+    from .sessao import SESSAO
+
+    SESSAO.abrir_padrao(demo_mode=a.demo)
+    if a.entrada:
+        SESSAO.projeto["entrada"] = a.entrada
+        SESSAO.abrir(SESSAO.projeto)
+    etapas = [e.strip() for e in a.etapas.split(",")] if a.etapas else None
+    precisa_demo = a.demo
+
+    if a.headless:
+        visto = [BUS.ultimo_id]
+
+        def seguir():
+            while True:
+                for ev in BUS.esperar(visto[0], 1.0):
+                    visto[0] = ev["id"]
+                    _imprimir(ev)
+
+        threading.Thread(target=seguir, daemon=True).start()
+        if not precisa_demo and not SESSAO.entrada_existe() and not etapas:
+            print(f"Não achei {SESSAO.projeto['entrada']}. Coloque o vídeo lá ou rode com --demo.")
+            return 1
+        SESSAO.iniciar(etapas, preparar_demo=precisa_demo)
+        SESSAO.thread.join()
+        time.sleep(1.2)
+        print(f"\nEstado final: {SESSAO.estado}")
+        return 0 if SESSAO.estado == "pronto" else 1
+
+    import uvicorn
+    from .server import criar_app
+    app = criar_app()
+    url = f"http://localhost:{a.porta}"
+    pode_rodar = precisa_demo or SESSAO.entrada_existe()
+    if not a.nao_iniciar and pode_rodar and SESSAO.estado != "pronto" or (precisa_demo and not a.nao_iniciar):
+        app.state.iniciar_quando_abrir = {"etapas": etapas, "demo": precisa_demo}
+    print(f"\n  Estúdio IA no ar: {url}\n  (Ctrl+C para fechar)\n", flush=True)
+    if not a.sem_navegador:
+        threading.Timer(1.2, lambda: webbrowser.open(url)).start()
+    uvicorn.run(app, host="127.0.0.1", port=a.porta, log_level="warning")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

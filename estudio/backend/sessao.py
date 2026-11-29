@@ -1,0 +1,106 @@
+"""The studio's current project: which video, where its files are, and the
+pipeline thread. One project at a time, like a desk with one video on it."""
+import copy
+import threading
+from pathlib import Path
+
+from . import config, demo, pipeline, timeline
+from .events import BUS
+
+
+class Sessao:
+    def __init__(self):
+        self.projeto = None
+        self.pasta = None
+        self.tl = None
+        self.ctx = None
+        self.thread = None
+        self.estado = "parado"         # parado | preparando | rodando | pronto | erro
+        self.erro = None
+        self.lock = threading.RLock()
+
+    # -- project -----------------------------------------------------------
+    def abrir(self, projeto):
+        with self.lock:
+            self.projeto = projeto
+            self.pasta = config.DATA / timeline.slug(projeto["nome"])
+            self.pasta.mkdir(parents=True, exist_ok=True)
+            timeline.salvar_json(self.pasta / "project.json", projeto)
+            BUS.abrir_arquivo(self.pasta / "events.jsonl")
+            self.tl = timeline.ler_json(self.pasta / "timeline.json")
+            if self.tl and self.tl.get("render", {}).get("estado") == "pronto":
+                self.estado = "pronto"
+            return self
+
+    def abrir_padrao(self, demo_mode=False):
+        if demo_mode:
+            base = timeline.carregar_projeto(None if not config.PROJETO_PADRAO.exists() else config.PROJETO_PADRAO)
+            return self.abrir(timeline._mesclar(base, self._demo_projeto()))
+        return self.abrir(timeline.carregar_projeto())
+
+    @staticmethod
+    def _demo_projeto():
+        return copy.deepcopy(demo.PROJETO)
+
+    def entrada_existe(self):
+        if not self.projeto:
+            return False
+        p = Path(self.projeto["entrada"])
+        return (p if p.is_absolute() else config.RAIZ / p).exists()
+
+    # -- running -----------------------------------------------------------
+    def rodando(self):
+        return self.thread is not None and self.thread.is_alive()
+
+    def iniciar(self, etapas=None, preparar_demo=False):
+        with self.lock:
+            if self.rodando():
+                raise RuntimeError("Já tem uma edição rodando.")
+            completo = not etapas or etapas[0] == "audio"
+            if completo:
+                BUS.abrir_arquivo(self.pasta / "events.jsonl", limpar=True)
+            ctx = pipeline.Contexto(copy.deepcopy(self.projeto), self.pasta, BUS, demo=bool(self.projeto.get("demo")))
+            if not completo:
+                ctx.tl = copy.deepcopy(self.tl) or timeline.ler_json(self.pasta / "timeline.json")
+                if not ctx.tl:
+                    raise RuntimeError("Ainda não existe edição para renderizar. Rode o pipeline completo primeiro.")
+            self.ctx = ctx
+            self.estado = "preparando" if preparar_demo else "rodando"
+            self.erro = None
+
+            def trabalho():
+                try:
+                    if preparar_demo:
+                        BUS.publicar("log", "jarvis", nivel="info", texto="Preparando a mídia da demonstração…")
+                        demo.preparar(avisar=lambda t: BUS.publicar("log", "jarvis", nivel="info", texto=t))
+                        self.estado = "rodando"
+                    ok = pipeline.executar(ctx, etapas)
+                    self.estado = "pronto" if ok else ("parado" if ctx.cancelado() else "erro")
+                except Exception as e:  # noqa: BLE001 - reported to the studio
+                    self.estado, self.erro = "erro", str(e)
+                    BUS.publicar("execucao", "jarvis", estado="erro", erro=str(e))
+                finally:
+                    if ctx.tl is not None:
+                        self.tl = ctx.tl
+
+            self.thread = threading.Thread(target=trabalho, daemon=True)
+            self.thread.start()
+
+    def parar(self):
+        if self.ctx:
+            self.ctx.cancelar()
+
+    # -- edits from the page (or from Claude Code through the API) ----------
+    def timeline_atual(self):
+        if self.ctx is not None and self.ctx.tl is not None:
+            return self.ctx.tl
+        return self.tl
+
+    def salvar(self):
+        tl = self.timeline_atual()
+        if tl is not None:
+            timeline.salvar_json(self.pasta / "timeline.json", tl)
+            self.tl = tl
+
+
+SESSAO = Sessao()

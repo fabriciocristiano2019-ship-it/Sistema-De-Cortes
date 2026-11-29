@@ -1,0 +1,141 @@
+# Estúdio IA
+
+Edição de vídeo vertical (9:16, 1080×1920, 30 fps) feita por agentes de IA **na sua frente**:
+você joga um vídeo bruto e vê os agentes trabalhando. Eles:
+
+- ouvem o áudio e transcrevem;
+- cortam os silêncios com a tesoura;
+- separam o roteiro por assunto;
+- pegam cada cena da pasta de B-roll e arrastam para a linha do tempo;
+- colocam legendas, selos, trilha e efeitos;
+- renderizam o .mp4 contando quadro a quadro.
+
+Roda no seu computador, aberto pelo Claude Code ou com dois cliques. Não precisa de GitHub, Docker nem administrador.
+
+## Ligar
+
+1. Instale o **Python 3.10 ou mais novo** ([python.org](https://www.python.org/downloads/)). No Windows, marque *Add python.exe to PATH*. Não precisa de administrador.
+2. Abra a pasta do estúdio:
+   - **No Claude Code:** peça "liga o estúdio".
+   - **No Windows:** dê dois cliques em `iniciar.bat`.
+   - **No terminal:** rode `python iniciar.py`.
+3. O navegador abre em **http://localhost:3010**.
+
+Na primeira vez ele cria a pasta `.venv` e instala as dependências. Isso leva alguns minutos e é só uma vez. O primeiro vídeo também baixa o modelo do Whisper.
+
+Sem vídeo em `input/`, ele abre a **demonstração**: um apresentador animado, com voz, cenas e trilha gerados na hora. Assim você vê tudo funcionando sem nenhuma chave de API.
+
+```bash
+python iniciar.py --demo        # demonstração
+python iniciar.py --headless    # só no terminal; o vídeo vai para output/
+python iniciar.py --porta 3011  # outra porta
+```
+
+## Usar com o seu vídeo
+
+Para dar o vídeo ao estúdio:
+
+- arraste o vídeo para a tela do celular no estúdio; ou
+- clique em **Novo vídeo**; ou
+- salve o arquivo como `input/video.mp4`.
+
+Pastas de apoio (todas opcionais):
+
+| Pasta | O que colocar |
+|---|---|
+| `input/broll/` | Cenas para cobrir a fala (vídeos ou imagens). **O nome do arquivo é a etiqueta**: `relogio-tempo-horas.mp4` entra quando alguém fala "horas". |
+| `input/music/` | A trilha. Sem nada aqui, o estúdio compõe uma na hora (90 BPM, livre de direitos). |
+| `input/video.srt` | Uma legenda pronta, se você tiver. Ela substitui a transcrição. |
+
+O vídeo pronto vai para `output/nome-do-projeto_data-hora.mp4`. Nada é sobrescrito.
+
+## A tela
+
+- **Esquerda:** as 7 etapas do pipeline com o estado ao vivo e os detalhes de cada uma. Embaixo, o **Código** que o agente está "escrevendo" e o **Terminal** com o log e "Renderizando quadro X / Y".
+- **Centro:** a prévia 9:16, montada ao vivo. Mostra o apresentador enquadrado no rosto, as cenas com o apresentador no cartão, as legendas com a palavra falada acesa, os selos, o carimbo, o título e a barra de progresso. Tem botões para ligar e desligar cada camada, play, busca e lista de assuntos.
+- **Direita:** a onda da voz e da trilha, a mixagem (voz, trilha, efeitos, ducking, normalização), o estilo das legendas e da cor, e a exportação com a conferência.
+- **Embaixo:** a linha do tempo, com régua, capítulos e 5 faixas coloridas: Vídeo/Cenas, Apresentador, Legendas, Destaques e Música/Áudio. Ela tem zoom (Ctrl + roda do mouse) e agulha sincronizada. **Clique num bloco** para mudar o texto ou o tempo e renderizar de novo.
+- **Rever a edição** repete tudo do começo, do jeito que aconteceu. **1× 2× 4×** e **Pular** controlam a velocidade das animações.
+
+### Os agentes (nomes de IAs da Marvel)
+
+| Agente | Etapa | Faixa |
+|---|---|---|
+| J.A.R.V.I.S. | Orquestra tudo | — |
+| F.R.I.D.A.Y. | Áudio e transcrição (faster-whisper) | — |
+| K.A.R.E.N. | Roteiro por assunto, cortes de silêncio | Apresentador |
+| E.D.I.T.H. | Cenas e B-roll | Vídeo / Cenas |
+| VERONICA | Trilha, ducking, volume, efeitos sonoros | Música / Áudio |
+| JOCASTA | Legendas sincronizadas | Legendas |
+| VISION | Montagem: título, zoom, selos, carimbo, flash, conferência | Destaques |
+| H.E.R.B.I.E. | Renderização FFmpeg (1080×1920, 30 fps, loudnorm −14 LUFS) | — |
+
+Tudo o que aparece na tela vem do pipeline de verdade. Cada agente publica um evento, por exemplo "E.D.I.T.H. colocou esta cena aos 12,4 s". A página anima esse evento: a esfera voa até o item, pega e solta na linha do tempo. Nada é encenado.
+
+## Configuração (`.env`)
+
+Copie `.env.example` para `.env`. Nada é obrigatório.
+
+- `LLM_PROVIDER` (`none`, `anthropic`, `gemini`, `openai` ou `ollama`), com a chave correspondente. Sem modelo, o roteiro usa uma heurística local. Com modelo, os títulos dos assuntos, a abertura e as ênfases ficam melhores.
+- `WHISPER_MODEL`: `small` por padrão. `medium` ou `large-v3` são melhores, porém mais lentos.
+- `TRILHA=openverse:lofi chill beat`: busca uma trilha aberta no [Openverse](https://openverse.org) e grava os créditos num `.txt` ao lado do vídeo.
+
+## Som
+
+Os efeitos (whoosh na troca de cena, pop nos selos, impacto no carimbo, riser antes da chamada final) vêm do **earshot**. Ele faz sons realistas por código, sem internet. Sem o earshot, o estúdio usa os sons próprios.
+
+As skills de áudio para o Claude Code estão em `.claude/skills`: `earshot`, `real-sound` e `sfx-sync`. Veja `.claude/skills/LEIA-ME.md`.
+
+## timeline.json
+
+Cada projeto tem uma pasta `data/<projeto>/` com:
+
+- `timeline.json`: a edição, usada pela prévia e pelo render;
+- `events.jsonl`: tudo o que os agentes fizeram, usado pelo "Rever a edição";
+- a mídia de trabalho.
+
+O exemplo completo está em `docs/timeline.exemplo.json`. O resumo:
+
+```text
+projeto       nome, largura 1080, altura 1920, fps 30, duracao (s do vídeo final)
+fontes        principal (o bruto), broll[], musica, sfx
+transcricao   palavras[{p, i, f}] no tempo do bruto, regioes_fala
+roteiro       titulo (abertura), secoes[{id, titulo, inicio, fim, palavras_chave, enfase}]
+cortes        [[ini, fim], ...] trechos do bruto que ficam (o resto era silêncio)
+faixas        cenas | apresentador | legendas | destaques | audio  → clipes[{id, inicio, fim, ...}]
+estilo, audio ajustes do painel da direita
+conferencia   as checagens antes do render
+```
+
+Os tempos dos clipes são no vídeo final. O clipe `apresentador` guarda também o `fonte_in`, que é o ponto do bruto de onde ele sai.
+
+A API é usada pelo Claude Code quando você pede uma mudança no chat. Com o cabeçalho `X-Agente: claude`, o estúdio mostra o cursor do Claude fazendo a mudança. Os exemplos estão no `CLAUDE.md`.
+
+## Estrutura
+
+```text
+backend/            servidor (FastAPI) e pipeline
+  pipeline/         s1_audio … s7_render: uma etapa por arquivo, um agente cada
+  graficos.py       legendas, selos, carimbos e título (Pillow)
+  efeitos.py        earshot, Openverse, síntese
+  demo.py           mídia da demonstração
+web/                a interface: HTML, CSS e JS puro, sem build
+input/  output/  data/
+tests/              pytest (inclui um render real da demonstração)
+```
+
+## Testes
+
+```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q tests
+```
+
+No Windows, troque `.venv/bin/python` por `.venv\Scripts\python`.
+
+## Problemas comuns
+
+- **"Python não encontrado"**: instale pelo python.org com *Add to PATH* marcado e abra o terminal de novo.
+- **A primeira transcrição demora**: é o download do modelo do Whisper (cerca de 460 MB no `small`). Depois fica no cache.
+- **Porta ocupada**: `python iniciar.py --porta 3011`.
+- **Vídeo de celular (HEVC/.mov) não aparece na prévia**: o render funciona normalmente. Só o navegador não toca HEVC. Converta para H.264 ou veja o resultado em "Ver render final".

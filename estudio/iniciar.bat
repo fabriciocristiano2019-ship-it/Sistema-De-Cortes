@@ -1,0 +1,5 @@
+@echo off
+rem Estudio IA - duplo clique para abrir. Precisa do Python 3.10+ (python.org, marque "Add to PATH").
+cd /d "%~dp0"
+where py >nul 2>nul && (py -3 iniciar.py %*) || (python iniciar.py %*)
+if errorlevel 1 pause

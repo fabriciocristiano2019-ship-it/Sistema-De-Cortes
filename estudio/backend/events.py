@@ -1,0 +1,93 @@
+"""The live edit stream.
+
+Every visible thing the agents do is an event: "F.R.I.D.A.Y. heard these
+words", "E.D.I.T.H. dropped this B-roll on the timeline at 12.4 s". The
+pipeline publishes them from its thread; the web page receives them by
+Server-Sent Events and animates each one (cursor flies, picks, drops).
+
+Events are also appended to ``events.jsonl`` so a finished edit can be
+replayed from the beginning, exactly as it happened.
+"""
+import json
+import threading
+import time
+from pathlib import Path
+
+
+class Barramento:
+    def __init__(self):
+        self._eventos = []
+        self._cond = threading.Condition()
+        self._arquivo = None
+        self._proximo = 1
+
+    def abrir_arquivo(self, caminho, limpar=False):
+        """Persist events to ``caminho`` (one JSON per line)."""
+        caminho = Path(caminho)
+        caminho.parent.mkdir(parents=True, exist_ok=True)
+        with self._cond:
+            if limpar:
+                caminho.write_text("", encoding="utf-8")
+                self._eventos = []
+            elif caminho.exists() and not self._eventos:
+                for linha in caminho.read_text(encoding="utf-8").splitlines():
+                    try:
+                        ev = json.loads(linha)
+                    except ValueError:
+                        continue
+                    if isinstance(ev, dict) and isinstance(ev.get("id"), int):
+                        self._eventos.append(ev)
+                if self._eventos:
+                    self._proximo = max(e.get("id", 0) for e in self._eventos) + 1
+            self._arquivo = caminho
+
+    def publicar(self, tipo, agente=None, **dados):
+        with self._cond:
+            ev = {**dados, "id": self._proximo, "t": round(time.time(), 3), "tipo": tipo}   # payload never overrides these
+            if agente:
+                ev["agente"] = agente
+            self._proximo += 1
+            linha = json.dumps(ev, ensure_ascii=False)
+            ev = json.loads(linha)          # frozen now: later changes to the timeline don't leak into it
+            self._eventos.append(ev)
+            if self._arquivo:
+                with open(self._arquivo, "a", encoding="utf-8") as f:
+                    f.write(linha + "\n")
+            self._cond.notify_all()
+            return ev
+
+    def depois_de(self, ultimo_id):
+        with self._cond:
+            if not self._eventos or self._eventos[-1]["id"] <= ultimo_id:
+                return []
+            # ids only grow: walk back from the end
+            i = len(self._eventos)
+            while i > 0 and self._eventos[i - 1]["id"] > ultimo_id:
+                i -= 1
+            return self._eventos[i:]
+
+    def esperar(self, ultimo_id, timeout=15.0):
+        """Block until there is an event after ``ultimo_id`` (or timeout)."""
+        with self._cond:
+            if not (self._eventos and self._eventos[-1]["id"] > ultimo_id):
+                self._cond.wait(timeout)
+        return self.depois_de(ultimo_id)
+
+    def todos(self):
+        with self._cond:
+            return list(self._eventos)
+
+    @property
+    def ultimo_id(self):
+        with self._cond:
+            return self._eventos[-1]["id"] if self._eventos else 0
+
+    def reiniciar(self):
+        with self._cond:
+            self._eventos = []
+            if self._arquivo:
+                self._arquivo.write_text("", encoding="utf-8")
+            self._cond.notify_all()
+
+
+BUS = Barramento()

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Estúdio IA",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["iniciar.py", "--sem-navegador"],
+      "port": 3010
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+# Sons mais reais (opcional, ~350 MB): earshot, MIT, github.com/Leonxlnx/earshot
+# Instalado pelo arquivo zip do GitHub, então não precisa ter o git no PC.
+earshot @ https://github.com/Leonxlnx/earshot/archive/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97.zip

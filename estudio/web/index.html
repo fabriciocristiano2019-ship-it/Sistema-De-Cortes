@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Estúdio IA</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='5' fill='%2322d3ee'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%230d0f1a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/web/css/estudio.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="2" width="20" height="28" rx="5"/><circle cx="16" cy="16" r="5"/></svg>
+      <span>Estúdio IA</span>
+    </div>
+    <div class="projeto">
+      <span id="projeto-nome">Carregando…</span>
+      <span id="status" class="status" data-estado="parado"><i></i><b>Parado</b></span>
+    </div>
+    <div class="acoes">
+      <div class="velocidade" role="group" aria-label="Velocidade da animação">
+        <button type="button" data-vel="1" aria-pressed="true">1×</button>
+        <button type="button" data-vel="2">2×</button>
+        <button type="button" data-vel="4">4×</button>
+        <button type="button" id="pular" title="Mostrar o resultado sem animar">Pular</button>
+      </div>
+      <button type="button" class="botao" id="rever">Rever a edição</button>
+      <button type="button" class="botao" id="demo">Demonstração</button>
+      <label class="botao" id="novo-video">Novo vídeo<input type="file" accept="video/*" hidden></label>
+      <button type="button" class="botao principal" id="renderizar">Renderizar .mp4</button>
+    </div>
+  </header>
+
+  <aside class="coluna esquerda" aria-label="Pipeline e código">
+    <section class="painel" id="pipeline">
+      <h2>Pipeline</h2>
+      <ol id="etapas"></ol>
+    </section>
+    <section class="painel codigo">
+      <div class="abas" role="tablist">
+        <button type="button" role="tab" aria-selected="true" data-aba="codigo">Código</button>
+        <button type="button" role="tab" aria-selected="false" data-aba="terminal">Terminal</button>
+        <span id="arquivo-codigo"></span>
+      </div>
+      <pre id="codigo" class="aba-corpo" data-aba="codigo"><code></code></pre>
+      <pre id="terminal" class="aba-corpo" data-aba="terminal" hidden></pre>
+    </section>
+  </aside>
+
+  <main class="centro" aria-label="Prévia">
+    <div class="camadas" role="group" aria-label="Camadas da prévia">
+      <button type="button" data-camada="cenas" aria-pressed="true">Cenas</button>
+      <button type="button" data-camada="apresentador" aria-pressed="true">Apresentador</button>
+      <button type="button" data-camada="legendas" aria-pressed="true">Legendas</button>
+      <button type="button" data-camada="destaques" aria-pressed="true">Destaques</button>
+      <button type="button" data-camada="audio" aria-pressed="true">Música</button>
+      <span class="separa"></span>
+      <button type="button" id="ver-final" hidden>Ver render final</button>
+    </div>
+    <div class="palco" id="palco">
+      <div class="celular" id="celular">
+        <div class="tela" id="tela">
+          <div class="vazio" id="vazio" hidden>
+            <p>Arraste um vídeo aqui</p>
+            <span>ou use <b>Novo vídeo</b>. Sem vídeo à mão? Rode a <b>Demonstração</b>.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="controles">
+      <button type="button" id="play" aria-label="Tocar">▶</button>
+      <span id="tempo" class="tempo">0:00.0 / 0:00.0</span>
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Posição na prévia">
+      <select id="trechos" aria-label="Ir para o assunto"><option value="">Assuntos</option></select>
+    </div>
+  </main>
+
+  <aside class="coluna direita" aria-label="Áudio, estilo e exportação">
+    <section class="painel">
+      <h2>Áudio</h2>
+      <canvas id="onda" height="120" aria-label="Forma de onda da voz e da trilha"></canvas>
+      <div class="medidas"><span>Voz <b id="lufs-voz">–</b></span><span>Alvo <b id="lufs-alvo">-14 LUFS</b></span></div>
+      <div class="mixer">
+        <label>Voz <input type="range" data-audio="voz_db" min="-12" max="12" step="0.5"><output></output></label>
+        <label>Trilha <input type="range" data-audio="musica_db" min="-40" max="-4" step="0.5"><output></output></label>
+        <label>Efeitos <input type="range" data-audio="efeitos_db" min="-30" max="0" step="0.5"><output></output></label>
+        <label class="chave"><input type="checkbox" data-audio="ducking"> Trilha abaixa quando alguém fala</label>
+        <label class="chave"><input type="checkbox" data-audio="loudnorm"> Normalizar volume (-14 LUFS)</label>
+      </div>
+    </section>
+    <section class="painel">
+      <h2>Estilo</h2>
+      <div class="presets" id="presets" role="radiogroup" aria-label="Estilo das legendas"></div>
+      <div class="cores" id="cores" role="radiogroup" aria-label="Cor do vídeo"></div>
+      <label class="chave"><input type="checkbox" data-estilo="maiusculas"> Legendas em maiúsculas</label>
+      <label class="chave"><input type="checkbox" data-estilo="barra_progresso"> Barra de progresso</label>
+    </section>
+    <section class="painel" id="exportacao">
+      <h2>Exportação</h2>
+      <div class="qualidade" role="radiogroup" aria-label="Qualidade">
+        <label><input type="radio" name="qualidade" value="rapida"> Rápida</label>
+        <label><input type="radio" name="qualidade" value="alta" checked> Alta</label>
+      </div>
+      <div class="progresso" id="progresso" hidden>
+        <div class="barra"><i></i></div>
+        <p id="progresso-texto"></p>
+      </div>
+      <ul class="checagens" id="checagens"></ul>
+      <div class="saida" id="saida" hidden></div>
+    </section>
+  </aside>
+
+  <section class="linha-tempo" aria-label="Linha do tempo">
+    <div class="lt-topo">
+      <span id="lt-titulo">Linha do tempo</span>
+      <span class="lt-tempo" id="lt-tempo"></span>
+      <label class="zoom">Zoom <input type="range" id="zoom" min="1" max="12" step="0.25" value="1"></label>
+      <button type="button" id="encaixar">Encaixar</button>
+    </div>
+    <div class="lt-corpo" id="lt-corpo">
+      <div class="lt-nomes" id="lt-nomes"></div>
+      <div class="lt-rolagem" id="lt-rolagem">
+        <div class="lt-conteudo" id="lt-conteudo">
+          <div class="regua" id="regua"></div>
+          <div class="capitulos" id="capitulos"></div>
+          <div class="faixas" id="faixas"></div>
+          <div class="agulha" id="agulha"><i></i></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="mesa" id="mesa" aria-hidden="true"></div>
+  <div class="voo" id="voo" aria-hidden="true"></div>
+  <div class="inspetor" id="inspetor" hidden role="dialog" aria-label="Editar bloco"></div>
+  <div class="aviso" id="aviso" role="status" hidden></div>
+
+  <script type="module" src="/web/js/app.js"></script>
+</body>
+</html>

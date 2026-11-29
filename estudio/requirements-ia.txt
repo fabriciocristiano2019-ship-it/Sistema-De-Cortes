@@ -1,0 +1,2 @@
+# Opcional: só se você for usar LLM_PROVIDER=anthropic no .env
+anthropic>=0.40

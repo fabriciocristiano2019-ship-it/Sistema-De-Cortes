@@ -1,0 +1,328 @@
+// The 9:16 preview: composes the edit live from the timeline (presenter
+// framed on the face, scenes with the presenter in a card, captions with the
+// spoken word lit, stickers, stamps, title, progress bar, music with ducking).
+// After the render it can also play the final .mp4.
+import { S, faixa, duracao } from './store.js';
+import { $, el, tempo, clamp, dbParaGanho } from './util.js';
+
+const tela = $('#tela');
+let T = 0;
+let tocando = false;
+let ultimoQuadro = 0;
+let modoFinal = false;
+let analise = false;
+let rotulo = null;
+const camadas = { cenas: true, apresentador: true, legendas: true, destaques: true, audio: true };
+let aoTempo = () => {};
+
+const base = el('div', { class: 'camada', id: 'camada-base' });
+const mainVideo = el('video', { class: 'midia-cheia', muted: true, playsinline: true, preload: 'auto' });
+base.append(mainVideo);
+const cenaCamada = el('div', { class: 'camada', hidden: true });
+const cenaVideo = el('video', { class: 'cena-midia', muted: true, playsinline: true, preload: 'auto' });
+const cenaImg = el('img', { class: 'cena-midia', alt: '' });
+cenaCamada.append(cenaVideo, cenaImg);
+const pip = el('div', { class: 'pip', hidden: true });
+const pipVideo = el('video', { muted: true, playsinline: true, preload: 'auto' });
+pip.append(pipVideo);
+const fxCamada = el('div', { class: 'camada' });
+const legCamada = el('div', { class: 'camada' });
+const flash = el('div', { class: 'flash' });
+const barra = el('div', { class: 'barra-prog' });
+const finalVideo = el('video', { class: 'cena-midia', controls: true, playsinline: true, hidden: true, style: { objectFit: 'contain', background: '#000' } });
+const musica = new Audio();
+musica.loop = true;
+const etiqueta = el('div', { class: 'etiqueta-tela', hidden: true }, el('i'), el('span'));
+const varredura = el('div', { class: 'varredura', hidden: true });
+
+export function montarPreview({ mudouTempo }) {
+  aoTempo = mudouTempo;
+  tela.prepend(base, cenaCamada, pip, fxCamada, legCamada, flash, barra, varredura, etiqueta, finalVideo);
+  new ResizeObserver(() => desenhar()).observe(tela);
+  mainVideo.addEventListener('loadedmetadata', () => desenhar());
+  $('#play').addEventListener('click', () => (tocando ? pausar() : tocar()));
+  $('#scrub').addEventListener('input', (e) => irPara((Number(e.target.value) / 1000) * duracao()));
+  document.querySelectorAll('.camadas [data-camada]').forEach((b) => b.addEventListener('click', () => {
+    camadas[b.dataset.camada] = !camadas[b.dataset.camada];
+    b.setAttribute('aria-pressed', String(camadas[b.dataset.camada]));
+    desenhar();
+  }));
+  requestAnimationFrame(passo);
+}
+
+export function carregarFonte(fonte) {
+  if (!fonte || !fonte.url) return;
+  if (mainVideo.dataset.src !== fonte.url) {
+    mainVideo.dataset.src = fonte.url;
+    mainVideo.src = fonte.url;
+    pipVideo.src = fonte.url;
+  }
+  $('#vazio').hidden = true;
+}
+
+export function carregarMusica() {
+  const m = faixa('audio') && faixa('audio').clipes[0];
+  const url = m && m.midia && m.midia.url;
+  if (url && musica.dataset.src !== url) { musica.dataset.src = url; musica.src = url; }
+}
+
+export function mostrarFinal(ligar) {
+  modoFinal = ligar && !!(S.saida && S.saida.url);
+  finalVideo.hidden = !modoFinal;
+  if (modoFinal) {
+    pausar();
+    if (finalVideo.dataset.src !== S.saida.url) { finalVideo.dataset.src = S.saida.url; finalVideo.src = `${S.saida.url}?v=${Date.now()}`; }
+  } else finalVideo.pause();
+  $('#ver-final').textContent = modoFinal ? 'Voltar à composição' : 'Ver render final';
+}
+
+export function marcarAnalise(ligado, texto) {
+  analise = ligado;
+  varredura.hidden = !ligado;
+  rotular(ligado ? texto : null);
+}
+
+export function rotular(texto) {
+  rotulo = texto;
+  etiqueta.hidden = !texto;
+  if (texto) etiqueta.querySelector('span').textContent = texto;
+}
+
+export const tempoAtual = () => T;
+
+export function irPara(t) {
+  T = clamp(t, 0, Math.max(0, duracao()));
+  sincronizar(true);
+  desenhar();
+  aoTempo(T);
+}
+
+export function tocar() {
+  if (!duracao()) return;
+  if (T >= duracao() - 0.05) T = 0;
+  tocando = true;
+  ultimoQuadro = performance.now();
+  $('#play').textContent = '❚❚';
+  $('#play').setAttribute('aria-label', 'Pausar');
+  sincronizar(true);
+}
+
+export function pausar() {
+  tocando = false;
+  $('#play').textContent = '▶';
+  $('#play').setAttribute('aria-label', 'Tocar');
+  mainVideo.pause(); pipVideo.pause(); cenaVideo.pause(); musica.pause();
+}
+
+function passo(agora) {
+  if (tocando) {
+    T += (agora - ultimoQuadro) / 1000;
+    if (T >= duracao()) { T = duracao(); pausar(); }
+    sincronizar(false);
+    desenhar();
+    aoTempo(T);
+  }
+  ultimoQuadro = agora;
+  requestAnimationFrame(passo);
+}
+
+// ---- time mapping -----------------------------------------------------------
+function clipeEm(lista, t) {
+  for (const c of lista) if (t >= c.inicio && t < c.fim) return c;
+  return null;
+}
+
+function tempoFonte(t) {
+  if (!S.tl || S.bruto) return t;
+  const ap = faixa('apresentador');
+  if (!ap || !ap.clipes.length) return t;
+  const c = clipeEm(ap.clipes, t) || ap.clipes[ap.clipes.length - 1];
+  return c.fonte_in + Math.min(t, c.fim) - c.inicio;
+}
+
+function sincronizar(forcar) {
+  if (!mainVideo.src) return;
+  const alvo = tempoFonte(T);
+  const tol = forcar ? 0.04 : 0.3;
+  for (const v of [mainVideo, pipVideo]) {
+    if (Math.abs(v.currentTime - alvo) > tol && v.readyState > 0) v.currentTime = alvo;
+    if (tocando && v.paused && (v === mainVideo || !pip.hidden)) v.play().catch(() => {});
+  }
+  mainVideo.muted = !tocando || !camadas.apresentador;
+  mainVideo.volume = clamp(dbParaGanho((S.tl && S.tl.audio && S.tl.audio.voz_db) || 0), 0, 1);
+  const cena = S.tl && !S.bruto && faixa('cenas') ? clipeEm(faixa('cenas').clipes, T) : null;
+  if (cena && cena.midia && cena.midia.tipo === 'video') {
+    const ct = (cena.fonte_in || 0) + (T - cena.inicio);
+    if (Math.abs(cenaVideo.currentTime - ct) > (forcar ? 0.05 : 0.35) && cenaVideo.readyState > 0) cenaVideo.currentTime = ct;
+    if (tocando && cenaVideo.paused) cenaVideo.play().catch(() => {});
+  }
+  if (tocando && camadas.audio && musica.src) {
+    if (Math.abs(musica.currentTime - (T % (musica.duration || 1e9))) > 0.4) musica.currentTime = T % (musica.duration || 1e9);
+    if (musica.paused) musica.play().catch(() => {});
+  } else if (!musica.paused) musica.pause();
+}
+
+// ---- framing (same math as the render) -------------------------------------
+function enquadrar(sw, sh, r) {
+  const fx = (r[0] + r[2] / 2) * sw;
+  const fy = (r[1] + r[3] / 2) * sh;
+  if (sw / sh > 9 / 16) {
+    const ch = sh; const cw = Math.min(sw, sh * 9 / 16);
+    return { cw, ch, cx: clamp(fx - cw / 2, 0, sw - cw), cy: 0 };
+  }
+  const cw = sw; const ch = Math.min(sh, sw * 16 / 9);
+  return { cw, ch, cx: 0, cy: clamp(fy - ch * 0.42, 0, sh - ch) };
+}
+
+function recortePip(sw, sh, r, aspecto) {
+  const fx = (r[0] + r[2] / 2) * sw;
+  const fy = (r[1] + r[3] / 2) * sh;
+  let ch = Math.min(sh, r[3] * sh * 2.6);
+  let cw = ch * aspecto;
+  if (cw > sw) { cw = sw; ch = cw / aspecto; }
+  return { cw, ch, cx: clamp(fx - cw / 2, 0, sw - cw), cy: clamp(fy + r[3] * sh * 0.18 - ch / 2, 0, sh - ch) };
+}
+
+function posicionar(video, caixaW, caixaH, recorte) {
+  const sw = video.videoWidth; const sh = video.videoHeight;
+  if (!sw) return;
+  const esc = caixaH / recorte.ch;
+  const escX = caixaW / recorte.cw;
+  const e = Math.max(esc, escX);
+  video.style.width = `${sw * e}px`;
+  video.style.height = `${sh * e}px`;
+  video.style.left = `${-recorte.cx * e}px`;
+  video.style.top = `${-recorte.cy * e}px`;
+}
+
+// ---- drawing ----------------------------------------------------------------
+let legChave = '';
+let fxChave = '';
+
+function desenhar() {
+  const W = tela.clientWidth; const H = tela.clientHeight;
+  if (!W) return;
+  const tl = S.tl;
+  const est = S.meta && S.meta.estilos;
+  const rosto = (tl && tl.apresentador && tl.apresentador.rosto) || [0.4, 0.18, 0.2, 0.36];
+  const filtro = tl && est ? (est.cores[tl.estilo.cor || 'natural'] || est.cores.natural).css : 'none';
+  base.style.filter = filtro === 'none' ? '' : filtro;
+  cenaCamada.style.filter = base.style.filter;
+  if (mainVideo.videoWidth) {
+    const r = enquadrar(mainVideo.videoWidth, mainVideo.videoHeight, rosto);
+    posicionar(mainVideo, W, H, r);
+  }
+  base.style.visibility = camadas.apresentador ? 'visible' : 'hidden';
+  const pronto = tl && !S.bruto && tl.cortes && tl.cortes.length;
+  // zoom punch-ins
+  const fx = pronto ? (faixa('destaques') || { clipes: [] }).clipes : [];
+  const cenas = pronto ? (faixa('cenas') || { clipes: [] }).clipes : [];
+  const cena = camadas.cenas ? clipeEm(cenas, T) : null;
+  const zoom = !cena && fx.find((f) => f.tipo === 'zoom' && T >= f.inicio && T < f.fim);
+  const fy = rosto[1] + rosto[3] / 2;
+  base.style.transformOrigin = `50% ${Math.round(fy * 100)}%`;
+  base.style.transform = zoom ? `scale(${zoom.escala || 1.12})` : '';
+  // scene + presenter card
+  cenaCamada.hidden = !cena;
+  if (cena) {
+    const m = cena.midia || {};
+    if (m.tipo === 'video') {
+      cenaImg.hidden = true; cenaVideo.hidden = false;
+      if (cenaVideo.dataset.src !== m.url) { cenaVideo.dataset.src = m.url; cenaVideo.src = m.url; }
+    } else {
+      cenaVideo.hidden = true; cenaImg.hidden = false;
+      if (cenaImg.dataset.src !== m.url) { cenaImg.dataset.src = m.url; cenaImg.src = m.url; }
+      cenaImg.style.transform = `scale(${1 + 0.06 * clamp((T - cena.inicio) / (cena.fim - cena.inicio), 0, 1)})`;
+    }
+  } else if (!cenaVideo.paused) cenaVideo.pause();
+  const lay = est && est.layout;
+  pip.hidden = !(cena && camadas.apresentador && lay);
+  if (!pip.hidden) {
+    const p = lay.pip;
+    Object.assign(pip.style, { left: `${p.x * 100}%`, top: `${p.y * 100}%`, width: `${p.w * 100}%`, height: `${p.h * 100}%` });
+    if (pipVideo.videoWidth) posicionar(pipVideo, p.w * W, p.h * H, recortePip(pipVideo.videoWidth, pipVideo.videoHeight, rosto, (p.w * 1080) / (p.h * 1920)));
+  } else if (!pipVideo.paused) pipVideo.pause();
+  // flash on scene changes
+  const fl = fx.find((f) => f.tipo === 'flash' && T >= f.inicio && T < f.fim);
+  flash.style.opacity = fl ? String(Math.max(0, 0.85 - (T - fl.inicio) * 6)) : '0';
+  // progress bar
+  barra.hidden = !(pronto && tl.estilo.barra_progresso !== false);
+  barra.style.width = `${(T / Math.max(0.1, duracao())) * 100}%`;
+  desenharLegenda(W, pronto);
+  desenharFx(W, H, fx, pronto);
+  $('#tempo').textContent = `${tempo(T)} / ${tempo(duracao())}`;
+  $('#scrub').value = String(Math.round((T / Math.max(0.1, duracao())) * 1000));
+}
+
+function estiloLegenda(W) {
+  const est = S.meta.estilos;
+  const nome = (S.tl.estilo && S.tl.estilo.legenda) || 'bloco';
+  return { st: est.legendas[nome] || est.legendas.bloco, esc: W / 1080, nome };
+}
+
+function desenharLegenda(W, pronto) {
+  if (!pronto || !camadas.legendas) { legCamada.replaceChildren(); legChave = ''; return; }
+  const c = clipeEm(faixa('legendas').clipes, T);
+  if (!c) { legCamada.replaceChildren(); legChave = ''; return; }
+  const ws = c.palavras && c.palavras.length ? c.palavras : c.texto.split(' ').map((p) => ({ p, i: c.inicio, f: c.fim }));
+  let ativa = -1;
+  ws.forEach((w, i) => { if (T >= w.i - 0.02) ativa = i; });
+  const { st, esc, nome } = estiloLegenda(W);
+  const mai = S.tl.estilo.maiusculas !== false;
+  const chave = `${c.id}|${ativa}|${nome}|${mai}|${W}|${c.texto}`;
+  if (chave === legChave) return;
+  const novo = !legChave.startsWith(`${c.id}|`);
+  legChave = chave;
+  const box = el('div', { class: `leg${novo ? ' pop' : ''}` });
+  const fonte = st.fonte.startsWith('Inter') ? '"Inter", sans-serif' : '"Montserrat Black", sans-serif';
+  Object.assign(box.style, {
+    top: `${S.meta.estilos.layout.legenda_y * 100}%`, fontFamily: fonte, fontWeight: st.fonte.startsWith('Inter') ? 700 : 900,
+    fontSize: `${st.tamanho * esc}px`, color: st.cor,
+  });
+  ws.forEach((w, i) => {
+    const s = el('span', { text: mai ? w.p.toUpperCase() : w.p });
+    if (st.contorno_px) { s.style.webkitTextStroke = `${st.contorno_px * esc * 2}px ${st.contorno}`; }
+    if (st.sombra) s.style.textShadow = `${3 * esc}px ${5 * esc}px 0 rgba(0,0,0,.6)`;
+    if (st.modo === 'brilho') s.style.textShadow = `0 0 ${14 * esc}px ${i === ativa ? st.destaque : st.brilho}`;
+    if (i === ativa) {
+      if (st.modo === 'caixa') { s.style.background = st.destaque; s.style.color = st.destaque_texto; }
+      else if (st.modo === 'sublinhado') { s.style.boxShadow = `inset 0 -${10 * esc}px 0 ${st.destaque}`; }
+      else s.style.color = st.destaque_texto;
+    }
+    box.append(s);
+  });
+  legCamada.replaceChildren(box);
+}
+
+function desenharFx(W, H, fx, pronto) {
+  if (!pronto || !camadas.destaques) { fxCamada.replaceChildren(); fxChave = ''; return; }
+  const ativos = fx.filter((f) => ['titulo', 'selo', 'carimbo'].includes(f.tipo) && T >= f.inicio && T < f.fim);
+  const chave = `${ativos.map((f) => `${f.id}:${f.texto}`).join(',')}|${W}`;
+  if (chave === fxChave) return;
+  fxChave = chave;
+  const esc = W / 1080;
+  const lay = S.meta.estilos.layout;
+  fxCamada.replaceChildren(...ativos.map((f) => {
+    if (f.tipo === 'titulo') {
+      const dest = (f.destaque || '').toUpperCase().split(/\s+/);
+      return el('div', { class: 'titulo-abertura', style: { top: `${lay.titulo_y * 100}%`, fontSize: `${58 * esc}px` } },
+        ...(f.texto || '').split('\n').map((linha) => el('span', {}, ...linha.split(' ').flatMap((p, i) => {
+          const limpo = p.replace(/[,.!?:;]/g, '').toUpperCase();
+          const n = dest.includes(limpo) && limpo ? el('em', { text: p }) : p;
+          return i ? [' ', n] : [n];
+        }))));
+    }
+    if (f.tipo === 'selo') return el('div', { class: 'selo', text: f.texto, style: { top: `${lay.selo_y * 100}%`, background: f.cor || '#ffd23f', fontSize: `${62 * esc}px` } });
+    return el('div', { class: 'carimbo', text: f.texto, style: { fontSize: `${190 * esc}px` } });
+  }));
+}
+
+export function atualizarPreview() {
+  if (S.tl && S.tl.fontes && S.tl.fontes.principal) carregarFonte(S.tl.fontes.principal);
+  carregarMusica();
+  if (T > duracao()) T = duracao();
+  desenhar();
+}
+
+export const estaTocando = () => tocando;
+export const temRotulo = () => rotulo;

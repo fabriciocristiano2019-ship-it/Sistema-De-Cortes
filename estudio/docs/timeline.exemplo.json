@@ -1,0 +1,836 @@
+{
+  "versao": 1,
+  "projeto": {
+    "nome": "Demonstração: a IA edita em minutos",
+    "largura": 1080,
+    "altura": 1920,
+    "fps": 30,
+    "duracao": 45.367
+  },
+  "fontes": {
+    "principal": {
+      "duracao": 52.13,
+      "largura": 1280,
+      "altura": 720,
+      "fps": 30.0,
+      "tem_video": true,
+      "tem_audio": true,
+      "caminho": "input/demo/apresentador.mp4",
+      "url": "/media/input/demo/apresentador.mp4",
+      "nome": "apresentador.mp4"
+    },
+    "broll": [
+      {
+        "id": "b1",
+        "nome": "audio-onda-ouvir-transcricao-voz-palavra.mp4",
+        "label": "Audio onda",
+        "caminho": "input/demo/broll/audio-onda-ouvir-transcricao-voz-palavra.mp4",
+        "url": "/media/input/demo/broll/audio-onda-ouvir-transcricao-voz-palavra.mp4",
+        "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_1.jpg",
+        "tipo": "video",
+        "duracao": 4.0,
+        "tags": [
+          "audio",
+          "onda",
+          "ouvir",
+          "palav",
+          "trans",
+          "voz"
+        ]
+      },
+      {
+        "id": "b2",
+        "nome": "dinheiro-moedas-mesa-lucro-conteudo.mp4",
+        "label": "Dinheiro moedas",
+        "caminho": "input/demo/broll/dinheiro-moedas-mesa-lucro-conteudo.mp4",
+        "url": "/media/input/demo/broll/dinheiro-moedas-mesa-lucro-conteudo.mp4",
+        "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_2.jpg",
+        "tipo": "video",
+        "duracao": 4.0,
+        "tags": [
+          "conte",
+          "dinhe",
+          "lucro",
+          "mesa",
+          "moeda"
+        ]
+      }
+    ],
+    "musica": {
+      "caminho": "input/demo/music/trilha-demo.wav",
+      "url": "/media/input/demo/music/trilha-demo.wav",
+      "nome": "trilha demo",
+      "duracao": 75.0,
+      "gerada": false
+    },
+    "sfx": {
+      "whoosh": "data/demonstracao-a-ia-edita-em-minutos/sfx/whoosh.wav",
+      "pop": "data/demonstracao-a-ia-edita-em-minutos/sfx/pop.wav",
+      "impacto": "data/demonstracao-a-ia-edita-em-minutos/sfx/impacto.wav",
+      "riser": "data/demonstracao-a-ia-edita-em-minutos/sfx/riser.wav"
+    }
+  },
+  "transcricao": {
+    "idioma": "pt",
+    "palavras": [
+      {
+        "p": "Meses",
+        "i": 0.6,
+        "f": 0.9
+      },
+      {
+        "p": "atrás,",
+        "i": 0.95,
+        "f": 1.301
+      },
+      {
+        "p": "editar",
+        "i": 1.541,
+        "f": 2.028
+      },
+      {
+        "p": "um",
+        "i": 2.078,
+        "f": 2.281
+      },
+      {
+        "p": "vídeo",
+        "i": 2.331,
+        "f": 2.661
+      },
+      {
+        "p": "desses",
+        "i": 2.711,
+        "f": 3.042
+      },
+      {
+        "p": "levava",
+        "i": 3.092,
+        "f": 3.523
+      },
+      {
+        "p": "horas.",
+        "i": 3.573,
+        "f": 3.907
+      },
+      {
+        "...": "uma entrada por palavra"
+      }
+    ],
+    "origem": "roteiro da demonstração",
+    "regioes_fala": [
+      [
+        0.6,
+        4.04
+      ],
+      [
+        4.44,
+        11.2
+      ],
+      [
+        11.62,
+        14.24
+      ],
+      [
+        15.56,
+        19.9
+      ],
+      [
+        20.36,
+        23.92
+      ],
+      [
+        24.32,
+        28.48
+      ],
+      [
+        29.66,
+        33.18
+      ],
+      [
+        33.6,
+        36.36
+      ],
+      [
+        36.8,
+        42.12
+      ],
+      [
+        43.34,
+        48.34
+      ],
+      [
+        48.8,
+        51.44
+      ]
+    ]
+  },
+  "roteiro": {
+    "titulo": [
+      "Meses atrás editar um",
+      "vídeo desses levava horas"
+    ],
+    "gancho": "Meses atrás, editar um vídeo desses levava horas.",
+    "secoes": [
+      {
+        "id": "s1",
+        "titulo": "Gancho",
+        "resumo": "Meses atrás, editar um vídeo desses levava horas.",
+        "palavras_chave": [
+          "horas",
+          "silêncios",
+          "material"
+        ],
+        "enfase": [
+          "horas"
+        ],
+        "fonte_i": 0.6,
+        "fonte_f": 11.068,
+        "frases": [
+          "f1",
+          "f2"
+        ],
+        "inicio": 0.0,
+        "fim": 10.551
+      },
+      {
+        "id": "s2",
+        "titulo": "Artificial",
+        "resumo": "Eram horas de trabalho jogadas no lixo.",
+        "palavras_chave": [
+          "artificial",
+          "minutos",
+          "horas"
+        ],
+        "enfase": [
+          "horas",
+          "Hoje"
+        ],
+        "fonte_i": 11.618,
+        "fonte_f": 19.769,
+        "frases": [
+          "f3",
+          "f4"
+        ],
+        "inicio": 10.551,
+        "fim": 17.736
+      },
+      {
+        "id": "s3",
+        "titulo": "Transcreve",
+        "resumo": "Primeiro ela ouve o áudio e transcreve cada palavra.",
+        "palavras_chave": [
+          "transcreve",
+          "Primeiro",
+          "palavra"
+        ],
+        "enfase": [],
+        "fonte_i": 20.369,
+        "fonte_f": 28.364,
+        "frases": [
+          "f5",
+          "f6"
+        ],
+        "inicio": 17.736,
+        "fim": 25.697
+      },
+      {
+        "id": "s4",
+        "titulo": "Sincronizadas palavra",
+        "resumo": "As legendas entram sincronizadas, palavra por palavra.",
+        "palavras_chave": [
+          "palavra",
+          "sincronizadas",
+          "legendas"
+        ],
+        "enfase": [],
+        "fonte_i": 29.664,
+        "fonte_f": 36.247,
+        "frases": [
+          "f7",
+          "f8"
+        ],
+        "inicio": 25.697,
+        "fim": 32.23
+      },
+      {
+        "id": "s5",
+        "titulo": "Dinheiro",
+        "resumo": "E no final o vídeo sai pronto, em mil e oitenta por mil novecentos e vinte.",
+        "palavras_chave": [
+          "dinheiro",
+          "pronto",
+          "final"
+        ],
+        "enfase": [
+          "final",
+          "pronto"
+        ],
+        "fonte_i": 36.797,
+        "fonte_f": 48.213,
+        "frases": [
+          "f9",
+          "f10"
+        ],
+        "inicio": 32.23,
+        "fim": 42.746
+      },
+      {
+        "id": "s6",
+        "titulo": "Chamada final",
+        "resumo": "Comenta EU QUERO que eu te mostro como.",
+        "palavras_chave": [
+          "Comenta",
+          "mostro",
+          "QUERO"
+        ],
+        "enfase": [],
+        "fonte_i": 48.813,
+        "fonte_f": 51.311,
+        "frases": [
+          "f11"
+        ],
+        "inicio": 42.746,
+        "fim": 45.367
+      }
+    ],
+    "destaque": "horas",
+    "origem": "heurística local"
+  },
+  "cortes": [
+    [
+      0.4667,
+      4.0333
+    ],
+    [
+      4.3333,
+      11.2
+    ],
+    [
+      11.5,
+      14.2333
+    ],
+    [
+      15.4667,
+      19.9
+    ],
+    [
+      20.2333,
+      23.9
+    ],
+    [
+      24.2,
+      28.5
+    ],
+    [
+      29.5333,
+      33.1667
+    ],
+    [
+      33.4667,
+      36.3667
+    ],
+    [
+      36.6667,
+      42.1
+    ],
+    [
+      43.2333,
+      48.3333
+    ],
+    [
+      48.7,
+      51.4333
+    ]
+  ],
+  "faixas": [
+    {
+      "id": "cenas",
+      "label": "Vídeo / Cenas",
+      "tipo": "video",
+      "cor": "#3ddc97",
+      "clipes": [
+        {
+          "id": "c1",
+          "inicio": 2.906,
+          "fim": 6.506,
+          "label": "Relogio tempo",
+          "secao": "s1",
+          "fonte_in": 0.0,
+          "midia": {
+            "id": "b5",
+            "url": "/media/input/demo/broll/relogio-tempo-horas-demora.mp4",
+            "tipo": "video",
+            "caminho": "input/demo/broll/relogio-tempo-horas-demora.mp4",
+            "duracao": 4.0,
+            "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_5.jpg"
+          }
+        },
+        {
+          "id": "c2",
+          "inicio": 14.502,
+          "fim": 17.436,
+          "label": "Inteligencia artificial",
+          "secao": "s2",
+          "fonte_in": 0.0,
+          "midia": {
+            "id": "b3",
+            "url": "/media/input/demo/broll/inteligencia-artificial-ia-cerebro-minutos.mp4",
+            "tipo": "video",
+            "caminho": "input/demo/broll/inteligencia-artificial-ia-cerebro-minutos.mp4",
+            "duracao": 4.0,
+            "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_3.jpg"
+          }
+        },
+        {
+          "id": "c3",
+          "inicio": 19.629,
+          "fim": 23.229,
+          "label": "Audio onda",
+          "secao": "s3",
+          "fonte_in": 0.0,
+          "midia": {
+            "id": "b1",
+            "url": "/media/input/demo/broll/audio-onda-ouvir-transcricao-voz-palavra.mp4",
+            "tipo": "video",
+            "caminho": "input/demo/broll/audio-onda-ouvir-transcricao-voz-palavra.mp4",
+            "duracao": 4.0,
+            "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_1.jpg"
+          }
+        },
+        {
+          "id": "c4",
+          "inicio": 25.997,
+          "fim": 29.597,
+          "label": "Legendas texto",
+          "secao": "s4",
+          "fonte_in": 0.0,
+          "midia": {
+            "id": "b4",
+            "url": "/media/input/demo/broll/legendas-texto-palavras-sincronizadas.mp4",
+            "tipo": "video",
+            "caminho": "input/demo/broll/legendas-texto-palavras-sincronizadas.mp4",
+            "duracao": 4.0,
+            "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_4.jpg"
+          }
+        },
+        {
+          "id": "c5",
+          "inicio": 32.547,
+          "fim": 36.147,
+          "label": "Video pronto",
+          "secao": "s5",
+          "fonte_in": 0.0,
+          "midia": {
+            "id": "b9",
+            "url": "/media/input/demo/broll/video-pronto-celular-final-cenas.mp4",
+            "tipo": "video",
+            "caminho": "input/demo/broll/video-pronto-celular-final-cenas.mp4",
+            "duracao": 4.0,
+            "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_9.jpg"
+          }
+        }
+      ]
+    },
+    {
+      "id": "apresentador",
+      "label": "Apresentador / Webcam",
+      "tipo": "overlay",
+      "cor": "#9b7bff",
+      "clipes": [
+        {
+          "id": "a1",
+          "inicio": 0.0,
+          "fim": 3.567,
+          "fonte_in": 0.467,
+          "fonte": "principal"
+        },
+        {
+          "id": "a2",
+          "inicio": 3.567,
+          "fim": 10.433,
+          "fonte_in": 4.333,
+          "fonte": "principal"
+        },
+        {
+          "id": "a3",
+          "inicio": 10.433,
+          "fim": 13.167,
+          "fonte_in": 11.5,
+          "fonte": "principal"
+        }
+      ]
+    },
+    {
+      "id": "legendas",
+      "label": "Legendas",
+      "tipo": "texto",
+      "cor": "#ffd23f",
+      "clipes": [
+        {
+          "id": "l1",
+          "inicio": 0.133,
+          "fim": 1.074,
+          "texto": "Meses atrás",
+          "palavras": [
+            {
+              "p": "Meses",
+              "i": 0.133,
+              "f": 0.433
+            },
+            {
+              "p": "atrás",
+              "i": 0.483,
+              "f": 0.834
+            }
+          ],
+          "frase": "f1"
+        },
+        {
+          "id": "l2",
+          "inicio": 1.074,
+          "fim": 2.244,
+          "texto": "editar um vídeo",
+          "palavras": [
+            {
+              "p": "editar",
+              "i": 1.074,
+              "f": 1.561
+            },
+            {
+              "p": "um",
+              "i": 1.611,
+              "f": 1.814
+            },
+            {
+              "p": "vídeo",
+              "i": 1.864,
+              "f": 2.194
+            }
+          ],
+          "frase": "f1"
+        },
+        {
+          "id": "l3",
+          "inicio": 2.244,
+          "fim": 3.44,
+          "texto": "desses levava horas.",
+          "palavras": [
+            {
+              "p": "desses",
+              "i": 2.244,
+              "f": 2.575
+            },
+            {
+              "p": "levava",
+              "i": 2.625,
+              "f": 3.056
+            },
+            {
+              "p": "horas.",
+              "i": 3.106,
+              "f": 3.44
+            }
+          ],
+          "frase": "f1"
+        }
+      ]
+    },
+    {
+      "id": "destaques",
+      "label": "Destaques / Efeitos",
+      "tipo": "fx",
+      "cor": "#4ea8ff",
+      "clipes": [
+        {
+          "tipo": "titulo",
+          "inicio": 0.0,
+          "fim": 2.806,
+          "texto": "Meses atrás editar um\nvídeo desses levava horas",
+          "destaque": "horas",
+          "label": "Título de abertura",
+          "id": "x1"
+        },
+        {
+          "tipo": "flash",
+          "inicio": 2.906,
+          "fim": 3.106,
+          "label": "Flash",
+          "id": "x2"
+        },
+        {
+          "tipo": "selo",
+          "inicio": 3.106,
+          "fim": 4.706,
+          "texto": "HORAS",
+          "cor": "#ffd23f",
+          "label": "Selo",
+          "id": "x3"
+        },
+        {
+          "tipo": "zoom",
+          "inicio": 10.551,
+          "fim": 12.751,
+          "escala": 1.12,
+          "label": "Zoom: Artificial",
+          "id": "x4"
+        },
+        {
+          "tipo": "carimbo",
+          "inicio": 12.765,
+          "fim": 14.065,
+          "texto": "LIXO!",
+          "label": "Carimbo",
+          "id": "x5"
+        },
+        {
+          "tipo": "selo",
+          "inicio": 13.277,
+          "fim": 14.877,
+          "texto": "HOJE",
+          "cor": "#3ddc97",
+          "label": "Selo",
+          "id": "x6"
+        },
+        {
+          "tipo": "flash",
+          "inicio": 14.502,
+          "fim": 14.702,
+          "label": "Flash",
+          "id": "x7"
+        },
+        {
+          "tipo": "zoom",
+          "inicio": 17.736,
+          "fim": 19.629,
+          "escala": 1.12,
+          "label": "Zoom: Transcreve",
+          "id": "x8"
+        },
+        {
+          "tipo": "flash",
+          "inicio": 19.629,
+          "fim": 19.829,
+          "label": "Flash",
+          "id": "x9"
+        },
+        {
+          "tipo": "flash",
+          "inicio": 25.997,
+          "fim": 26.197,
+          "label": "Flash",
+          "id": "x10"
+        },
+        {
+          "tipo": "flash",
+          "inicio": 32.547,
+          "fim": 32.747,
+          "label": "Flash",
+          "id": "x11"
+        },
+        {
+          "tipo": "selo",
+          "inicio": 32.747,
+          "fim": 34.347,
+          "texto": "FINAL",
+          "cor": "#ff5fa2",
+          "label": "Selo",
+          "id": "x12"
+        },
+        {
+          "tipo": "carimbo",
+          "inicio": 40.972,
+          "fim": 42.272,
+          "texto": "DEIXANDO!",
+          "label": "Carimbo",
+          "id": "x13"
+        },
+        {
+          "tipo": "zoom",
+          "inicio": 42.746,
+          "fim": 44.946,
+          "escala": 1.12,
+          "label": "Zoom: Chamada final",
+          "id": "x14"
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "label": "Música / Áudio",
+      "tipo": "audio",
+      "cor": "#ff9f43",
+      "clipes": [
+        {
+          "id": "m1",
+          "tipo": "musica",
+          "inicio": 0.0,
+          "fim": 45.367,
+          "label": "trilha demo",
+          "ganho_db": -16.0,
+          "midia": {
+            "url": "/media/input/demo/music/trilha-demo.wav"
+          }
+        }
+      ]
+    }
+  ],
+  "ondas": {
+    "voz": {
+      "picos": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        "... 0 a 100, um por fatia do áudio"
+      ],
+      "duracao": 52.13
+    },
+    "musica": {
+      "picos": [
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        4,
+        5,
+        5,
+        5,
+        9,
+        "... 0 a 100, um por fatia do áudio"
+      ],
+      "duracao": 45.367
+    }
+  },
+  "estilo": {
+    "legenda": "bloco",
+    "cor": "natural",
+    "palavras_por_legenda": 3,
+    "maiusculas": true,
+    "barra_progresso": true,
+    "titulo_abertura": true
+  },
+  "audio": {
+    "voz_db": 0.0,
+    "musica_db": -16.0,
+    "ducking": true,
+    "loudnorm": true,
+    "alvo_lufs": -14.0,
+    "efeitos_db": -8.0,
+    "trilha": "auto",
+    "voz_lufs": -16.15,
+    "ducking_trechos": [
+      [
+        0.133,
+        3.567
+      ],
+      [
+        3.673,
+        10.433
+      ],
+      [
+        10.553,
+        13.167
+      ],
+      [
+        13.26,
+        17.6
+      ],
+      [
+        17.727,
+        21.267
+      ],
+      [
+        21.387,
+        25.547
+      ],
+      [
+        25.693,
+        29.2
+      ],
+      [
+        29.333,
+        32.093
+      ],
+      [
+        32.233,
+        37.533
+      ],
+      [
+        37.64,
+        42.633
+      ],
+      [
+        42.733,
+        45.367
+      ]
+    ]
+  },
+  "apresentador": {
+    "rosto": [
+      0.348,
+      0.222,
+      0.144,
+      0.29
+    ],
+    "pip_canto": "superior-direito"
+  },
+  "conferencia": [
+    {
+      "id": "apresentador",
+      "label": "Apresentador do começo ao fim, sem buracos",
+      "ok": true,
+      "detalhe": "11 trechos"
+    },
+    {
+      "id": "legendas",
+      "label": "Legendas casando com a fala",
+      "ok": true,
+      "detalhe": "44 blocos"
+    },
+    {
+      "id": "textos",
+      "label": "Todos os textos cabem na tela",
+      "ok": true,
+      "detalhe": "ok"
+    },
+    {
+      "id": "gancho",
+      "label": "Rosto visível no gancho (sem cena nos 2,5 s iniciais)",
+      "ok": true,
+      "detalhe": "primeira cena em 2.9 s"
+    },
+    {
+      "id": "volume",
+      "label": "Volume da voz e da trilha (alvo -14 LUFS)",
+      "ok": true,
+      "detalhe": "voz em -16.1 LUFS, trilha -16 dB com ducking"
+    },
+    {
+      "id": "duracao",
+      "label": "Duração final",
+      "ok": true,
+      "detalhe": "45.4 s em 1080×1920, 30 fps"
+    }
+  ],
+  "render": {
+    "estado": "pronto",
+    "saida": "output/demonstracao-a-ia-edita-em-minutos_20261129-011822.mp4",
+    "url": "/media/output/demonstracao-a-ia-edita-em-minutos_20261129-011822.mp4",
+    "tamanho_mb": 7.0,
+    "duracao": 45.37,
+    "segundos": 43.5
+  },
+  "creditos": []
+}
