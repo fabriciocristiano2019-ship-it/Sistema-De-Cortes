@@ -31,6 +31,12 @@ const flash = el('div', { class: 'flash' });
 const barra = el('div', { class: 'barra-prog' });
 const finalVideo = el('video', { class: 'cena-midia', controls: true, playsinline: true, hidden: true, style: { objectFit: 'contain', background: '#000' } });
 const musica = new Audio();
+let volumeGeral = 1;          // "Volume da prévia" (Configurações)
+export function volume(v) { volumeGeral = clamp(Number(v), 0, 1); finalVideo.volume = volumeGeral; aplicarVolumeMusica(); }
+function aplicarVolumeMusica() {
+  const db = (S.tl && S.tl.audio && S.tl.audio.musica_db) ?? -16;
+  musica.volume = clamp(dbParaGanho(db + 10) * volumeGeral, 0, 1);
+}
 musica.loop = true;
 const etiqueta = el('div', { class: 'etiqueta-tela', hidden: true }, el('i'), el('span'));
 const varredura = el('div', { class: 'varredura', hidden: true });
@@ -149,7 +155,8 @@ function sincronizar(forcar) {
     if (tocando && v.paused && (v === mainVideo || !pip.hidden)) v.play().catch(() => {});
   }
   mainVideo.muted = !tocando || !camadas.apresentador;
-  mainVideo.volume = clamp(dbParaGanho((S.tl && S.tl.audio && S.tl.audio.voz_db) || 0), 0, 1);
+  mainVideo.volume = clamp(dbParaGanho((S.tl && S.tl.audio && S.tl.audio.voz_db) || 0) * volumeGeral, 0, 1);
+  aplicarVolumeMusica();
   const cena = S.tl && !S.bruto && faixa('cenas') ? clipeEm(faixa('cenas').clipes, T) : null;
   if (cena && cena.midia && cena.midia.tipo === 'video') {
     const ct = (cena.fonte_in || 0) + (T - cena.inicio);

@@ -6,8 +6,95 @@ import { $, el, tempo } from './util.js';
 
 const CHAVE = 'estudio.cortes';
 
+export const MAX_CORTES = 30;
+
 export function opcoes() {
   return { quantidade: Number($('#cortes-qtd').value), duracao: Number($('#cortes-dur').value) };
+}
+
+// The right-panel select only lists common values; a custom one (ex.: 7) gets its own option.
+function definirQuantidade(n) {
+  const sel = $('#cortes-qtd');
+  n = Math.max(1, Math.min(MAX_CORTES, Math.round(n) || 1));
+  if (![...sel.options].some((o) => Number(o.value) === n)) {
+    sel.append(el('option', { value: String(n), text: `${n} cortes` }));
+    [...sel.options].sort((a, b) => Number(a.value) - Number(b.value)).forEach((o) => sel.append(o));
+  }
+  sel.value = String(n);
+}
+
+function hms(s) {
+  s = Math.round(s);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h ? `${h}h${String(m).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
+}
+
+function duracaoDoArquivo(arquivo) {
+  return new Promise((ok) => {
+    const v = document.createElement('video');
+    const url = URL.createObjectURL(arquivo);
+    let feito = false;
+    const fim = (d) => {
+      if (feito) return;
+      feito = true;
+      v.removeAttribute('src'); v.load();          // stop reading the file before releasing it
+      URL.revokeObjectURL(url);
+      ok(d);
+    };
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => fim(Number.isFinite(v.duration) ? v.duration : 0);
+    v.onerror = () => fim(0);
+    setTimeout(() => fim(0), 4000);
+    v.src = url;
+  });
+}
+
+// Opens the "Novo vídeo" window and resolves with {quantidade, duracao}, or null if cancelled.
+export async function perguntar(arquivo) {
+  const jan = $('#janela-video');
+  const dur = await duracaoDoArquivo(arquivo);
+  let qtd = dur >= 600 ? Math.max(3, opcoes().quantidade) : opcoes().quantidade;
+  let seg = opcoes().duracao;
+  $('#jv-nome').textContent = arquivo.name;
+  $('#jv-info').textContent = [dur ? `duração ${hms(dur)}` : null, `${(arquivo.size / 1048576).toFixed(0)} MB`].filter(Boolean).join(' · ');
+  const resumo = () => {
+    jan.querySelectorAll('[data-qtd]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.qtd) === qtd)));
+    jan.querySelectorAll('[data-seg]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.seg) === seg)));
+    $('#jv-outro').value = String(qtd);
+    $('#jv-seg').hidden = qtd <= 1;
+    let txt = qtd <= 1 ? 'O vídeo inteiro vira um vídeo só, sem os silêncios.'
+      : `A A.I.D.A. ouve o vídeo inteiro, escolhe os ${qtd} melhores trechos de ~${seg} s e os agentes editam um de cada vez.`;
+    if (qtd > 1 && dur && qtd * seg > dur * 0.9) txt += ` Atenção: ${qtd} × ${seg} s passa do tamanho do vídeo; vão sair menos cortes.`;
+    else if (qtd > 1 && dur > 1800) txt += ' Num vídeo longo assim, ouvir tudo leva alguns minutos antes do primeiro corte.';
+    $('#jv-resumo').textContent = txt;
+  };
+  resumo();
+  return new Promise((ok) => {
+    const fechar = (valor) => {
+      jan.close();
+      jan.onclick = null; jan.oncancel = null; $('#jv-outro').oninput = null;
+      ok(valor);
+    };
+    jan.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.qtd) { qtd = Number(b.dataset.qtd); resumo(); }
+      else if (b.dataset.seg) { seg = Number(b.dataset.seg); resumo(); }
+      else if (b.id === 'jv-comecar') {
+        definirQuantidade(qtd);
+        $('#cortes-dur').value = String(seg);
+        lembrar();
+        fechar({ quantidade: qtd, duracao: seg });
+      } else if (b.id === 'jv-cancelar') fechar(null);
+    };
+    $('#jv-outro').oninput = (e) => {
+      const n = Number(e.target.value);
+      if (n >= 1 && n <= MAX_CORTES) { qtd = Math.round(n); resumo(); }
+    };
+    jan.oncancel = (e) => { e.preventDefault(); fechar(null); };
+    jan.showModal();
+    $('#jv-comecar').focus();
+  });
 }
 
 function lembrar() {
@@ -26,7 +113,7 @@ export function montarCortes({ rodar }) {
   let salvo = null;
   try { salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch { salvo = null; }
   const padrao = salvo || (S.projeto && S.projeto.cortes) || { quantidade: 1, duracao: 45 };
-  $('#cortes-qtd').value = String(padrao.quantidade || 1);
+  definirQuantidade(padrao.quantidade || 1);
   $('#cortes-dur').value = String(padrao.duracao || 45);
   $('#cortes-qtd').addEventListener('change', lembrar);
   $('#cortes-dur').addEventListener('change', lembrar);

@@ -12,7 +12,10 @@
 """
 import asyncio
 import json
+import os
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -108,9 +111,9 @@ def criar_app():
         if isinstance(corpo.get("cortes"), dict) and not corpo.get("demo"):
             c = corpo["cortes"]
             try:
-                n, dur = max(1, min(10, int(c.get("quantidade", 1)))), max(15.0, min(180.0, float(c.get("duracao", 45))))
+                n, dur = max(1, min(30, int(c.get("quantidade", 1)))), max(15.0, min(180.0, float(c.get("duracao", 45))))
             except (TypeError, ValueError):
-                raise HTTPException(400, "Cortes inválidos: quantidade de 1 a 10, duração de 15 a 180 s.")
+                raise HTTPException(400, "Cortes inválidos: quantidade de 1 a 30, duração de 15 a 180 s.")
             SESSAO.projeto["cortes"] = {"quantidade": n, "duracao": dur}
             salvo = timeline.ler_json(config.PROJETO_PADRAO, {}) or {}
             salvo["cortes"] = SESSAO.projeto["cortes"]
@@ -222,6 +225,58 @@ def criar_app():
             raise HTTPException(404, "Etapa desconhecida.")
         arq = config.RAIZ / "backend" / "pipeline" / f"{e['modulo']}.py"
         return {"arquivo": f"backend/pipeline/{arq.name}", "codigo": arq.read_text(encoding="utf-8")}
+
+    @app.patch("/api/projeto")
+    async def configurar_projeto(request: Request):
+        """Configurações > Edição: idioma, precisão da transcrição, volume final."""
+        corpo = await _json(request)
+        mudou = {}
+        if "idioma" in corpo:
+            if corpo["idioma"] not in ("pt", "en", "es", "auto"):
+                raise HTTPException(400, "Idioma não suportado.")
+            mudou["idioma"] = None if corpo["idioma"] == "auto" else corpo["idioma"]
+        if "whisper_modelo" in corpo:
+            if corpo["whisper_modelo"] not in ("small", "medium", "large-v3"):
+                raise HTTPException(400, "Modelo de transcrição desconhecido.")
+            mudou["whisper_modelo"] = corpo["whisper_modelo"]
+        audio = corpo.get("audio") or {}
+        if "alvo_lufs" in audio:
+            try:
+                lufs = float(audio["alvo_lufs"])
+            except (TypeError, ValueError):
+                raise HTTPException(400, "Volume final inválido.")
+            if not -24 <= lufs <= -8:
+                raise HTTPException(400, "Volume final fora da faixa (-24 a -8 LUFS).")
+            mudou["audio"] = {**SESSAO.projeto.get("audio", {}), "alvo_lufs": lufs}
+            tl = SESSAO.timeline_atual()
+            if tl and not SESSAO.rodando():
+                tl.setdefault("audio", {})["alvo_lufs"] = lufs
+                SESSAO.salvar()
+        SESSAO.projeto.update(mudou)
+        salvo = timeline.ler_json(config.PROJETO_PADRAO, {}) or {}
+        for k, v in mudou.items():
+            salvo[k] = {**salvo.get(k, {}), **v} if isinstance(v, dict) else v
+        timeline.salvar_json(config.PROJETO_PADRAO, salvo)
+        return {"projeto": {k: SESSAO.projeto.get(k) for k in ("idioma", "whisper_modelo", "audio")}}
+
+    @app.post("/api/abrir-pasta")
+    async def abrir_pasta(request: Request):
+        """Opens output/, input/… in the PC's file manager (the studio runs on the owner's PC)."""
+        corpo = await _json(request)
+        pastas = {"output": config.OUTPUT, "input": config.INPUT, "broll": config.INPUT / "broll",
+                  "music": config.INPUT / "music"}
+        alvo = pastas.get(corpo.get("pasta"))
+        if alvo is None:
+            raise HTTPException(400, "Pasta desconhecida.")
+        alvo.mkdir(parents=True, exist_ok=True)
+        try:
+            if sys.platform.startswith("win"):
+                os.startfile(alvo)  # noqa: S606 - fixed folder, from the list above
+            else:
+                subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(alvo)])
+        except (OSError, AttributeError):
+            raise HTTPException(501, f"Não consegui abrir a pasta. Ela fica em {alvo}.")
+        return {"ok": True, "pasta": str(alvo)}
 
     @app.get("/api/grafo")
     def ver_grafo():

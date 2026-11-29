@@ -74,9 +74,14 @@ Tudo o que aparece na tela vem do pipeline de verdade. Cada agente publica um ev
 
 ## Vídeo longo → vários cortes
 
-Para tirar vários vídeos curtos de um vídeo longo (uma live ou um podcast de 30 minutos, por
-exemplo), escolha no painel **Vídeo longo → cortes** quantos vídeos você quer (ex.: 3) e a duração
-de cada um (30, 45, 60 ou 90 s). Depois envie o vídeo ou clique em **Editar o vídeo com estas opções**.
+Para tirar vários vídeos curtos de um vídeo longo (uma live ou um podcast de 1 ou 2 horas, por
+exemplo), basta subir o vídeo (**Novo vídeo** ou arrastar para a prévia). Abre uma janela com as opções:
+
+- **Quantos vídeos:** vídeo inteiro, 3, 6, 10, 15, 20, 30 ou outro número de 1 a 30.
+- **Duração de cada corte:** 30, 45, 60 ou 90 s.
+
+Clique em **Começar**. As mesmas opções ficam no painel **Vídeo longo → cortes**, à direita, para
+editar de novo o vídeo que já está no sistema.
 
 1. A **A.I.D.A.** ouve o vídeo inteiro uma vez (Whisper).
 2. Ela dá nota a cada trecho e escolhe os melhores, sem repetir trecho. A nota considera fala corrida, palavras fortes, os assuntos que mais aparecem, um começo que prende (pergunta, número, "você") e um final que fecha a frase.
@@ -85,12 +90,24 @@ de cada um (30, 45, 60 ou 90 s). Depois envie o vídeo ou clique em **Editar o v
 
 No terminal: `python iniciar.py --cortes 3 --duracao 45`.
 
-Num vídeo de 30 minutos, a transcrição é a parte demorada. No `small` em CPU, conte com alguns
-minutos. Uma GPU NVIDIA (`WHISPER_DEVICE=cuda`) deixa bem mais rápido.
+Num vídeo longo, a parte demorada é ouvir o vídeo todo (transcrição). No modelo `small`, em CPU,
+uma hora de vídeo leva em torno de 10 a 30 minutos, dependendo do PC. Uma placa NVIDIA
+(`WHISPER_DEVICE=cuda`) deixa bem mais rápido. Depois disso, cada corte leva cerca de 1 a 2 minutos.
+
+## Configurações e tela cheia
+
+O botão de engrenagem, no topo, abre as **Configurações**:
+
+- **Áudio:** volume da prévia e volume final do vídeo (-14 LUFS para YouTube, TikTok e Reels; -16 para podcast; -11 bem alto).
+- **Tela:** tela cheia, luzes RGB (ligadas, suaves ou desligadas), tamanho da tela (90 a 125%) e velocidade das animações.
+- **Edição:** idioma dos vídeos e precisão da transcrição (rápida, melhor ou máxima).
+- **Pastas:** abre, no seu PC, a pasta dos vídeos prontos, a de entrada, a de B-roll e a de trilhas.
+
+A tela cheia também liga e desliga com o botão ao lado da engrenagem ou com a tecla **F**.
 
 ## Cérebro do sistema
 
-O botão **Cérebro do sistema** abre o mapa do código do estúdio: uma esfera girando, com uma bolinha
+O botão **Cérebro**, no topo, abre o mapa do código do sistema: uma esfera girando, com uma bolinha
 para cada arquivo, classe ou função e uma linha para cada chamada ou import. A cor indica a parte do
 sistema. Arraste para girar, use a roda do mouse para aproximar, clique numa bolinha para ver as
 ligações dela, e procure pelo nome.

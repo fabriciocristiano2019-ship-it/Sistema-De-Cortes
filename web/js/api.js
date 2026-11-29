@@ -22,12 +22,23 @@ export const api = {
   ajustes: (corpo) => pedir('PATCH', '/api/ajustes', corpo),
   codigo: (etapa) => pedir('GET', `/api/codigo/${etapa}`),
   grafo: () => pedir('GET', '/api/grafo'),
+  projeto: (mudancas) => pedir('PATCH', '/api/projeto', mudancas),
+  abrirPasta: (pasta) => pedir('POST', '/api/abrir-pasta', { pasta }),
   grafoAtualizar: () => pedir('POST', '/api/grafo/atualizar', {}),
-  async enviar(arquivo, tipo = 'video') {
-    const r = await fetch(`/api/enviar?tipo=${tipo}&nome=${encodeURIComponent(arquivo.name)}`, { method: 'PUT', body: arquivo });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.detail || `Erro ${r.status}`);
-    return d;
+  // XHR instead of fetch: a 2-hour video takes a while to copy, so we report the progress.
+  enviar(arquivo, tipo = 'video', progresso = null) {
+    return new Promise((ok, falha) => {
+      const x = new XMLHttpRequest();
+      x.open('PUT', `/api/enviar?tipo=${tipo}&nome=${encodeURIComponent(arquivo.name)}`);
+      if (progresso) x.upload.onprogress = (e) => { if (e.lengthComputable) progresso(e.loaded / e.total); };
+      x.onload = () => {
+        let d = {};
+        try { d = JSON.parse(x.responseText || '{}'); } catch { d = {}; }
+        if (x.status >= 200 && x.status < 300) ok(d); else falha(new Error(d.detail || `Erro ${x.status}`));
+      };
+      x.onerror = () => falha(new Error('A conexão com o sistema caiu durante o envio.'));
+      x.send(arquivo);
+    });
   },
 };
 

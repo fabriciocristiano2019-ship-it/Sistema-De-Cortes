@@ -10,6 +10,7 @@ import * as dr from './diretor.js';
 import { abrirInspetor } from './inspetor.js';
 import { montarGrafo } from './grafo.js';
 import * as cortes from './cortes.js';
+import { montarConfig } from './config.js';
 
 const ESTADOS = { parado: 'Parado', preparando: 'Preparando', rodando: 'Editando ao vivo', pronto: 'Pronto', erro: 'Erro' };
 
@@ -61,11 +62,14 @@ async function renderizar() {
 async function enviar(arquivo) {
   if (!arquivo) return;
   if (!arquivo.type.startsWith('video/') && !/\.(mp4|mov|mkv|webm|m4v|avi)$/i.test(arquivo.name)) { aviso('Escolha um arquivo de vídeo.', true); return; }
-  aviso(`Enviando ${arquivo.name}…`, false, 60000);
+  const escolha = await cortes.perguntar(arquivo);      // the options window: how many cuts, how long
+  $('#novo-video input').value = '';
+  if (!escolha) return;
+  aviso(`Enviando ${arquivo.name}… 0%`, false, 600000);
   try {
-    await api.enviar(arquivo, 'video');
-    aviso('Vídeo recebido. Os agentes vão começar.');
-    await api.rodar({ cortes: cortes.opcoes() });
+    await api.enviar(arquivo, 'video', (f) => aviso(`Enviando ${arquivo.name}… ${Math.round(f * 100)}%`, false, 600000));
+    aviso(escolha.quantidade > 1 ? `Vídeo recebido. A A.I.D.A. vai escolher ${escolha.quantidade} cortes.` : 'Vídeo recebido. Os agentes vão começar.');
+    await api.rodar({ cortes: escolha });
   } catch (e) { aviso(e.message, true, 8000); }
 }
 
@@ -81,6 +85,7 @@ async function iniciar() {
   pv.montarPreview({ mudouTempo: (t) => { lt.moverAgulha(t); if (!ondaAnimando) pn.desenharOnda(t); } });
   ag.montarAgentes();
   montarGrafo();
+  montarConfig();
   cortes.montarCortes({
     rodar: async () => {
       try { await api.rodar({ cortes: cortes.opcoes() }); } catch (e) { aviso(e.message, true, 8000); }

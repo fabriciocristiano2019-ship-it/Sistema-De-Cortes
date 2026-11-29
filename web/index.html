@@ -30,6 +30,8 @@
       <button type="button" class="botao" id="demo">Demonstração</button>
       <label class="botao" id="novo-video">Novo vídeo<input type="file" accept="video/*" hidden></label>
       <button type="button" class="botao principal" id="renderizar">Renderizar .mp4</button>
+      <button type="button" class="botao icone" id="tela-cheia" aria-pressed="false" title="Tela cheia (tecla F)" aria-label="Tela cheia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button type="button" class="botao icone" id="abrir-config" title="Configurações" aria-label="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
     </div>
   </header>
 
@@ -88,8 +90,12 @@
             <option value="3">3 cortes</option>
             <option value="4">4 cortes</option>
             <option value="5">5 cortes</option>
+            <option value="6">6 cortes</option>
             <option value="8">8 cortes</option>
             <option value="10">10 cortes</option>
+            <option value="15">15 cortes</option>
+            <option value="20">20 cortes</option>
+            <option value="30">30 cortes</option>
           </select>
         </label>
         <label>Duração de cada
@@ -174,6 +180,100 @@
     <div class="grafo-detalhe" id="grafo-detalhe" hidden></div>
     <p class="grafo-dica">Arraste para girar · roda do mouse para aproximar · clique numa bolinha para ver as ligações</p>
   </section>
+
+  <dialog class="janela" id="janela-video" aria-labelledby="jv-titulo">
+    <h2 id="jv-titulo">Novo vídeo</h2>
+    <p class="jv-arquivo"><b id="jv-nome"></b> <span id="jv-info"></span></p>
+    <h3>Quantos vídeos você quer?</h3>
+    <div class="jv-opcoes" role="group" aria-label="Quantidade de cortes">
+      <button type="button" data-qtd="1">Vídeo inteiro</button>
+      <button type="button" data-qtd="3">3 cortes</button>
+      <button type="button" data-qtd="6">6 cortes</button>
+      <button type="button" data-qtd="10">10 cortes</button>
+      <button type="button" data-qtd="15">15 cortes</button>
+      <button type="button" data-qtd="20">20 cortes</button>
+      <button type="button" data-qtd="30">30 cortes</button>
+      <label class="jv-outro">Outro <input type="number" id="jv-outro" min="1" max="30" step="1"></label>
+    </div>
+    <div id="jv-seg">
+      <h3>Duração de cada corte</h3>
+      <div class="jv-opcoes" role="group" aria-label="Duração de cada corte">
+        <button type="button" data-seg="30">30 s</button>
+        <button type="button" data-seg="45">45 s</button>
+        <button type="button" data-seg="60">60 s</button>
+        <button type="button" data-seg="90">90 s</button>
+      </div>
+    </div>
+    <p class="jv-resumo" id="jv-resumo"></p>
+    <div class="jv-acoes">
+      <button type="button" class="botao" id="jv-cancelar">Cancelar</button>
+      <button type="button" class="botao principal" id="jv-comecar">Começar</button>
+    </div>
+  </dialog>
+
+  <dialog class="janela" id="janela-config" aria-labelledby="cfg-titulo">
+    <div class="cfg-topo"><h2 id="cfg-titulo">Configurações</h2><button type="button" class="botao" id="fechar-config">Fechar</button></div>
+
+    <section class="cfg-grupo">
+      <h3>Áudio</h3>
+      <label class="cfg-linha">Volume da prévia
+        <span class="cfg-ctrl"><input type="range" id="cfg-volume" min="0" max="100" step="5"><output id="cfg-volume-valor"></output></span>
+      </label>
+      <label class="cfg-linha">Volume final do vídeo
+        <select id="cfg-lufs">
+          <option value="-14">-14 LUFS · YouTube, TikTok, Reels</option>
+          <option value="-16">-16 LUFS · mais baixo, para podcast</option>
+          <option value="-11">-11 LUFS · bem alto</option>
+        </select>
+      </label>
+      <p class="cfg-nota">Voz, trilha, efeitos e ducking ficam no painel Áudio, à direita.</p>
+    </section>
+
+    <section class="cfg-grupo">
+      <h3>Tela</h3>
+      <div class="cfg-linha">Tela cheia <button type="button" class="botao" id="cfg-tela-cheia">Entrar em tela cheia</button></div>
+      <div class="cfg-linha">Luzes RGB
+        <span class="cfg-ctrl" role="radiogroup">
+          <label><input type="radio" name="cfg-rgb" value="ligado"> Ligadas</label>
+          <label><input type="radio" name="cfg-rgb" value="suave"> Suaves</label>
+          <label><input type="radio" name="cfg-rgb" value="desligado"> Desligadas</label>
+        </span>
+      </div>
+      <label class="cfg-linha">Tamanho da tela
+        <select id="cfg-zoom"><option value="90">90%</option><option value="100">100%</option><option value="110">110%</option><option value="125">125%</option></select>
+      </label>
+      <label class="cfg-linha">Velocidade das animações
+        <select id="cfg-velocidade"><option value="1">1× (ver tudo)</option><option value="2">2×</option><option value="4">4× (rápido)</option></select>
+      </label>
+    </section>
+
+    <section class="cfg-grupo">
+      <h3>Edição</h3>
+      <label class="cfg-linha">Idioma dos vídeos
+        <select id="cfg-idioma"><option value="pt">Português</option><option value="auto">Detectar sozinho</option><option value="en">Inglês</option><option value="es">Espanhol</option></select>
+      </label>
+      <label class="cfg-linha">Precisão da transcrição
+        <select id="cfg-whisper">
+          <option value="small">Rápida (small)</option>
+          <option value="medium">Melhor (medium) · mais lenta</option>
+          <option value="large-v3">Máxima (large-v3) · bem mais lenta</option>
+        </select>
+      </label>
+      <p class="cfg-nota">Valem a partir do próximo vídeo. A precisão maior baixa um modelo maior na primeira vez.</p>
+    </section>
+
+    <section class="cfg-grupo">
+      <h3>Pastas</h3>
+      <div class="cfg-pastas">
+        <button type="button" class="botao" data-pasta="output">Abrir vídeos prontos</button>
+        <button type="button" class="botao" data-pasta="input">Abrir pasta de entrada</button>
+        <button type="button" class="botao" data-pasta="broll">Abrir B-roll</button>
+        <button type="button" class="botao" data-pasta="music">Abrir trilhas</button>
+      </div>
+    </section>
+
+    <div class="jv-acoes"><button type="button" class="botao" id="cfg-restaurar">Restaurar tela e prévia</button></div>
+  </dialog>
 
   <div class="mesa" id="mesa" aria-hidden="true"></div>
   <div class="voo" id="voo" aria-hidden="true"></div>

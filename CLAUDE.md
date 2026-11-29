@@ -81,7 +81,7 @@ npx @colbymchenry/codegraph sync        # depois de mudar código
 npx @colbymchenry/codegraph context "onde o render desenha as legendas"
 ```
 
-A telemetria fica desligada (`CODEGRAPH_TELEMETRY=0`). A aba "Cérebro" do estúdio desenha
+A telemetria fica desligada (`CODEGRAPH_TELEMETRY=0`). A aba "Cérebro" do sistema desenha
 esse mesmo índice (`backend/grafo.py`, `web/js/grafo.js`).
 
 ## Economia de tokens

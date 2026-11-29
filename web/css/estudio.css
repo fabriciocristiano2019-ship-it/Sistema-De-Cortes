@@ -380,3 +380,39 @@ body { background: radial-gradient(1200px 600px at 50% -10%, rgba(122, 44, 255, 
 .corte a { color: #b8ff3d; font-size: 12px; font-weight: 600; }
 .corte.editando { border-color: #b8ff3d; box-shadow: 0 0 12px rgba(184, 255, 61, .3); }
 .corte.pronto small { color: var(--ok); }
+
+/* ---- Janelas (novo vídeo, configurações) -------------------------------- */
+.janela { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; padding: 22px 24px; border: 1px solid #7a2cff; border-radius: 16px; background: var(--painel); color: var(--texto); box-shadow: 0 0 40px rgba(122, 44, 255, .35), 0 30px 80px rgba(0, 0, 0, .7); }
+.janela::backdrop { background: rgba(3, 3, 8, .72); backdrop-filter: blur(3px); }
+.janela h2 { margin: 0 0 6px; font-size: 18px; }
+.janela h3 { margin: 18px 0 8px; font-size: 13px; color: var(--apagado); font-weight: 600; }
+.jv-arquivo { margin: 0; color: var(--apagado); overflow-wrap: anywhere; } .jv-arquivo b { color: var(--texto); }
+.jv-opcoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.jv-opcoes button { padding: 8px 14px; border: 1px solid var(--linha); border-radius: 10px; background: #080912; font-weight: 600; }
+.jv-opcoes button:hover { border-color: #7a2cff; }
+.jv-opcoes button[aria-pressed="true"] { border-color: #00d5ff; background: rgba(0, 213, 255, .12); box-shadow: 0 0 12px rgba(0, 213, 255, .35); color: #dff9ff; }
+.jv-outro { display: inline-flex; align-items: center; gap: 6px; color: var(--apagado); }
+.jv-outro input { width: 64px; padding: 7px 8px; border: 1px solid var(--linha); border-radius: 10px; background: #080912; }
+.jv-resumo { margin: 18px 0 0; padding: 10px 12px; border-radius: 10px; background: #080912; color: var(--apagado); }
+.jv-acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.jv-acoes .botao { padding: 8px 18px; }
+
+/* ---- Configurações ------------------------------------------------------ */
+.botao.icone { padding: 6px 8px; }
+.botao.icone svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.cfg-topo { display: flex; align-items: center; justify-content: space-between; }
+.cfg-grupo { border-top: 1px solid var(--linha); margin-top: 14px; }
+.cfg-linha { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 7px 0; }
+.cfg-linha select { max-width: 330px; background: #080912; border: 1px solid var(--linha); border-radius: 8px; padding: 6px 8px; }
+.cfg-ctrl { display: inline-flex; align-items: center; gap: 12px; }
+.cfg-ctrl output { min-width: 3.5em; text-align: right; color: var(--apagado); }
+.cfg-nota { margin: 4px 0 0; color: var(--fraco); font-size: 12px; }
+.cfg-pastas { display: flex; flex-wrap: wrap; gap: 8px; }
+/* luzes RGB: suaves ou desligadas */
+:root[data-rgb="suave"] .painel::before { opacity: .1; }
+:root[data-rgb="suave"] .celular::after { opacity: .25; }
+:root[data-rgb="suave"] .topo::after, :root[data-rgb="suave"] .linha-tempo::before { opacity: .45; box-shadow: none; }
+:root[data-rgb="desligado"] .painel::before, :root[data-rgb="desligado"] .celular::after,
+:root[data-rgb="desligado"] .topo::after, :root[data-rgb="desligado"] .linha-tempo::before { display: none; }
+:root[data-rgb="desligado"] .botao.principal { animation: none; background: #7a2cff; }
+:root[data-rgb="desligado"] .marca span { animation: none; background: none; color: var(--texto); -webkit-text-fill-color: currentColor; }

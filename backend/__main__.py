@@ -55,7 +55,7 @@ def main(argv=None):
         SESSAO.projeto["entrada"] = a.entrada
         SESSAO.abrir(SESSAO.projeto)
     if a.cortes:
-        SESSAO.projeto["cortes"] = {"quantidade": max(1, min(10, a.cortes)),
+        SESSAO.projeto["cortes"] = {"quantidade": max(1, min(30, a.cortes)),
                                     "duracao": a.duracao or SESSAO.projeto.get("cortes", {}).get("duracao", 45)}
     etapas = [e.strip() for e in a.etapas.split(",")] if a.etapas else None
     precisa_demo = a.demo

@@ -209,3 +209,20 @@ def test_grafo_do_codigo_sem_codegraph(monkeypatch, tmp_path):
     assert g["fonte"] == "varredura" and len(g["nos"]) > 50 and g["arestas"]
     nomes = {n["nome"] for n in g["nos"]}
     assert {"executar", "grafo.py"} <= nomes
+
+
+def test_configuracoes_do_projeto(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from backend import config, server
+    from backend.sessao import SESSAO
+    monkeypatch.setattr(config, "PROJETO_PADRAO", tmp_path / "project.json")
+    SESSAO.abrir_padrao()
+    c = TestClient(server.criar_app())
+    r = c.patch("/api/projeto", json={"idioma": "auto", "whisper_modelo": "medium", "audio": {"alvo_lufs": -16}})
+    assert r.status_code == 200
+    assert r.json()["projeto"]["idioma"] is None and r.json()["projeto"]["whisper_modelo"] == "medium"
+    salvo = json.loads((tmp_path / "project.json").read_text(encoding="utf-8"))
+    assert salvo["whisper_modelo"] == "medium" and salvo["audio"]["alvo_lufs"] == -16
+    assert c.patch("/api/projeto", json={"whisper_modelo": "gigante"}).status_code == 400
+    assert c.patch("/api/projeto", json={"audio": {"alvo_lufs": 3}}).status_code == 400
+    assert c.post("/api/abrir-pasta", json={"pasta": "../../etc"}).status_code == 400

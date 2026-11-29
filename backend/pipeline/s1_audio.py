@@ -73,7 +73,7 @@ def _srt(caminho):
 def _whisper(ctx, wav, idioma):
     """faster-whisper with word timestamps, published segment by segment."""
     from faster_whisper import WhisperModel   # optional dependency (requirements-ia.txt)
-    modelo = config.env("WHISPER_MODEL", "small")
+    modelo = ctx.projeto.get("whisper_modelo") or config.env("WHISPER_MODEL", "small")
     device = config.env("WHISPER_DEVICE", "auto")
     compute = config.env("WHISPER_COMPUTE", "int8")
     ctx.log(f"Carregando o Whisper ({modelo}). Na primeira vez ele baixa o modelo, aguarde.", agente=AGENTE)
@@ -178,7 +178,7 @@ def executar(ctx):
     elif info["tem_audio"]:
         try:
             palavras, idioma = _whisper(ctx, wav, p.get("idioma"))
-            origem = f"faster-whisper ({config.env('WHISPER_MODEL', 'small')})"
+            origem = f"faster-whisper ({p.get('whisper_modelo') or config.env('WHISPER_MODEL', 'small')})"
         except ImportError:
             ctx.log("Transcrição indisponível: instale o faster-whisper (pip install -r requirements-ia.txt). "
                     "O vídeo será cortado pelos silêncios, sem legendas.", "aviso", AGENTE)
