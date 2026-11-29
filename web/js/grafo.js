@@ -5,14 +5,13 @@ import { $, aviso } from './util.js';
 import { api } from './api.js';
 
 const CORES = {            // RGB de cada parte do sistema
-  pipeline: [255, 45, 149],
-  backend: [0, 229, 255],
-  web: [124, 77, 255],
+  etapas: [255, 45, 149],
+  servidor: [0, 229, 255],
+  tela: [124, 77, 255],
   testes: [57, 255, 20],
-  skills: [255, 179, 0],
-  raiz: [255, 255, 255],
+  raiz: [255, 179, 0],
 };
-const NOMES = { pipeline: 'Pipeline (agentes)', backend: 'Backend', web: 'Interface web', testes: 'Testes', skills: 'Skills', raiz: 'Raiz' };
+const NOMES = { etapas: 'Etapas (agentes)', servidor: 'Servidor', tela: 'Tela do sistema', testes: 'Testes', raiz: 'Instalação' };
 const TAMANHO = { file: 4.2, class: 3.4, route: 3.2, function: 2.2, method: 2.0 };
 
 let G = null;          // { nos, arestas, fonte, grupos }
@@ -78,7 +77,7 @@ function projetar(p, w, h) {
 }
 
 function combina(no) {
-  return !filtro || no.nome.toLowerCase().includes(filtro) || no.arquivo.toLowerCase().includes(filtro);
+  return !filtro || [no.rotulo || no.nome, no.nome, no.arquivo].some((t) => t.toLowerCase().includes(filtro));
 }
 
 function desenhar() {
@@ -141,7 +140,7 @@ function desenhar() {
       || (temFiltro && combina(no) && p.z > -0.2);
     if (!mostra) continue;
     ctx.fillStyle = i === foco ? '#ffffff' : 'rgba(236,238,251,0.78)';
-    ctx.fillText(no.nome, p.x + 7, p.y);
+    ctx.fillText(no.rotulo || no.nome, p.x + 7, p.y);
   }
   canvas._pr = pr;
 }
@@ -178,10 +177,11 @@ function detalhe(i) {
   const tipos = { file: 'arquivo', class: 'classe', function: 'função', method: 'método', route: 'rota da API' };
   box.hidden = false;
   box.innerHTML = '';
-  const t = document.createElement('b'); t.textContent = no.nome;
+  const t = document.createElement('b'); t.textContent = no.rotulo || no.nome;
   const s = document.createElement('span'); s.textContent = `${tipos[no.tipo] || no.tipo} · ${no.arquivo}:${no.linha}`;
   const l = document.createElement('span'); l.textContent = `${viz[i].length} ligações`;
-  box.append(t, s, l);
+  const c = document.createElement('span'); c.textContent = (no.rotulo && no.rotulo !== no.nome) ? `nome no código: ${no.nome}` : '';
+  box.append(t, s, l, c);
 }
 
 function legenda() {
@@ -215,8 +215,8 @@ export function montarGrafo() {
   $('#grafo-atualizar').addEventListener('click', async (e) => {
     const b = e.currentTarget;
     b.disabled = true; b.textContent = 'Atualizando…';
-    try { await carregar(await api.grafoAtualizar()); aviso('Grafo atualizado.'); } catch (err) { aviso(err.message, true, 8000); }
-    b.disabled = false; b.textContent = 'Atualizar grafo';
+    try { await carregar(await api.grafoAtualizar()); aviso('Cérebro atualizado.'); } catch (err) { aviso(err.message, true, 8000); }
+    b.disabled = false; b.textContent = 'Atualizar cérebro';
   });
   canvas.addEventListener('pointerdown', (e) => { arrastando = { x: e.clientX, y: e.clientY, moveu: false }; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => {

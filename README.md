@@ -112,8 +112,8 @@ para cada arquivo, classe ou função e uma linha para cada chamada ou import. A
 sistema. Arraste para girar, use a roda do mouse para aproximar, clique numa bolinha para ver as
 ligações dela, e procure pelo nome.
 
-O mapa vem do CodeGraph (`.codegraph/codegraph.db`). **Atualizar grafo** roda o CodeGraph de novo
-(precisa do Node.js). Sem CodeGraph, o sistema monta o mapa sozinho, lendo os próprios arquivos.
+O mapa vem do CodeGraph (`.codegraph/codegraph.db`). **Atualizar cérebro** roda o CodeGraph de novo
+(precisa do Node.js). Ele mostra só as peças do nosso sistema, com nomes em português (as skills de terceiros ficam de fora). Sem CodeGraph, o sistema monta o mapa sozinho, lendo os próprios arquivos.
 
 ## Economia de tokens
 
