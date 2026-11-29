@@ -9,8 +9,6 @@ import re
 import shutil
 import sqlite3
 import subprocess
-from pathlib import Path
-
 from . import config
 
 BANCO = config.RAIZ / ".codegraph" / "codegraph.db"
@@ -36,7 +34,7 @@ def _do_codegraph():
     try:
         marcas = ",".join("?" * len(TIPOS))
         linhas = con.execute(
-            f"SELECT id, kind, name, file_path, start_line FROM nodes WHERE kind IN ({marcas})", TIPOS).fetchall()
+            f"SELECT id, kind, name, file_path, start_line FROM nodes WHERE kind IN ({marcas})", TIPOS)  # nosec B608 - only "?" marks, values bound.fetchall()
         indice = {}
         nos = []
         for id_, tipo, nome, arquivo, linha in linhas:
@@ -45,7 +43,7 @@ def _do_codegraph():
         marcas = ",".join("?" * len(LIGACOES))
         arestas = set()
         for origem, destino, tipo in con.execute(
-                f"SELECT source, target, kind FROM edges WHERE kind IN ({marcas})", LIGACOES):
+                f"SELECT source, target, kind FROM edges WHERE kind IN ({marcas})", LIGACOES):  # nosec B608 - only "?" marks
             a, b = indice.get(origem), indice.get(destino)
             if a is not None and b is not None and a != b:
                 arestas.add((a, b, tipo))

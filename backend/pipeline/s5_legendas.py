@@ -32,7 +32,7 @@ def blocos(palavras_saida, por_bloco=3):
             fechar()
     fechar()
     legendas = []
-    for k, ws in enumerate(out):
+    for ws in out:
         ini = ws[0]["i"]
         fim = max(ws[-1]["f"], ini + 0.3)
         legendas.append({"inicio": round(ini, 3), "fim": round(fim, 3),

@@ -249,7 +249,7 @@ def compor(ctx, tl, bruto, sobreposicoes, saida):
     entradas = ["-i", bruto]
     grafo = []
     n = 1
-    grafo.append(f"[0:v]setpts=PTS-STARTPTS,split=2[vf][vp]" if cenas else "[0:v]setpts=PTS-STARTPTS[vf]")
+    grafo.append("[0:v]setpts=PTS-STARTPTS,split=2[vf][vp]" if cenas else "[0:v]setpts=PTS-STARTPTS[vf]")
     cw, ch, cx, cy = enquadrar(sw, sh, rosto)
     grafo.append(f"[vf]crop={cw}:{ch}:{cx}:{cy},scale={W}:{H}:flags=lanczos,setsar=1{grade}[b0]")
     atual = "b0"

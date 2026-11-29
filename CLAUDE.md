@@ -84,6 +84,14 @@ npx @colbymchenry/codegraph context "onde o render desenha as legendas"
 A telemetria fica desligada (`CODEGRAPH_TELEMETRY=0`). A aba "Cérebro" do sistema desenha
 esse mesmo índice (`backend/grafo.py`, `web/js/grafo.js`).
 
+## Skills para usar neste projeto
+
+A lista das escolhidas e quando usar cada uma está em `docs/SKILLS.md`. O resumo:
+
+- vídeo e áudio: `ffmpeg-skill`, `sfx-sync`, `earshot`, `hyperframes`, `reel-export`, `short-video-distribution`;
+- antes de subir: `security-review`, `python-testing`, `e2e-testing`/`webapp-testing` e `production-audit`;
+- erros: `systematic-debugging` (achar a causa antes de mexer) e `surgical-patch` (mudança mínima).
+
 ## Economia de tokens
 
 Caveman (skills em `.claude/skills/caveman*`), RTK e Headroom. No PC: `instalar-economia-tokens.ps1`.

@@ -67,7 +67,6 @@ def trilha(duracao, bpm=90, seed=7):
     """Stereo pad + soft kick + hats, ``duracao`` seconds, about -18 LUFS."""
     rng = np.random.default_rng(seed)
     n = int(duracao * SR)
-    t = np.arange(n) / SR
     out = np.zeros(n, dtype=np.float32)
     batida = 60.0 / bpm
     compasso = batida * 4

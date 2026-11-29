@@ -226,3 +226,28 @@ def test_configuracoes_do_projeto(tmp_path, monkeypatch):
     assert c.patch("/api/projeto", json={"whisper_modelo": "gigante"}).status_code == 400
     assert c.patch("/api/projeto", json={"audio": {"alvo_lufs": 3}}).status_code == 400
     assert c.post("/api/abrir-pasta", json={"pasta": "../../etc"}).status_code == 400
+
+
+def test_api_so_atende_este_computador():
+    from fastapi.testclient import TestClient
+    from backend import server
+    c = TestClient(server.criar_app())
+    assert c.get("/api/grafo").status_code == 200
+    # DNS rebinding: outro nome de site apontando para 127.0.0.1
+    assert c.get("/api/estado", headers={"Host": "ataque.com:3010"}).status_code == 403
+    # CSRF: página de outro site tentando mudar algo
+    assert c.post("/api/parar", headers={"Origin": "https://site-mau.com"}, content="{}").status_code == 403
+    assert c.patch("/api/projeto", headers={"Sec-Fetch-Site": "cross-site"}, json={}).status_code == 403
+    assert c.post("/api/parar", headers={"Origin": "null"}, content="{}").status_code == 403
+    # a própria tela do sistema continua funcionando
+    assert c.post("/api/parar", headers={"Origin": "http://localhost:3010", "Sec-Fetch-Site": "same-origin"}).status_code == 200
+    # arquivos fora das pastas de mídia
+    for ruim in ("/media/../.env", "/media/%2e%2e/backend/server.py", "/media/.env", "/media/data/../.env"):
+        assert c.get(ruim).status_code == 404, ruim
+
+
+def test_openverse_so_baixa_https(tmp_path):
+    from backend import efeitos
+    for ruim in ("file:///etc/passwd", "ftp://x/a.mp3", "http://exemplo.com/a.mp3"):
+        with pytest.raises(ValueError):
+            efeitos.baixar(ruim, tmp_path / "a.mp3")

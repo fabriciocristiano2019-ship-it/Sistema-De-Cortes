@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import agentes, config, efeitos, estilos, grafo, llm, timeline
@@ -27,6 +27,38 @@ from .events import BUS
 from .sessao import SESSAO
 
 PASTAS_MIDIA = ("input", "data", "output", "web")
+# The studio only answers the owner's own browser on this PC. "testserver" is the name the
+# test client uses; it is not a real domain anyone can point at this machine.
+HOSTS_LOCAIS = {"localhost", "127.0.0.1", "::1", "testserver"}
+METODOS_LEITURA = ("GET", "HEAD", "OPTIONS")
+
+
+def _nome_do_host(valor):
+    from urllib.parse import urlsplit
+    try:
+        return (urlsplit("//" + valor).hostname or "").lower()
+    except ValueError:
+        return "?"
+
+
+def _bloqueio(request):
+    """Why this request must be refused, or None.
+
+    * DNS rebinding: a site whose name points at 127.0.0.1 would talk to us with its own Host.
+    * CSRF: a page on another site can POST to localhost from the owner's browser; browsers
+      label that request with Origin / Sec-Fetch-Site, so anything that changes state and comes
+      from another site is refused.
+    """
+    host = request.headers.get("host")
+    if host and _nome_do_host(host) not in HOSTS_LOCAIS:
+        return "Acesso recusado: o sistema só atende este computador (localhost)."
+    if request.method not in METODOS_LEITURA:
+        origem = request.headers.get("origin")
+        if origem and origem != "null" and _nome_do_host(origem.split("://", 1)[-1]) not in HOSTS_LOCAIS:
+            return "Pedido de outro site recusado."
+        if origem == "null" or request.headers.get("sec-fetch-site") == "cross-site":
+            return "Pedido de outro site recusado."
+    return None
 
 
 def _resumo():
@@ -59,6 +91,13 @@ def _tem_whisper():
 def criar_app():
     app = FastAPI(title="Sistema de Cortes", docs_url="/api/docs")
     app.state.iniciar_quando_abrir = None
+
+    @app.middleware("http")
+    async def so_deste_computador(request: Request, seguir):
+        motivo = _bloqueio(request)
+        if motivo:
+            return JSONResponse({"detail": motivo}, status_code=403)
+        return await seguir(request)
     app.mount("/web", StaticFiles(directory=config.WEB), name="web")
 
     @app.get("/")

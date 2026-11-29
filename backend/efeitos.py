@@ -78,12 +78,12 @@ def buscar_openverse(termos, categoria="music", licencas="cc0,by", quantos=5, ti
     """Search openly licensed audio. Returns [{titulo, autor, licenca, url, pagina, duracao, formato, credito}]."""
     q = urllib.parse.urlencode({"q": termos, "license": licencas, "category": categoria,
                                 "page_size": quantos, "mature": "false"})
-    req = urllib.request.Request(f"{API}?{q}", headers={"User-Agent": "EstudioIA/1.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    req = urllib.request.Request(f"{API}?{q}", headers={"User-Agent": "SistemaDeCortes/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 - fixed https API address
         dados = json.loads(r.read().decode("utf-8"))
     out = []
     for item in dados.get("results", []):
-        if not item.get("url"):
+        if not item.get("url") or urllib.parse.urlparse(str(item["url"])).scheme != "https":
             continue
         licenca = f"CC {str(item.get('license', '')).upper()} {item.get('license_version', '')}".strip()
         out.append({
@@ -100,9 +100,16 @@ def buscar_openverse(termos, categoria="music", licencas="cc0,by", quantos=5, ti
     return out
 
 
+def _so_https(url):
+    """Only real web downloads: a file:// or ftp:// URL in an API answer must never be opened."""
+    if urllib.parse.urlparse(str(url)).scheme != "https":
+        raise ValueError(f"Endereço recusado (só https): {str(url)[:80]}")
+    return url
+
+
 def baixar(url, destino, timeout=60, limite_mb=40):
-    req = urllib.request.Request(url, headers={"User-Agent": "EstudioIA/1.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as r, open(destino, "wb") as f:
+    req = urllib.request.Request(_so_https(url), headers={"User-Agent": "SistemaDeCortes/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as r, open(destino, "wb") as f:  # nosec B310 - https only (_so_https)
         total = 0
         while True:
             bloco = r.read(1 << 16)

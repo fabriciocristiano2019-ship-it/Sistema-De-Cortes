@@ -9,11 +9,11 @@ Cópias fiéis dos originais, sem alteração no conteúdo. Cada pasta traz a li
 | `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help` | Mudanças pequenas e revisão de qualidade do código | DietrichGebert/ponytail (96608e0) | MIT |
 | `hyperframes`, `hyperframes-cli`, `hyperframes-registry` | Animações em HTML que viram vídeo: aberturas, títulos, sobreposições para os cortes | heygen-com/hyperframes (06578d9) | Apache-2.0 |
 | `fastapi-patterns`, `python-patterns`, `python-testing`, `api-design`, `error-handling` | Boas práticas do servidor (FastAPI/Python) e dos testes | affaan-m/ECC (3f14a10) | MIT |
-| `react-patterns`, `react-performance`, `frontend-a11y`, `accessibility`, `make-interfaces-feel-better`, `motion-patterns`, `design-system` | Painel React: desempenho, acessibilidade, acabamento visual | affaan-m/ECC (3f14a10) | MIT |
+| `frontend-a11y`, `accessibility`, `make-interfaces-feel-better`, `motion-patterns`, `design-system` | Tela do sistema: acessibilidade, acabamento visual | affaan-m/ECC (3f14a10) | MIT |
 | `e2e-testing`, `production-audit`, `codebase-onboarding`, `search-first` | Testes no navegador, auditoria antes de publicar, guia do código, pesquisar antes de programar | affaan-m/ECC (3f14a10) | MIT |
 | `impeccable-design-polish`, `web-design-guidelines`, `ui-animation`, `design-md` | Acabamento e revisão do painel (padrões da Vercel), animações de interface, guia visual do projeto | nexu-io/open-design (0725880) | Apache-2.0 |
 | `short-video-distribution`, `remotion-video-creation`, `cost-aware-llm-pipeline` | Conferir cortes contra as regras de TikTok/Shorts/Reels, vídeos em React, custo do Gemini | affaan-m/ECC (3f14a10) | MIT |
-| `brand-intake`, `motion-brief-writer`, `motion-prompt-writer`, `motion-effects`, `reference-to-motion`, `animated-chart`, `milestone-reveal`, `launch-video`, `newsletter-promo`, `vox-explainer`, `title-sequence-3d`, `apple-launch-film`, `loop-cover`, `model-showdown`, `reel-export` | Motion graphics feitos em código (HTML com `window.seek`, exportado para MP4/GIF): aberturas, gráficos animados, marcos de seguidores, vídeos de lançamento, versão vertical para Reels/TikTok | charlie947/motion-graphics-skills (229022e) | MIT |
+| `brand-intake`, `motion-brief-writer`, `motion-prompt-writer`, `motion-effects`, `reference-to-motion`, `animated-chart`, `milestone-reveal`, `launch-video`, `vox-explainer`, `title-sequence-3d`, `apple-launch-film`, `loop-cover`, `reel-export` | Motion graphics feitos em código (HTML com `window.seek`, exportado para MP4/GIF): aberturas, gráficos animados, marcos de seguidores, vídeos de lançamento, versão vertical para Reels/TikTok | charlie947/motion-graphics-skills (229022e) | MIT |
 
 ## Regras de uso neste projeto
 
@@ -88,3 +88,6 @@ As 3 ferramentas mais bem avaliadas do GitHub para gastar menos tokens no Claude
 
 `caveman-compress` reescreve um arquivo de texto (ex.: CLAUDE.md) em "caveman" para economizar
 contexto; ele manda o texto ao modelo configurado e guarda o original em outra pasta.
+
+
+Em 29/11/2026 saíram `react-patterns`, `react-performance` (eram do painel React antigo), `newsletter-promo` e `model-showdown`. A lista das skills escolhidas para o sistema está em `docs/SKILLS.md`.

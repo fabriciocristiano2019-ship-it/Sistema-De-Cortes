@@ -7,6 +7,7 @@ section titles and picks better emphasis words.
 """
 import json
 import re
+import urllib.parse
 import urllib.request
 
 from . import config
@@ -44,9 +45,11 @@ def _json_do_texto(texto):
 
 
 def _post(url, corpo, cabecalhos, timeout=90):
+    if urllib.parse.urlparse(url).scheme not in ("http", "https"):
+        raise LLMIndisponivel(f"Endereço do modelo inválido: {url[:80]}")
     req = urllib.request.Request(url, data=json.dumps(corpo).encode("utf-8"),
                                  headers={"Content-Type": "application/json", **cabecalhos})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 - http(s) checked above
         return json.loads(r.read().decode("utf-8"))
 
 
