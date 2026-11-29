@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "codegraph": {
+      "command": "npx",
+      "args": ["-y", "@colbymchenry/codegraph@1.6.5", "serve", "--mcp"],
+      "env": { "CODEGRAPH_TELEMETRY": "0" }
+    }
+  }
+}

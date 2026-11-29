@@ -49,3 +49,17 @@ segundos do vídeo final. Detalhes no README (seção "timeline.json").
 - `earshot` e `real-sound`: criar sons por código (whoosh, impacto, riser, kits) e "ouvir" um arquivo.
 - `sfx-sync`: colocar cada som no quadro exato em que a imagem muda.
 - Openverse (api.openverse.org): trilhas e efeitos com licença aberta, via `TRILHA=openverse:<palavras>`.
+
+## Grafo do código (CodeGraph)
+
+Para pesquisar o código, use primeiro o grafo do CodeGraph (github.com/colbymchenry/codegraph),
+e não grep: o servidor MCP `codegraph` já está em `.mcp.json` (ferramentas `mcp__codegraph__*`:
+search, context, callers, callees, impact, node). No PC, uma vez:
+
+```bash
+npx @colbymchenry/codegraph init -y     # cria .codegraph/ (fica fora do git) e indexa
+npx @colbymchenry/codegraph sync        # depois de mudar código
+npx @colbymchenry/codegraph context "onde o render desenha as legendas"
+```
+
+A telemetria fica desligada (`CODEGRAPH_TELEMETRY=0`).
