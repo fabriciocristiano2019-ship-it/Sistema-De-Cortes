@@ -12,6 +12,16 @@ você joga um vídeo bruto e vê os agentes trabalhando. Eles:
 
 Roda no seu computador, aberto pelo Claude Code ou com dois cliques. Não precisa de GitHub, Docker nem administrador.
 
+## Instalar e desinstalar no Windows
+
+- **Instalar:** dois cliques em **`instalar.bat`**. Ele acha o Python (ou oferece instalar o Python 3.12 só para o seu usuário), instala o sistema, oferece baixar já o modelo de transcrição, cria os atalhos na Área de Trabalho e no Menu Iniciar com o ícone do sistema e registra o programa em **Configurações > Aplicativos**. Não precisa de administrador.
+- **Desinstalar:** dois cliques em **`desinstalar.bat`**, ou "Desinstalar Sistema de Cortes" no Menu Iniciar, ou em Configurações > Aplicativos. Ele:
+  - fecha o sistema se estiver aberto;
+  - oferece guardar os seus vídeos (prontos e enviados) em **Vídeos\Sistema de Cortes**;
+  - apaga os atalhos, o registro em Aplicativos, o modelo de transcrição baixado e o cache do earshot;
+  - se foi ele que instalou o Python, pergunta se quer tirar o Python também;
+  - por último, apaga a pasta inteira do sistema.
+
 ## Ligar
 
 1. Instale o **Python 3.10 ou mais novo** ([python.org](https://www.python.org/downloads/)). No Windows, marque *Add python.exe to PATH*. Não precisa de administrador.

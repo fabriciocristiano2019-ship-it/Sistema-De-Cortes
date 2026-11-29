@@ -7,6 +7,8 @@ precisa (sem administrador, sem Docker). Depois abre http://localhost:3010.
     python iniciar.py --demo       sempre a demonstração
     python iniciar.py --so-terminal  só no terminal, sem abrir a tela do sistema
     python iniciar.py --sem-som-real   não instala o earshot (sons mais simples, instalação menor)
+    python iniciar.py --so-instalar    só instala (usado pelo instalar.bat) e não abre o sistema
+    python iniciar.py --baixar-modelo  só baixa o modelo de transcrição (Whisper), para o 1º vídeo não esperar
 """
 import hashlib
 import os
@@ -57,6 +59,15 @@ def main():
     som_real = "--sem-som-real" not in args
     args = [a for a in args if a != "--sem-som-real"]
     preparar(som_real)
+    if "--so-instalar" in args:
+        print("Instalação concluída.", flush=True)
+        return
+    if "--baixar-modelo" in args:
+        modelo = os.environ.get("WHISPER_MODEL", "small")
+        print(f"Baixando o modelo de transcrição ({modelo})…", flush=True)
+        codigo = ("from faster_whisper import WhisperModel; "
+                  f"WhisperModel({modelo!r}, device='cpu', compute_type='int8'); print('Modelo pronto.')")
+        sys.exit(subprocess.call([str(PY), "-c", codigo]))
     if not any(a in args for a in ("--demo", "--entrada", "--etapas")) and not (RAIZ / "input" / "video.mp4").exists():
         projeto = RAIZ / "project.json"
         entrada = None

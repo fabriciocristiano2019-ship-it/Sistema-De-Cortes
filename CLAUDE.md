@@ -31,7 +31,7 @@ python iniciar.py --demo     # demonstração sem vídeo nem chave
 python iniciar.py --so-terminal # só no terminal, grava em output/
 ```
 
-No Windows também funciona `iniciar.bat` (duplo clique). Não precisa de Docker nem de administrador:
+No Windows: `instalar.bat` instala (atalhos, Aplicativos instalados, `.instalacao.json` com o que criou fora da pasta) e `desinstalar.bat` apaga todos os rastros. Para só abrir, `iniciar.bat` (duplo clique). Não precisa de Docker nem de administrador:
 o FFmpeg vem do pacote `imageio-ffmpeg`. A prévia do Claude Code Desktop usa `.claude/launch.json`.
 
 ## Como pedir mudanças (o dono fala em português simples)
