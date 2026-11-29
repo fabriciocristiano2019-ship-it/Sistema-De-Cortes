@@ -251,3 +251,19 @@ def test_openverse_so_baixa_https(tmp_path):
     for ruim in ("file:///etc/passwd", "ftp://x/a.mp3", "http://exemplo.com/a.mp3"):
         with pytest.raises(ValueError):
             efeitos.baixar(ruim, tmp_path / "a.mp3")
+
+
+def test_editor_profissional_gancho_vicios_e_ritmo():
+    from backend import editor
+    assert editor.e_saudacao("E aí pessoal, tudo bem?") and editor.e_saudacao("Bom dia, galera")
+    assert not editor.e_saudacao("Oito dicas que ninguém te conta")
+    limpas, tirados = editor.tirar_vicios([{"p": p, "i": i, "f": i + 0.3} for i, p in enumerate(["Hum,", "o", "segredo", "ééé", "é", "simples."])])
+    assert [w["p"] for w in tirados] == ["Hum,", "ééé"] and [w["p"] for w in limpas] == ["o", "segredo", "é", "simples."]
+    frases = [{"i": 0.0, "f": 1.5, "texto": "E aí pessoal, tudo bem?"}, {"i": 1.8, "f": 6.0, "texto": "Hoje eu mostro o segredo."},
+              {"i": 6.2, "f": 20.0, "texto": "Funciona assim."}]
+    assert editor.frases_do_gancho(frases, 20.0) == 1
+    # zoom alternado nos cortes secos e nenhum trecho parado maior que o limite
+    ap = [{"inicio": a, "fim": b} for a, b in [(0, 2), (2, 4.5), (4.5, 7), (7, 20)]]
+    zooms = editor.zooms_de_ritmo(ap, [], [], 20.0)
+    assert any(z["label"] == "Zoom no corte seco" and z["inicio"] == 2 for z in zooms)
+    assert any(z["label"] == "Zoom de ritmo" for z in zooms)

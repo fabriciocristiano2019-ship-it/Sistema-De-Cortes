@@ -6,7 +6,7 @@ palavra com o seu tempo, para a que está sendo falada acender.
 """
 import re
 
-from .. import texto, timeline
+from .. import editor, texto, timeline
 
 AGENTE = "jocasta"
 MAX_CARACTERES = 22
@@ -67,6 +67,8 @@ def executar(ctx):
         oi, of = cortes.para_saida(w["i"]), cortes.para_saida(w["f"])
         if oi is None and of is None:
             continue                                     # dita num trecho que foi cortado
+        if editor.e_vicio(w["p"]):
+            continue                                     # "hum", "ahn": não vira legenda
         oi = oi if oi is not None else cortes.para_saida_proximo(w["i"])
         of = of if of is not None else cortes.para_saida_proximo(w["f"])
         if of - oi < 0.04:

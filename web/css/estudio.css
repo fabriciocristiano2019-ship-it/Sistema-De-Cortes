@@ -416,3 +416,49 @@ body { background: radial-gradient(1200px 600px at 50% -10%, rgba(122, 44, 255, 
 :root[data-rgb="desligado"] .topo::after, :root[data-rgb="desligado"] .linha-tempo::before { display: none; }
 :root[data-rgb="desligado"] .botao.principal { animation: none; background: #7a2cff; }
 :root[data-rgb="desligado"] .marca span { animation: none; background: none; color: var(--texto); -webkit-text-fill-color: currentColor; }
+
+/* ---- Barra do topo (versão profissional) --------------------------------
+   Três blocos: marca e projeto | estado | ações. Tudo com 34 px de altura,
+   ícones de traço fino, botões de texto discretos e um só botão principal. */
+.topo { gap: 14px; padding: 0 16px; }
+.marca { gap: 10px; min-width: 0; }
+.marca-icone { width: 30px; height: 30px; flex: none; filter: drop-shadow(0 0 10px rgba(122, 44, 255, .45)); }
+.marca svg.marca-icone rect { fill: url(#rgb-marca); }
+.marca-texto { display: grid; line-height: 1.15; min-width: 0; }
+.marca-texto strong { font-size: 14px; font-weight: 700; letter-spacing: .01em; color: var(--texto); }
+.marca-texto #projeto-nome { font-size: 11.5px; color: var(--apagado); max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topo > .status { margin-right: auto; height: 26px; padding: 0 11px; border: 1px solid var(--linha); background: rgba(255, 255, 255, .03); }
+.acoes { gap: 10px; }
+.acoes svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.acoes .botao, .acoes .grupo { height: 34px; }
+.botao { gap: 7px; padding: 0 13px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--texto); transition: background .15s, border-color .15s, color .15s, box-shadow .15s; }
+.botao.discreto { background: transparent; border-color: transparent; color: var(--apagado); padding: 0 10px; }
+.botao.discreto:hover { background: rgba(255, 255, 255, .06); color: var(--texto); border-color: transparent; box-shadow: none; }
+.botao.discreto[aria-pressed="true"] { background: rgba(0, 213, 255, .1); color: #bff4ff; border-color: rgba(0, 213, 255, .35); }
+.botao.secundario { background: rgba(255, 255, 255, .04); border-color: #2f3252; }
+.botao.secundario:hover { border-color: #7a2cff; background: rgba(122, 44, 255, .12); }
+.botao.principal { padding: 0 16px; background: linear-gradient(135deg, #7a2cff 0%, #3d6bff 55%, #00b8ff 100%); animation: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08) inset, 0 6px 18px rgba(80, 60, 255, .35); }
+.botao.principal:hover:not(:disabled) { filter: brightness(1.12); box-shadow: 0 0 0 1px rgba(255, 255, 255, .14) inset, 0 8px 24px rgba(80, 60, 255, .5); }
+.botao.principal:disabled { filter: grayscale(.6); opacity: .5; }
+.botao.icone { width: 34px; padding: 0; justify-content: center; background: transparent; border-color: transparent; color: var(--apagado); }
+.botao.icone:hover { background: rgba(255, 255, 255, .06); color: var(--texto); box-shadow: none; border-color: transparent; }
+.botao.icone[aria-pressed="true"] { color: #bff4ff; background: rgba(0, 213, 255, .1); }
+.grupo-botoes { display: flex; align-items: center; gap: 2px; }
+.divisor { width: 1px; height: 22px; background: var(--linha); }
+.grupo.velocidade { align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--linha); border-radius: 10px; background: rgba(255, 255, 255, .02); overflow: visible; }
+.grupo-rotulo { padding: 0 8px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fraco); }
+.grupo.velocidade button { height: 26px; min-width: 32px; padding: 0 8px; border: 0; border-radius: 7px; background: transparent; color: var(--apagado); font-size: 12.5px; font-weight: 600; }
+.grupo.velocidade button + button { border-left: 0; }
+.grupo.velocidade button:hover { color: var(--texto); background: rgba(255, 255, 255, .05); }
+.grupo.velocidade button[aria-pressed="true"] { background: var(--elevado); color: var(--texto); box-shadow: 0 0 0 1px #34375c inset; }
+.grupo.velocidade .com-icone { display: inline-flex; align-items: center; gap: 5px; margin-left: 2px; }
+.grupo.velocidade .com-icone svg { width: 13px; height: 13px; }
+:root[data-rgb="desligado"] .botao.principal { background: #6d3df5; box-shadow: none; }
+@media (max-width: 1450px) {
+  .grupo-botoes .botao span, .grupo-rotulo { display: none; }
+  .grupo-botoes .botao { width: 34px; padding: 0; justify-content: center; }
+}
+@media (max-width: 1180px) {
+  .botao.secundario span, .botao.principal span, .grupo.velocidade .com-icone span { display: none; }
+}
+.marca-texto #projeto-nome { background: none; -webkit-text-fill-color: currentColor; animation: none; }

@@ -7,7 +7,7 @@ sai na frente do dono, um corte de tesoura por vez.
 """
 import json
 
-from .. import llm, texto, timeline
+from .. import editor, llm, texto, timeline
 from ..config import FPS
 
 AGENTE = "karen"
@@ -64,13 +64,17 @@ def _heuristica(frases, total):
 
 
 def _com_llm(ctx, frases):
-    sistema = ("Você é roteirista de vídeos curtos verticais em português do Brasil. Responda só com JSON.")
+    sistema = ("Você é um editor profissional de vídeos curtos verticais (TikTok, Reels, Shorts) em português "
+               "do Brasil. Pensa em gancho nos 3 primeiros segundos, ritmo rápido, uma ideia por assunto e um final "
+               "que fecha. Títulos curtos e fortes, sem clickbait mentiroso. Responda só com JSON.")
     pedido = (
         "Divida a fala abaixo em 3 a 7 seções por assunto, na ordem. Para cada seção: titulo (até 4 palavras), "
         "frases (lista dos ids, em ordem, cobrindo todas as frases), resumo (1 frase), palavras_chave (até 3, "
         "palavras que aparecem na fala), enfase (até 2 palavras faladas que merecem um selo na tela). "
         "Escreva também abertura: 2 linhas curtas (até 5 palavras cada) para o título que aparece nos "
-        "primeiros segundos, e destaque: a palavra da abertura que deve ficar colorida.\n"
+        "primeiros segundos: é o gancho, tem que dar vontade de assistir até o fim (promessa, número, "
+        "curiosidade ou dor de quem assiste), sem saudação. E destaque: a palavra da abertura que deve "
+        "ficar colorida.\n"
         'Formato: {"abertura": ["...", "..."], "destaque": "...", "secoes": [{"titulo": "...", "frases": ["f1"], '
         '"resumo": "...", "palavras_chave": ["..."], "enfase": ["..."]}]}\n\nFala:\n'
         + json.dumps([{"id": f["id"], "texto": f["texto"]} for f in frases], ensure_ascii=False)
@@ -138,7 +142,7 @@ def executar(ctx):
     frases = texto.frases(palavras) if palavras else [
         {"id": f"f{k + 1}", "i": a, "f": b, "texto": f"Trecho {k + 1}", "palavras": []} for k, (a, b) in enumerate(fala)]
     origem = "heurística local"
-    abertura, destaque = _abertura(frases)
+    abertura, destaque = _abertura(frases[editor.frases_do_gancho(frases, dur):] if palavras else frases)
     try:
         if not palavras:
             raise llm.LLMIndisponivel("sem transcrição")
@@ -183,17 +187,39 @@ def executar(ctx):
     mantidas = [s for s in secoes if s["id"] in manter_ids]
     manter = [(s["fonte_i"], s["fonte_f"]) for s in mantidas]
 
+    # olhar de editor: sem saudação no começo e sem vícios de fala ("hum", "ahn")
+    palavras_corte, vicios = editor.tirar_vicios(palavras)
+    n_saudacao = editor.frases_do_gancho(frases, dur) if palavras else 0
+    inicio_gancho = frases[n_saudacao]["i"] if n_saudacao else 0.0
+    if n_saudacao:
+        palavras_corte = [w for w in palavras_corte if w["i"] >= inicio_gancho - 0.05]
+        saudacao = " ".join(f["texto"] for f in frases[:n_saudacao])
+        ctx.log(f"Gancho direto: a saudação “{saudacao[:60]}” sai, o vídeo abre em “{frases[n_saudacao]['texto'][:50]}”.",
+                "ok", AGENTE)
+    if vicios:
+        ctx.log(f"{len(vicios)} vício(s) de fala viram corte seco: "
+                + ", ".join(sorted({texto.limpar_palavra(w['p']).lower() for w in vicios}))[:80] + ".", "ok", AGENTE)
+
     # o take bruto vai para a linha do tempo, depois vem a tesoura
     ctx.tarefa(AGENTE, "Colocando o vídeo bruto na linha do tempo")
     ctx.ev("bruto", AGENTE, duracao=dur, de={"cartao": "bruto", "item": "principal"})
-    regioes = _regioes(palavras, fala, manter, p, dur)
+    if n_saudacao:
+        manter = [(max(a, inicio_gancho - 0.05), b) for a, b in manter if b > inicio_gancho]
+    regioes = _regioes(palavras_corte, fala, manter, p, dur)
     ctx.tarefa(AGENTE, "Cortando os silêncios")
     fora = lambda a, b: not any(a < y and b > x for x, y in manter)   # noqa: E731
     ant = 0.0
     n_cortes, tirado = 0, 0.0
     for a, b in regioes + [(q(dur), q(dur))]:
         if a - ant >= 1.5 / FPS:
-            motivo = "fora do roteiro" if fora(ant, a) and len(manter) < len(secoes) else "silêncio"
+            if any(ant <= w["i"] < a for w in vicios):
+                motivo = "vício de fala"
+            elif a <= inicio_gancho + 0.05 and n_saudacao:
+                motivo = "saudação"
+            elif fora(ant, a) and len(manter) < len(secoes):
+                motivo = "fora do roteiro"
+            else:
+                motivo = "silêncio"
             ctx.ev("corte", AGENTE, ini=round(ant, 3), fim=round(a, 3), motivo=motivo)
             n_cortes += 1
             tirado += a - ant
@@ -219,7 +245,7 @@ def executar(ctx):
     for s in mantidas:
         ctx.ev("secao", AGENTE, secao=s, de={"cartao": "roteiro", "item": s["id"]})
     tl["roteiro"].update({"titulo": abertura, "destaque": destaque, "secoes": mantidas, "origem": origem,
-                          "gancho": frases[0]["texto"] if frases else ""})
+                          "gancho": frases[n_saudacao]["texto"] if frases else ""})
     ctx.cartao(AGENTE, "bruto", "Material bruto", estado="fechar")
     ctx.cartao(AGENTE, "roteiro", "Roteiro por assunto", estado="fechar")
     return f"{len(mantidas)} assuntos · {n_cortes} cortes · {cortes.duracao:.0f} s"

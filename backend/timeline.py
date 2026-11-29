@@ -31,9 +31,9 @@ PROJETO_PADRAO = {
     "idioma": "pt",
     "duracao_alvo": None,          # segundos; None mantém todas as partes, só corta os silêncios
     "cortar_silencios": True,
-    "silencio_min": 0.45,          # pausas maiores que isto são cortadas
+    "silencio_min": 0.35,          # pausas maiores que isto são cortadas (ritmo de short)
     "cortes": {"quantidade": 1, "duracao": 45},   # >1: a A.I.D.A. tira essa quantidade de vídeos curtos de um vídeo longo
-    "respiro": 0.12,               # folga mantida em volta da fala
+    "respiro": 0.10,               # folga mantida em volta da fala
     "estilo": {
         "legenda": "bloco",        # bloco | impacto | neon | limpo
         "cor": "natural",          # natural | quente | frio | vibrante | pb

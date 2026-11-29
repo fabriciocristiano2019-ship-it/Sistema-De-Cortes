@@ -10,7 +10,7 @@ A nota é local (sem chave de API) e olha para o que costuma prender quem
 assiste: fala corrida, palavras fortes, os assuntos que mais aparecem no vídeo,
 um começo que puxa (pergunta, número, "você") e um final que fecha a frase.
 """
-from . import ffmpeg, texto, timeline
+from . import editor, ffmpeg, texto, timeline
 from .pipeline import s1_audio
 
 AGENTE = "aida"
@@ -43,11 +43,14 @@ def _nota(fs, chaves, alvo):
         gancho += 0.25
     if texto.comeca_com_marcador(primeira):          # "então…", "mas…" no começo pede contexto
         gancho -= 0.3
+    if editor.e_saudacao(primeira):                  # editor não abre um corte com "e aí pessoal"
+        gancho -= 0.8
+    vicios = sum(1 for w in ws if editor.e_vicio(w["p"]))
     fecha = 1.0 if fs[-1]["texto"].rstrip().endswith((".", "!", "?", "…")) else 0.0
     buracos = sum(max(0.0, b["i"] - a["f"] - 1.2) for a, b in zip(ws, ws[1:]))
     tamanho = 1.0 - min(1.0, abs(dur - alvo) / alvo)
     nota = (2.0 * densidade + 1.0 * cobertura + 0.35 * min(8, fortes) + 0.25 * min(10, assunto)
-            + 1.2 * gancho + 0.6 * fecha + 0.8 * tamanho - 0.4 * buracos)
+            + 1.2 * gancho + 0.6 * fecha + 0.8 * tamanho - 0.4 * buracos - 0.15 * min(10, vicios))
     return round(nota, 3), {"densidade": round(densidade, 2), "fortes": fortes, "assunto": assunto,
                             "gancho": round(gancho, 2), "fecha": bool(fecha)}
 

@@ -126,6 +126,21 @@ powershell -ExecutionPolicy Bypass -File .\instalar-economia-tokens.ps1
 Ele instala o Caveman, o RTK e o Headroom e pergunta antes de mexer nas configurações. Os detalhes
 estão em `.claude/skills/LEIA-ME.md`.
 
+## O olhar de editor profissional
+
+O sistema edita seguindo as regras de um editor de shorts (`backend/editor.py`):
+
+- **Gancho nos 3 primeiros segundos:** a saudação do começo ("E aí pessoal, tudo bem?") sai e o vídeo abre direto no conteúdo.
+- **Sem vícios de fala:** "hum", "ahn", "éé" e pausas acima de 0,35 s viram corte seco.
+- **Ritmo:** zoom alternado em cada corte seco (esconde o pulo da imagem), zoom em cada assunto novo, cenas de apoio e selos. Nenhum trecho fica mais de 4,5 s sem mudar a imagem.
+- **Legenda curta:** poucas palavras por vez, em maiúsculas, com a palavra falada acesa.
+- **Duração de short:** o ideal é até 60 s.
+- **Final fechado:** o vídeo termina numa frase completa.
+- **Áudio:** voz na frente, trilha baixa que abaixa na fala, -14 LUFS.
+
+A conferência, antes de renderizar, mostra cada regra com ✓ ou com o que falta.
+No modo cortes, a A.I.D.A. também evita abrir um corte com saudação ou com vícios de fala.
+
 ## Configuração (`.env`)
 
 Copie `.env.example` para `.env`. Nada é obrigatório.

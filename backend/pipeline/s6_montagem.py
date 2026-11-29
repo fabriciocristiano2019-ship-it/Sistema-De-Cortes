@@ -2,10 +2,10 @@
 
 Põe os acabamentos na faixa Destaques (título de abertura, zoom quando começa
 um assunto novo, selos nas palavras fortes, carimbo nas pesadas, flash +
-whoosh em cada troca de cena) e depois confere a edição como um editor de
-verdade faria antes de renderizar.
+whoosh em cada troca de cena, zoom alternado nos cortes secos para dar ritmo)
+e depois confere a edição com as regras de editor profissional (backend/editor.py).
 """
-from .. import texto, timeline
+from .. import editor, texto, timeline
 
 AGENTE = "vision"
 CORES_SELO = ["#ffd23f", "#3ddc97", "#22d3ee", "#ff9f43", "#ff5fa2"]
@@ -38,6 +38,13 @@ def executar(ctx):
         if prox - t >= 0.8:
             fx.append({"tipo": "zoom", "inicio": round(t, 3), "fim": round(prox, 3), "escala": 1.12,
                        "label": f"Zoom: {s['titulo']}"})
+
+    # ritmo de editor: zoom alternado nos cortes secos e nenhum trecho parado demais
+    ocupados = [(f["inicio"], f["fim"]) for f in fx if f["tipo"] in ("zoom", "titulo")]
+    ritmo = editor.zooms_de_ritmo(timeline.faixa(tl, "apresentador")["clipes"], cenas, ocupados, dur)
+    fx += ritmo
+    if ritmo:
+        ctx.log(f"Ritmo de short: {len(ritmo)} zoom(s) nos cortes secos e nos trechos parados.", "ok", AGENTE)
 
     palavras = _palavras_saida(tl)
     ultimo_selo, carimbos, ja_selados = -10.0, 0, set()
@@ -108,4 +115,4 @@ def conferir(tl):
          + f", trilha {tl['audio']['musica_db']:.0f} dB, abaixando na fala"},
         {"id": "duracao", "label": "Duração final", "ok": dur > 1,
          "detalhe": f"{dur:.1f} s em 1080×1920, 30 fps"},
-    ]
+    ] + editor.regras_da_conferencia(tl)

@@ -6,7 +6,7 @@
   "idioma": "pt",
   "duracao_alvo": null,
   "cortar_silencios": true,
-  "silencio_min": 0.45,
+  "silencio_min": 0.35,
   "estilo": {"legenda": "bloco", "cor": "natural", "palavras_por_legenda": 3, "maiusculas": true,
              "barra_progresso": true, "titulo_abertura": true},
   "audio": {"voz_db": 0, "musica_db": -16, "ducking": true, "loudnorm": true, "alvo_lufs": -14, "trilha": "auto"},

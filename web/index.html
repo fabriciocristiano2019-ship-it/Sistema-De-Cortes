@@ -11,28 +11,59 @@
 <body>
   <header class="topo">
     <div class="marca">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="rgb-marca" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff0055"/><stop offset=".5" stop-color="#7a2cff"/><stop offset="1" stop-color="#00d5ff"/></linearGradient></defs><rect x="6" y="2" width="20" height="28" rx="5"/><circle cx="16" cy="16" r="5"/></svg>
-      <span>Sistema de Cortes</span>
+      <svg class="marca-icone" viewBox="0 0 32 32" aria-hidden="true">
+        <defs><linearGradient id="rgb-marca" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2d75"/><stop offset=".55" stop-color="#7a2cff"/><stop offset="1" stop-color="#00c8ff"/></linearGradient></defs>
+        <rect x="1" y="1" width="30" height="30" rx="8" fill="url(#rgb-marca)"/>
+        <path d="M11.5 9.5l11 6.5-11 6.5z" fill="#fff"/>
+      </svg>
+      <div class="marca-texto">
+        <strong>Sistema de Cortes</strong>
+        <span id="projeto-nome">Carregando…</span>
+      </div>
     </div>
-    <div class="projeto">
-      <span id="projeto-nome">Carregando…</span>
-      <span id="status" class="status" data-estado="parado"><i></i><b>Parado</b></span>
-    </div>
-    <div class="acoes">
-      <div class="velocidade" role="group" aria-label="Velocidade da animação">
+    <span id="status" class="status" data-estado="parado"><i></i><b>Parado</b></span>
+
+    <nav class="acoes" aria-label="Ações">
+      <div class="grupo velocidade" role="group" aria-label="Velocidade das animações">
+        <span class="grupo-rotulo">Velocidade</span>
         <button type="button" data-vel="1" aria-pressed="true">1×</button>
         <button type="button" data-vel="2">2×</button>
         <button type="button" data-vel="4">4×</button>
-        <button type="button" id="pular" title="Mostrar o resultado sem animar">Pular</button>
+        <button type="button" id="pular" class="com-icone" title="Mostrar o resultado sem animar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l9 7-9 7z"/><path d="M18 5v14"/></svg><span>Pular</span>
+        </button>
       </div>
-      <button type="button" class="botao" id="abrir-grafo" aria-pressed="false" title="O mapa do código do sistema (CodeGraph)">Cérebro</button>
-      <button type="button" class="botao" id="rever">Rever a edição</button>
-      <button type="button" class="botao" id="demo">Demonstração</button>
-      <label class="botao" id="novo-video">Novo vídeo<input type="file" accept="video/*" hidden></label>
-      <button type="button" class="botao principal" id="renderizar">Renderizar .mp4</button>
-      <button type="button" class="botao icone" id="tela-cheia" aria-pressed="false" title="Tela cheia (tecla F)" aria-label="Tela cheia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-      <button type="button" class="botao icone" id="abrir-config" title="Configurações" aria-label="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
-    </div>
+
+      <div class="grupo-botoes">
+        <button type="button" class="botao discreto" id="abrir-grafo" aria-pressed="false" title="O mapa do código do sistema (CodeGraph)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5A3 3 0 0 0 6.5 6.5v.3A3 3 0 0 0 4.5 9.6a3 3 0 0 0 .6 4.9 3 3 0 0 0 2.9 4 3 3 0 0 0 1.5 1.9V3.5z"/><path d="M14.5 3.5a3 3 0 0 1 3 3v.3a3 3 0 0 1 2 2.8 3 3 0 0 1-.6 4.9 3 3 0 0 1-2.9 4 3 3 0 0 1-1.5 1.9V3.5z"/><path d="M9.5 9h-2M14.5 9h2M9.5 14H8M14.5 14H16"/></svg><span>Cérebro</span>
+        </button>
+        <button type="button" class="botao discreto" id="rever" title="Repetir a edição do começo, como aconteceu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/></svg><span>Rever</span>
+        </button>
+        <button type="button" class="botao discreto" id="demo" title="Editar o vídeo de demonstração (sem chave de API)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.6l5 3.4-5 3.4z"/></svg><span>Demonstração</span>
+        </button>
+      </div>
+
+      <span class="divisor" aria-hidden="true"></span>
+
+      <label class="botao secundario" id="novo-video" title="Subir um vídeo para editar (ou arraste para a prévia)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg><span>Novo vídeo</span><input type="file" accept="video/*" hidden>
+      </label>
+      <button type="button" class="botao principal" id="renderizar" title="Gerar o vídeo final .mp4 (1080×1920)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9h17M8 5l-1.5 4M13 5l-1.5 4M18 5l-1.5 4"/></svg><span>Renderizar</span>
+      </button>
+
+      <span class="divisor" aria-hidden="true"></span>
+
+      <button type="button" class="botao icone" id="tela-cheia" aria-pressed="false" title="Tela cheia (tecla F)" aria-label="Tela cheia">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <button type="button" class="botao icone" id="abrir-config" title="Configurações" aria-label="Configurações">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </nav>
   </header>
 
   <aside class="coluna esquerda" aria-label="Etapas e código">
