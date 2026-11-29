@@ -16,6 +16,8 @@ editam o vídeo na frente dele em http://localhost:3010.
   quando não há outro (ex.: FFmpeg, LUFS, nomes de programas) ou quando a ferramenta exige inglês
   (os pedidos ao earshot em `backend/efeitos.py`). Nomes novos de funções e variáveis em português.
   As skills de terceiros em `.claude/skills` ficam como vieram (licença e atualização).
+- **Na conversa com o dono, sempre em português**, inclusive os avisos curtos durante o trabalho
+  ("agora vou testar..."). Nada de frases em inglês no chat.
 - O programa é para computador (não celular). Respostas em português simples.
 - IAs novas do sistema ganham nomes de IAs da Marvel.
 - O OpenShorts antigo saiu do repositório (29/11/2026). Ele continua no histórico do git e não
