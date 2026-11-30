@@ -65,7 +65,7 @@ def formato(largura, altura, rosto):
     return "live" if rosto and largura / altura >= 1.2 and rosto[3] < ROSTO_LIVE else "cheio"
 
 
-def _escolher(cand, perfil, mexe_fora, mexe_dentro, limite, borda_no_alcance):
+def _escolher(cand, perfil, mexe_fora, mexe_dentro, limite, borda_no_alcance, base=0.0):
     """A borda da webcam num lado: posição da linha, 'borda' (do quadro) ou None.
 
     1. A primeira linha (do rosto para fora) em que, logo além dela, a imagem mexe e logo
@@ -78,6 +78,8 @@ def _escolher(cand, perfil, mexe_fora, mexe_dentro, limite, borda_no_alcance):
         fora, dentro = mexe_fora(c), mexe_dentro(c)
         if fora > limite and fora > dentro * 2 + 1:
             return c
+        if perfil[c] >= 0.9 and fora > max(dentro * 2.5, base + 1.5):
+            return c                     # moldura forte com o lado de fora bem mais agitado que a webcam
     fortes = [c for c in linhas if perfil[c] >= 0.9]
     if borda_no_alcance and not fortes:
         return "borda"
@@ -125,15 +127,15 @@ def achar_webcam(quadros, rosto):
     folga = 2
     alcance = {"topo": int(fh * 2.8), "fundo": int(fh * 4.0), "esq": int(fw * 3.5), "dir": int(fw * 3.5)}
     topo = _escolher([p for p in range(fy0 - fh // 8, fy0 - alcance["topo"], -1) if 0 <= p < h - 1], linhas,
-                     lambda p: mh(p - F1, p - F0 + 1), lambda p: mh(p + F0, p + F1), limite, fy0 - alcance["topo"] <= 2)
+                     lambda p: mh(p - F1, p - F0 + 1), lambda p: mh(p + F0, p + F1), limite, fy0 - alcance["topo"] <= 2, base)
     fundo = _escolher([p for p in range(fy1 + fh // 8, fy1 + alcance["fundo"]) if 0 <= p < h - 1], linhas,
                       lambda p: mh(p + F0, p + F1), lambda p: mh(p - F1, p - F0 + 1), limite,
-                      fy1 + alcance["fundo"] >= h - 3)
+                      fy1 + alcance["fundo"] >= h - 3, base)
     esq = _escolher([p for p in range(fx0 - fw // 8, fx0 - alcance["esq"], -1) if 0 <= p < w - 1], colunas,
-                    lambda p: mv(p - F1, p - F0 + 1), lambda p: mv(p + F0, p + F1), limite, fx0 - alcance["esq"] <= 2)
+                    lambda p: mv(p - F1, p - F0 + 1), lambda p: mv(p + F0, p + F1), limite, fx0 - alcance["esq"] <= 2, base)
     dir_ = _escolher([p for p in range(fx1 + fw // 8, fx1 + alcance["dir"]) if 0 <= p < w - 1], colunas,
                      lambda p: mv(p + F0, p + F1), lambda p: mv(p - F1, p - F0 + 1), limite,
-                     fx1 + alcance["dir"] >= w - 3)
+                     fx1 + alcance["dir"] >= w - 3, base)
     lados = [topo, fundo, esq, dir_]
     if sum(isinstance(v, (int, np.integer)) and not isinstance(v, bool) for v in lados) < 2:
         return None                    # sem moldura de webcam clara: fica o recorte justo no rosto
