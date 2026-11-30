@@ -156,9 +156,12 @@ export function desenharOnda(agulha = 0) {
   return ondaRevelada.voz < 1 || ondaRevelada.musica < 1;
 }
 
-// Som do vídeo: a modulação ao vivo (barras que sobem e descem com a voz e a trilha no ponto que está tocando)
-let nivelSuave = 0;
-export function desenharModulacao(t = 0) {
+// Som do vídeo: medidores em pé, como os de uma mesa de som. Cada canal acende os quadradinhos de
+// baixo para cima (verde, amarelo, vermelho no topo) e segura o pico por um instante.
+const CANAIS = [['VOZ', 'L'], ['VOZ', 'R'], ['TRILHA', 'L'], ['TRILHA', 'R'], ['EFEITOS', ''], ['MASTER', 'L'], ['MASTER', 'R']];
+const medidor = CANAIS.map(() => ({ v: 0, pico: 0, segura: 0 }));
+let ultimoQuadro = 0;
+export function desenharModulacao(t = 0, tocando = true) {
   const cv = $('#modulacao');
   if (!cv) return;
   const w = cv.clientWidth; const h = cv.clientHeight;
@@ -175,31 +178,69 @@ export function desenharModulacao(t = 0) {
     const i = Math.floor(Math.max(0, Math.min(0.999, tt / dur)) * o.picos.length);
     return (o.picos[i] || 0) / 100;
   };
-  const n = Math.max(16, Math.floor(w / 7));
-  const larg = w / n;
-  const grad = g.createLinearGradient(0, 0, w, 0);
-  grad.addColorStop(0, '#22d3ee'); grad.addColorStop(0.5, '#a855f7'); grad.addColorStop(1, '#ff3d8b');
-  g.fillStyle = grad;
+  // efeitos: acendem quando há corte de cena, selo, carimbo ou flash perto do tempo atual
+  const fx = S.tl ? (S.tl.faixas || []).filter((f) => f.id === 'destaques' || f.id === 'cenas').flatMap((f) => f.clipes) : [];
+  const efeito = fx.some((c) => Math.abs(t - c.inicio) < 0.25) ? 0.85 : 0;
+  const voz = amostra('voz', t);
+  const mus = amostra('musica', t) * (S.tl && S.tl.audio && S.tl.audio.ducking !== false && voz > 0.2 ? 0.45 : 0.75);
+  const lado = (x, k) => Math.min(1, x * (0.92 + 0.08 * Math.sin(t * 17 + k)));
+  const alvos = tocando ? [lado(voz, 1), lado(voz, 2), lado(mus, 3), lado(mus, 4), efeito,
+    lado(Math.max(voz, mus, efeito * 0.8), 5), lado(Math.max(voz, mus, efeito * 0.8), 6)] : CANAIS.map(() => 0);
+  const agora = performance.now();
+  const passo = Math.min(0.1, (agora - ultimoQuadro) / 1000 || 0.016);
+  ultimoQuadro = agora;
+  const n = CANAIS.length;
+  const rodape = 26;
+  const altura = h - rodape - 6;
+  const segs = 22;
+  const segH = altura / segs;
+  const grupoGap = 8;
+  const larg = (w - 8 - grupoGap * 3) / n;
+  let x = 4;
   let soma = 0;
-  for (let i = 0; i < n; i += 1) {
-    const d = (i - n / 2) / n;                                       // as barras do meio puxam o tempo atual
-    const voz = amostra('voz', t + d * 0.6);
-    const mus = amostra('musica', t + d * 0.9) * 0.6;
-    const forma = 0.55 + 0.45 * Math.sin((i / n) * Math.PI);          // mais alto no meio, como um espectro
-    const vibra = 0.78 + 0.22 * Math.sin(i * 1.7 + t * 11);
-    const v = Math.min(1, Math.max(voz, mus) * forma * vibra);
-    soma += v;
-    const hh = Math.max(2, v * (h - 10));
-    g.globalAlpha = 0.35 + 0.65 * v;
-    g.fillRect(i * larg + 1, (h - hh) / 2, Math.max(1.5, larg - 3), hh);
-  }
-  g.globalAlpha = 1;
-  g.fillStyle = 'rgba(255,255,255,.12)';
-  g.fillRect(0, h / 2 - 0.5, w, 1);
-  nivelSuave = nivelSuave * 0.8 + (soma / n) * 0.2;
+  CANAIS.forEach(([nome, lr], i) => {
+    if (i > 0 && CANAIS[i - 1][0] !== nome) x += grupoGap;
+    const m = medidor[i];
+    const alvo = alvos[i];
+    m.v = alvo > m.v ? alvo : Math.max(alvo, m.v - passo * 1.6);       // sobe na hora, desce devagar
+    if (m.v >= m.pico) { m.pico = m.v; m.segura = 0.6; } else if ((m.segura -= passo) <= 0) m.pico = Math.max(0, m.pico - passo * 0.5);
+    soma += m.v;
+    const acesos = Math.round(m.v * segs);
+    const picoSeg = Math.min(segs - 1, Math.round(m.pico * segs) - 1);
+    for (let k = 0; k < segs; k += 1) {
+      const frac = k / segs;
+      const cor = frac >= 0.85 ? [255, 61, 109] : frac >= 0.65 ? [255, 210, 63] : [61, 220, 151];
+      const ligado = k < acesos || (k === picoSeg && m.pico > 0.04);
+      g.fillStyle = `rgba(${cor.join(',')},${ligado ? 1 : 0.1})`;
+      if (ligado) { g.shadowColor = `rgba(${cor.join(',')},.6)`; g.shadowBlur = 4; } else g.shadowBlur = 0;
+      g.fillRect(x + 1.5, 6 + altura - (k + 1) * segH + 1, larg - 4, segH - 2);
+    }
+    g.shadowBlur = 0;
+    g.fillStyle = 'rgba(236,238,251,.55)';
+    g.font = '9px Inter, sans-serif';
+    g.textAlign = 'center';
+    if (lr) g.fillText(lr, x + larg / 2 - 1, h - rodape + 10);
+    if (!lr || lr === 'L') {
+      g.fillStyle = 'rgba(236,238,251,.85)';
+      g.font = '600 9px Inter, sans-serif';
+      const centro = lr ? x + larg : x + larg / 2 - 1;
+      g.fillText(nome, centro, h - 4);
+    }
+    x += larg;
+  });
+  g.textAlign = 'start';
   const nivel = $('#nivel-som');
-  if (nivel) nivel.textContent = dur ? `${Math.round(nivelSuave * 100)}%` : '–';
+  if (nivel) nivel.textContent = dur ? `${Math.round((medidor[5].v + medidor[6].v) * 50)}%` : '–';
 }
+
+// Os medidores continuam caindo suavemente mesmo com o vídeo parado.
+let tempoMedidor = 0;
+let mudouEm = 0;
+export function tempoDaModulacao(t) { if (t !== tempoMedidor) mudouEm = performance.now(); tempoMedidor = t; }
+(function animarMedidores() {
+  requestAnimationFrame(animarMedidores);
+  if (!document.hidden && $('#modulacao')) desenharModulacao(tempoMedidor, performance.now() - mudouEm < 250);   // parado: os medidores caem
+})();
 
 let ajusteTimer = null;
 function enviarAjuste(grupo, chave, valor) {
