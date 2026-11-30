@@ -11,6 +11,7 @@ import { abrirInspetor } from './inspetor.js';
 import { montarGrafo } from './grafo.js';
 import * as cortes from './cortes.js';
 import { montarConfig } from './config.js';
+import { montarSons } from './sons.js';
 
 const ESTADOS = { parado: 'Parado', preparando: 'Preparando', rodando: 'Editando ao vivo', pronto: 'Pronto', erro: 'Erro' };
 
@@ -85,6 +86,7 @@ async function iniciar() {
   pv.montarPreview({ mudouTempo: (t) => { lt.moverAgulha(t); if (!ondaAnimando) pn.desenharOnda(t); } });
   ag.montarAgentes();
   montarGrafo();
+  montarSons();
   montarConfig();
   cortes.montarCortes({
     rodar: async () => {

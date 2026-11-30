@@ -6,10 +6,11 @@ import { S } from './store.js';
 import { $, aviso } from './util.js';
 import { api } from './api.js';
 import * as pv from './preview.js';
+import * as sons from './sons.js';
 import * as dr from './diretor.js';
 
 const CHAVE = 'sistema.config';
-const PADRAO = { volume: 80, rgb: 'ligado', zoom: 100, velocidade: 1 };
+const PADRAO = { volume: 80, sons: 60, rgb: 'ligado', zoom: 100, velocidade: 1 };
 let cfg = { ...PADRAO };
 
 function ler() {
@@ -21,6 +22,7 @@ function gravar() {
 
 function aplicarTela() {
   pv.volume(cfg.volume / 100);
+  sons.volume((cfg.sons ?? PADRAO.sons) / 100);
   document.documentElement.dataset.rgb = cfg.rgb;
   document.documentElement.style.zoom = cfg.zoom === 100 ? '' : String(cfg.zoom / 100);
   dr.velocidade(Number(cfg.velocidade));
@@ -42,6 +44,8 @@ function preencher() {
   const j = $('#janela-config');
   j.querySelector('#cfg-volume').value = cfg.volume;
   j.querySelector('#cfg-volume-valor').textContent = `${cfg.volume}%`;
+  j.querySelector('#cfg-sons').value = cfg.sons ?? PADRAO.sons;
+  j.querySelector('#cfg-sons-valor').textContent = `${cfg.sons ?? PADRAO.sons}%`;
   j.querySelector(`[name=cfg-rgb][value="${cfg.rgb}"]`).checked = true;
   j.querySelector('#cfg-zoom').value = String(cfg.zoom);
   j.querySelector('#cfg-velocidade').value = String(cfg.velocidade);
@@ -76,6 +80,12 @@ export function montarConfig() {
     j.querySelector('#cfg-volume-valor').textContent = `${cfg.volume}%`;
     aplicarTela(); gravar();
   });
+  j.querySelector('#cfg-sons').addEventListener('input', (e) => {
+    cfg.sons = Number(e.target.value);
+    j.querySelector('#cfg-sons-valor').textContent = `${cfg.sons}%`;
+    aplicarTela(); gravar();
+  });
+  j.querySelector('#cfg-sons').addEventListener('change', () => sons.tocar('pop'));   // amostra do volume
   j.querySelectorAll('[name=cfg-rgb]').forEach((r) => r.addEventListener('change', (e) => { cfg.rgb = e.target.value; aplicarTela(); gravar(); }));
   j.querySelector('#cfg-zoom').addEventListener('change', (e) => { cfg.zoom = Number(e.target.value); aplicarTela(); gravar(); });
   j.querySelector('#cfg-velocidade').addEventListener('change', (e) => { cfg.velocidade = Number(e.target.value); aplicarTela(); gravar(); });

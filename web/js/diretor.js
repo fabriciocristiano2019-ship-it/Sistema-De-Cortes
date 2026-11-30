@@ -10,6 +10,7 @@ import * as lt from './timeline.js';
 import * as pv from './preview.js';
 import * as pn from './paineis.js';
 import * as cortes from './cortes.js';
+import * as sons from './sons.js';
 
 const fila = [];
 let ocupado = false;
@@ -58,6 +59,7 @@ export function enfileirar(ev) {
 export async function reproduzir(eventos) {
   fila.length = 0;
   replay = true;
+  sons.silenciar(true);
   cards.fecharTodos();
   $('#terminal').replaceChildren();
   for (const ev of eventos) fila.push(ev);
@@ -78,7 +80,7 @@ async function processar() {
     if (!fila.length || ev.id === pularAte) ui.tudo();
   }
   ocupado = false;
-  if (replay) { replay = false; ui.tudo(); }
+  if (replay) { replay = false; sons.silenciar(false); ui.tudo(); }
   ag.repousar();
 }
 
@@ -100,6 +102,7 @@ async function tocar(ev) {
     case 'execucao': {
       aplicar(ev);
       if (ev.estado === 'inicio') {
+        sons.tocar('inicio');
         if ((ev.etapas || [])[0] === 'audio') { cards.fecharTodos(); $('#terminal').replaceChildren(); animouCortes = 0; legendasNaTela = 0; pv.mostrarFinal(false); }
         ag.falar(ev.etapas.length > 1 ? `Vou editar este vídeo em ${ev.etapas.length} etapas. Acompanhe aqui.` : 'Renderizando de novo com as suas mudanças.');
         ag.tarefa('jarvis', 'Distribuindo o trabalho', true);
@@ -175,6 +178,7 @@ async function tocar(ev) {
     case 'palavras': {
       aplicar(ev);
       const ultimo = cards.transcrever(ev.palavras);
+      sons.tocar('tique');
       if (ultimo) { const r = ultimo.getBoundingClientRect(); ag.mover(a, r.right + 6, r.top + 6, D(220), 0.05); }
       if (!S.tl || !S.tl.cortes || !S.tl.cortes.length) { pv.irPara(ev.ate); pv.rotular(`${nomeAg(a)} ouvindo ${tempo(ev.ate, false)}`); }
       await sleep(D(Math.min(900, 60 * ev.palavras.length)));
@@ -220,6 +224,7 @@ async function tocar(ev) {
         pv.irPara(ev.ini);
         ag.tarefa(a, `Cortando ${(ev.fim - ev.ini).toFixed(1)} s de ${ev.motivo}`, true);
         await sleep(D(260));
+        sons.tocar('tesoura');
         ag.clique(p.x, p.y, S.meta.agentes[a].cor);
       }
       lt.mostrarCorte(null);
@@ -335,7 +340,7 @@ async function tocar(ev) {
       pv.rotular(null);
       pn.atualizarExportacao();
       pn.atualizarEtapas();
-      if (!replay) pv.mostrarFinal(true);
+      if (!replay) { pv.mostrarFinal(true); sons.tocar('pronto'); }
       return;
     }
     case 'estado': {

@@ -72,6 +72,11 @@ campo "Nome do jogo" da janela Novo vídeo, ou do nome do arquivo/fala), gancho 
 descrição e hashtags com o jogo (modelo do .env, ou regras locais sem modelo). Fica em `output/<vídeo>.txt`
 e aparece na tela com os botões "Copiar título" e "Copiar tudo" (também em cada corte da lista).
 
+Sons do sistema (`web/js/sons.js`): cliques e passadas gerados no navegador (Web Audio, sem arquivo),
+no estilo do vídeo de referência: clique nos botões e quando um agente clica, passada quando algo voa,
+pop quando um bloco cai na linha do tempo, tesoura nos cortes, tique na transcrição, som de início e de
+vídeo pronto. Volume em Configurações > Áudio > "Sons do sistema" (0 desliga); mudo no replay.
+
 Modo cortes: com `quantidade` > 1, a A.I.D.A. (`backend/cortes.py`) transcreve o vídeo inteiro,
 escolhe os N melhores trechos e roda todas as etapas em cada um (`SESSAO._cortes`). A duração pedida vale
 para o vídeo final, já sem as pausas (`cortes.Editado` faz a mesma conta da tesoura da etapa 2). Cada corte vira um

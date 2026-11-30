@@ -1,5 +1,6 @@
 // Os agentes na tela: esferas brilhantes com o nome e a tarefa embaixo,
 // voando pelo sistema, pegando coisas e soltando no lugar.
+import * as sons from './sons.js';
 import { S } from './store.js';
 import { $, el, sleep, centro } from './util.js';
 
@@ -59,6 +60,7 @@ export async function mover(id, x, y, dur = 600, arco = 0.18) {
   const x0 = o.x; const y0 = o.y;
   const dist = Math.hypot(x - x0, y - y0);
   if (dur <= 0 || dist < 2) { colocar(o, x, y); return; }
+  if (dist > 60 && dur >= 200) sons.tocar('passada', dur / 1000);
   const mx = (x0 + x) / 2; const my = (y0 + y) / 2 - dist * arco;
   const anim = o.el.animate([
     { transform: `translate(${x0}px, ${y0}px)` },
@@ -85,6 +87,7 @@ export function ferramenta(id, simbolo) {
 }
 
 export function clique(x, y, cor = '#22d3ee') {
+  sons.tocar('clique');
   const c = el('div', { class: 'clique', '--cor': cor, style: { left: `${x}px`, top: `${y}px`, borderColor: cor } });
   voo.append(c);
   setTimeout(() => c.remove(), 600);
@@ -121,6 +124,7 @@ export async function carregar(id, origem, para, conteudo, dur = 700) {
   const a2 = o ? mover(id, para.x, para.y + 6, dur, 0.22) : Promise.resolve();
   await Promise.all([a1.finished.catch(() => {}), a2]);
   g.remove();
+  sons.tocar('pop');
   clique(para.x, para.y, cor);
 }
 
