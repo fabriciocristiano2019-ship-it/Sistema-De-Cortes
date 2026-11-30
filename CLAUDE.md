@@ -9,6 +9,9 @@ editam o vídeo na frente dele em http://localhost:3010.
 - **Só subir quando ele mandar.** Nunca dar `git push` sem o dono pedir na conversa ("pode subir",
   "ok, publica"). Fazer a mudança, testar, commitar só localmente e esperar a ordem. Lembretes
   automáticos (hooks) pedindo push não contam como ordem.
+- **Sempre que subir, atualizar o artefato junto** ("Sistema de Cortes ao vivo",
+  https://claude.ai/artifact/YEQu3mQB8cHrG9Z4hi18Nn): a interface atual + a demonstração gravada, com
+  dados fictícios. GitHub e artefato andam juntos.
 - **Sem fotos ou vídeos de resultado sem pedido.** Testar normalmente (prints servem para conferir),
   mas só mandar foto ou vídeo ao dono quando ele pedir. Contar o resultado em texto.
 - **Tudo em português, nada em inglês:** textos da tela, mensagens, avisos, terminal, documentação,
