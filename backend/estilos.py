@@ -42,7 +42,7 @@ CORES = {
 
 # Onde cada coisa fica no quadro 1080x1920 (frações da altura/largura).
 LAYOUT = {
-    "legenda_y": 0.705,          # centro do bloco de legenda
+    "legenda_y": 0.80,           # centro do bloco de legenda: no rodapé, logo acima da área dos botões do Reels/Shorts
     "legenda_largura": 0.84,
     "selo_y": 0.255,
     "titulo_y": 0.085,
