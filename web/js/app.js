@@ -69,7 +69,7 @@ async function enviar(arquivo) {
   try {
     await api.enviar(arquivo, 'video', (f) => aviso(`Enviando ${arquivo.name}… ${Math.round(f * 100)}%`, false, 600000));
     aviso(escolha.quantidade > 1 ? `Vídeo recebido. A A.I.D.A. vai escolher ${escolha.quantidade} cortes.` : 'Vídeo recebido. Os agentes vão começar.');
-    await api.rodar({ cortes: escolha });
+    await api.rodar({ cortes: { quantidade: escolha.quantidade, duracao: escolha.duracao }, jogo: escolha.jogo });
   } catch (e) { aviso(e.message, true, 8000); }
 }
 

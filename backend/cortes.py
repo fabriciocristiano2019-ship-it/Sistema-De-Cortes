@@ -215,6 +215,7 @@ def sub_projeto(projeto, plano):
     sub["nome"] = f"{projeto['nome']} · corte {plano['n']}"
     sub["entrada"] = plano["arquivo"]
     sub["transcricao"] = plano["transcricao"]
+    sub["n_corte"] = plano["n"]                  # cortes do mesmo vídeo ganham ganchos diferentes
     sub["cortes"] = {"quantidade": 1, "duracao": projeto.get("cortes", {}).get("duracao", 45)}
     sub["duracao_alvo"] = None
     sub.pop("demo", None)

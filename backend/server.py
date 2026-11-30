@@ -157,6 +157,12 @@ def criar_app():
             salvo = timeline.ler_json(config.PROJETO_PADRAO, {}) or {}
             salvo["cortes"] = SESSAO.projeto["cortes"]
             timeline.salvar_json(config.PROJETO_PADRAO, salvo)
+        if "jogo" in corpo and not corpo.get("demo"):          # vai no título e nas hashtags de cada corte
+            jogo = str(corpo.get("jogo") or "").strip()[:40]
+            if jogo:
+                SESSAO.projeto["jogo"] = jogo
+            else:
+                SESSAO.projeto.pop("jogo", None)
         if not corpo.get("demo") and not SESSAO.entrada_existe():
             raise HTTPException(400, f"Não achei {SESSAO.projeto['entrada']}. Envie um vídeo ou rode a demonstração.")
         try:

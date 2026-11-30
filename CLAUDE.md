@@ -20,6 +20,8 @@ editam o vídeo na frente dele em http://localhost:3010.
   ("agora vou testar..."). Nada de frases em inglês no chat.
 - O programa é para computador (não celular). Respostas em português simples.
 - IAs novas do sistema ganham nomes de IAs da Marvel.
+- **Título, descrição e hashtags nunca têm palavrão** (regras do Instagram e do YouTube). O filtro
+  `postagem.tem_palavrao` vale para o que vem da fala e do modelo de IA; não desligar.
 - O OpenShorts antigo saiu do repositório (29/11/2026). Ele continua no histórico do git e não
   é mais usado.
 
@@ -65,8 +67,9 @@ Pessoa falando de perto fica "cheio" (9:16 seguindo o rosto). Cena de apoio só 
 arquivo em `input/broll` (nada de cena gerada com letras grandes) e os selos com palavras soltas
 ficam desligados (`estilo.selos`).
 
-Texto para postar (`backend/postagem.py`): ao terminar cada vídeo, o sistema escreve título, descrição
-e hashtags com base na fala (modelo do .env, ou heurística sem modelo). Fica em `output/<vídeo>.txt`
+Texto para postar (`backend/postagem.py`): título no formato "GTA 6 GAMEPLAY: gancho 😱" (o jogo vem do
+campo "Nome do jogo" da janela Novo vídeo, ou do nome do arquivo/fala), gancho pelo momento do corte,
+descrição e hashtags com o jogo (modelo do .env, ou regras locais sem modelo). Fica em `output/<vídeo>.txt`
 e aparece na tela com os botões "Copiar título" e "Copiar tudo" (também em cada corte da lista).
 
 Modo cortes: com `quantidade` > 1, a A.I.D.A. (`backend/cortes.py`) transcreve o vídeo inteiro,

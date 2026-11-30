@@ -300,18 +300,20 @@ def test_sem_cena_inventada_nem_selo_solto():
 def test_titulo_para_postar_sem_modelo(tmp_path, monkeypatch):
     from backend import llm, postagem
     monkeypatch.setattr(llm, "provedor", lambda: "none")
-    tl = {"projeto": {"nome": "Meu vídeo"}, "cortes": [[0.0, 5.0]],
-          "roteiro": {"titulo": [], "gancho": "Esse truque de edição economiza horas de trabalho toda semana."},
-          "transcricao": {"palavras": [{"p": p, "i": k * 0.3, "f": k * 0.3 + 0.25} for k, p in enumerate(
-              "Esse truque de edição economiza horas de trabalho toda semana. Comenta aí.".split())]
-              + [{"p": "cortado", "i": 9.0, "f": 9.2}]}}
-    post = postagem.gerar(tl)
-    assert post["titulo"].startswith("Esse truque") and len(post["titulo"]) <= postagem.TITULO_MAX + 1
-    assert "cortado" not in post["descricao"]                       # só o que ficou no vídeo
-    assert "#shorts" in post["hashtags"] and all(h.startswith("#") for h in post["hashtags"])
-    assert post["titulo"] in post["texto"] and " ".join(post["hashtags"]) in post["texto"]
-    video = tmp_path / "corte_1.mp4"
-    arq = postagem.salvar(post, video)
+    fala = "Mano a polícia tá vindo, bora fugir! Cinco estrelas agora."
+    tl = {"projeto": {"nome": "live gta6 parte 2"}, "cortes": [[0.0, 5.0]], "roteiro": {},
+          "transcricao": {"palavras": [{"p": p, "i": k * 0.3, "f": k * 0.3 + 0.25} for k, p in enumerate(fala.split())]
+                          + [{"p": "cortado", "i": 9.0, "f": 9.2}]}}
+    post = postagem.gerar(tl, {"nome": "live gta6 parte 2", "n_corte": 1})   # jogo achado no nome do arquivo
+    assert post["titulo"].startswith("GTA 6 GAMEPLAY: ") and post["jogo"] == "GTA 6"
+    assert any(x in post["titulo"] for x in ("POLÍCIA", "FUG"))                 # gancho do momento: fuga
+    assert post["hashtags"][:2] == ["#gta6", "#gta6gameplay"] and "#shorts" in post["hashtags"]
+    assert "cortado" not in post["descricao"]                                   # só o que ficou no vídeo
+    # o jogo digitado na janela Novo vídeo manda, e cortes diferentes ganham ganchos diferentes
+    outro = postagem.gerar(tl, {"jogo": "Minecraft", "n_corte": 2})
+    assert outro["titulo"].startswith("MINECRAFT GAMEPLAY: ") and "#minecraft" in outro["hashtags"]
+    assert outro["titulo"].split(": ", 1)[1] != post["titulo"].split(": ", 1)[1]
+    arq = postagem.salvar(post, tmp_path / "corte_1.mp4")
     assert arq.name == "corte_1.txt" and post["titulo"] in arq.read_text(encoding="utf-8")
 
 
@@ -335,3 +337,22 @@ def test_corte_de_60s_sai_com_60s_depois_de_tirar_as_pausas():
         final = sum(b - a for a, b in regioes)
         assert 55 <= final <= 72, final
         assert e["fim"] - e["ini"] > 70                    # do bruto sai bem mais que 60 s, por causa das pausas
+
+
+def test_texto_para_postar_nunca_tem_palavrao(monkeypatch):
+    from backend import llm, postagem
+    assert postagem.tem_palavrao("que PORRA é essa") and postagem.tem_palavrao("Caralhoo mano")
+    assert not postagem.tem_palavrao("GTA 6 GAMEPLAY: FUGA INSANA DA POLÍCIA 🚓")
+    assert not postagem.tem_palavrao("vamos curtir a culinária")       # "cu" só conta como palavra inteira
+    fala = "Caralho mano a polícia chegou. Que merda, bora fugir agora. Consegui escapar da viatura!"
+    tl = {"projeto": {"nome": "live gta6"}, "cortes": [], "roteiro": {},
+          "transcricao": {"palavras": [{"p": p, "i": k * 0.3, "f": k * 0.3 + 0.25} for k, p in enumerate(fala.split())]}}
+    monkeypatch.setattr(llm, "provedor", lambda: "none")
+    post = postagem.gerar(tl, {"nome": "live gta6"})
+    assert not postagem.tem_palavrao(post["texto"]) and post["titulo"].startswith("GTA 6 GAMEPLAY")
+    # o modelo de IA escreveu palavrão: o sistema troca pelo gancho das regras locais
+    monkeypatch.setattr(llm, "provedor", lambda: "gemini")
+    monkeypatch.setattr(llm, "pedir_json", lambda *a: {"gancho": "QUE PORRA FOI ESSA 😱", "descricao": "Mó merda",
+                                                         "hashtags": ["#caralho"]})
+    post = postagem.gerar(tl, {"nome": "live gta6"})
+    assert not postagem.tem_palavrao(post["texto"]) and post["titulo"].startswith("GTA 6 GAMEPLAY: ")

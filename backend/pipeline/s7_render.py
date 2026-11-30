@@ -403,7 +403,7 @@ def executar(ctx):
     tamanho = saida.stat().st_size / 1e6
     segundos = time.time() - t0
     ctx.tarefa(AGENTE, "Escrevendo o título para postar")
-    post = postagem.gerar(tl)
+    post = postagem.gerar(tl, ctx.projeto)
     postagem.salvar(post, saida)
     tl["render"] = {"estado": "pronto", "saida": str(saida), "url": ctx.url(saida), "tamanho_mb": round(tamanho, 1),
                     "duracao": info["duracao"], "segundos": round(segundos, 1), "postagem": post}

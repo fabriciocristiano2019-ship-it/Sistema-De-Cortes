@@ -514,3 +514,5 @@ body { background: radial-gradient(1200px 600px at 50% -10%, rgba(122, 44, 255, 
 .postagem-botoes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .postagem-botoes .botao { padding: 5px 10px; font-size: 12px; }
 .corte .postagem b { white-space: normal; overflow: visible; }
+.jv-jogo { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--linha); background: #080912; color: var(--texto); font: inherit; }
+.jv-jogo:focus { outline: 2px solid #22d3ee; outline-offset: 1px; }

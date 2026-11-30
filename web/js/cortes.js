@@ -49,6 +49,15 @@ function duracaoDoArquivo(arquivo) {
   });
 }
 
+// Nome do jogo pelo nome do arquivo (ex.: "live-gta6-parte2.mp4" -> "GTA 6"); o dono pode trocar.
+const JOGOS = [[/gta[\s_-]*(6|vi)\b/i, 'GTA 6'], [/gta[\s_-]*(5|v)\b|gta[\s_-]*rp/i, 'GTA 5'], [/minecraft/i, 'Minecraft'],
+  [/fortnite/i, 'Fortnite'], [/free[\s_-]*fire/i, 'Free Fire'], [/valorant/i, 'Valorant'], [/\bcs[\s_-]*2\b|counter/i, 'CS2'],
+  [/roblox/i, 'Roblox'], [/warzone/i, 'Warzone'], [/\bfifa\b|ea[\s_-]*fc/i, 'EA FC'], [/red[\s_-]*dead|rdr2/i, 'Red Dead Redemption 2']];
+function adivinharJogo(nome) {
+  const achado = JOGOS.find(([re]) => re.test(nome));
+  return achado ? achado[1] : '';
+}
+
 // Abre a janela "Novo vídeo" e devolve {quantidade, duracao}, ou null se cancelar.
 export async function perguntar(arquivo) {
   const jan = $('#janela-video');
@@ -56,6 +65,9 @@ export async function perguntar(arquivo) {
   let qtd = dur >= 600 ? Math.max(3, opcoes().quantidade) : opcoes().quantidade;
   let seg = opcoes().duracao;
   $('#jv-nome').textContent = arquivo.name;
+  let jogoSalvo = '';
+  try { jogoSalvo = localStorage.getItem('estudio.jogo') || ''; } catch { /* sem armazenamento */ }
+  $('#jv-jogo').value = adivinharJogo(arquivo.name) || jogoSalvo;
   $('#jv-info').textContent = [dur ? `duração ${hms(dur)}` : null, `${(arquivo.size / 1048576).toFixed(0)} MB`].filter(Boolean).join(' · ');
   const resumo = () => {
     jan.querySelectorAll('[data-qtd]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.qtd) === qtd)));
@@ -84,7 +96,9 @@ export async function perguntar(arquivo) {
         definirQuantidade(qtd);
         $('#cortes-dur').value = String(seg);
         lembrar();
-        fechar({ quantidade: qtd, duracao: seg });
+        const jogo = $('#jv-jogo').value.trim();
+        try { localStorage.setItem('estudio.jogo', jogo); } catch { /* sem armazenamento */ }
+        fechar({ quantidade: qtd, duracao: seg, jogo });
       } else if (b.id === 'jv-cancelar') fechar(null);
     };
     $('#jv-outro').oninput = (e) => {
