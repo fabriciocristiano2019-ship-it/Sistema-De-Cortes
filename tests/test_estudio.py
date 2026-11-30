@@ -356,3 +356,20 @@ def test_texto_para_postar_nunca_tem_palavrao(monkeypatch):
                                                          "hashtags": ["#caralho"]})
     post = postagem.gerar(tl, {"nome": "live gta6"})
     assert not postagem.tem_palavrao(post["texto"]) and post["titulo"].startswith("GTA 6 GAMEPLAY: ")
+
+
+def test_cada_corte_tem_pasta_com_video_e_texto(tmp_path, monkeypatch):
+    from backend import entrega, postagem
+    monkeypatch.setattr(config, "OUTPUT", tmp_path)
+    post = {"titulo": "GTA 6 GAMEPLAY: ESSE FINAL FOI CRUEL 💀", "descricao": "d", "hashtags": ["#gta6"], "texto": "t"}
+    proj = {"nome": "deu tudo errado gta 6 parte 4", "n_corte": 1, "pasta_saida": "deu-tudo-errado_20261130-1655"}
+    pasta, nome = entrega.preparar(proj, post)
+    assert pasta.parent.name == "deu-tudo-errado_20261130-1655"
+    assert pasta.name == "Corte 01 - GTA 6 GAMEPLAY ESSE FINAL FOI CRUEL"       # sem emoji nem ":" (Windows)
+    assert nome == "GTA 6 GAMEPLAY ESSE FINAL FOI CRUEL.mp4"
+    (pasta / nome).write_bytes(b"x")
+    postagem.salvar(post, pasta / nome, ["Trilha: X (CC BY)"])
+    assert sorted(p.name for p in pasta.iterdir()) == [nome, nome.replace(".mp4", ".txt")]
+    assert "Trilha: X" in (pasta / nome.replace(".mp4", ".txt")).read_text(encoding="utf-8")
+    outra, _ = entrega.preparar(proj, post)                                   # mesmo título: não sobrescreve
+    assert outra.name.endswith("(2)")

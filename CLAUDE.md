@@ -69,8 +69,10 @@ ficam desligados (`estilo.selos`).
 
 Texto para postar (`backend/postagem.py`): título no formato "GTA 6 GAMEPLAY: gancho 😱" (o jogo vem do
 campo "Nome do jogo" da janela Novo vídeo, ou do nome do arquivo/fala), gancho pelo momento do corte,
-descrição e hashtags com o jogo (modelo do .env, ou regras locais sem modelo). Fica em `output/<vídeo>.txt`
+descrição e hashtags com o jogo (modelo do .env, ou regras locais sem modelo). Fica no .txt ao lado do vídeo
 e aparece na tela com os botões "Copiar título" e "Copiar tudo" (também em cada corte da lista).
+Entrega (`backend/entrega.py`): cada corte ganha uma pasta `output/<vídeo>_<data>/Corte NN - <título>/` com só
+dois arquivos, os dois com o título no nome: o vídeo (legenda gravada na imagem) e o .txt para postar.
 
 Sons do sistema (`web/js/sons.js`): cliques e passadas gerados no navegador (Web Audio, sem arquivo),
 no estilo do vídeo de referência: clique nos botões e quando um agente clica, passada quando algo voa,

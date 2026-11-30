@@ -12,12 +12,10 @@ Duas passadas do FFmpeg guiadas pelo timeline.json:
 A cada algumas centenas de milissegundos avisa o sistema: "quadro X de Y".
 """
 import time
-from datetime import datetime
-from pathlib import Path
 
 from PIL import Image
 
-from .. import config, ffmpeg, graficos, postagem, timeline, webcam
+from .. import config, entrega, ffmpeg, graficos, postagem, timeline, webcam
 from ..estilos import CORES, LAYOUT
 
 AGENTE = "herbie"
@@ -391,27 +389,26 @@ def executar(ctx):
     ctx.log(f"{n_png} quadros de sobreposição desenhados.", "info", AGENTE)
     ctx.tarefa(AGENTE, "Cortando os silêncios do bruto")
     bruto = cortar_bruto(ctx, tl)
-    ctx.tarefa(AGENTE, "Renderizando o vídeo final")
-    config.OUTPUT.mkdir(parents=True, exist_ok=True)
-    nome = f"{timeline.slug(tl['projeto']['nome'])}_{datetime.now():%Y%m%d-%H%M%S}.mp4"
-    saida = config.OUTPUT / nome
-    compor(ctx, tl, bruto, sobre, saida)
-    info = ffmpeg.info(saida)
-    if tl.get("creditos"):
-        Path(saida.with_suffix(".creditos.txt")).write_text(
-            "Créditos da trilha e dos sons (licenças abertas):\n" + "\n".join(tl["creditos"]) + "\n", encoding="utf-8")
-    tamanho = saida.stat().st_size / 1e6
-    segundos = time.time() - t0
     ctx.tarefa(AGENTE, "Escrevendo o título para postar")
     post = postagem.gerar(tl, ctx.projeto)
-    postagem.salvar(post, saida)
+    # cada vídeo pronto ganha a sua pasta em output/: o vídeo e o .txt para postar, com o título no nome
+    pasta, nome = entrega.preparar(ctx.projeto, post)
+    saida = pasta / nome
+    ctx.tarefa(AGENTE, "Renderizando o vídeo final")
+    compor(ctx, tl, bruto, sobre, saida)
+    info = ffmpeg.info(saida)
+    postagem.salvar(post, saida, tl.get("creditos"))      # o .txt com o mesmo nome do vídeo
+    tamanho = saida.stat().st_size / 1e6
+    segundos = time.time() - t0
+    rel = pasta.relative_to(config.OUTPUT).as_posix()
     tl["render"] = {"estado": "pronto", "saida": str(saida), "url": ctx.url(saida), "tamanho_mb": round(tamanho, 1),
-                    "duracao": info["duracao"], "segundos": round(segundos, 1), "postagem": post}
+                    "duracao": info["duracao"], "segundos": round(segundos, 1), "postagem": post,
+                    "pasta": f"output/{rel}"}
     ctx.ev("render", AGENTE, fase="Pronto", quadro=int(round(dur * FPS)), quadros=int(round(dur * FPS)))
     ctx.ev("render_fim", AGENTE, **tl["render"], nome=nome)
-    ctx.log(f"Vídeo pronto: output/{nome} ({tamanho:.1f} MB, {info['largura']}x{info['altura']}, "
+    ctx.log(f"Vídeo pronto: output/{rel}/{nome} ({tamanho:.1f} MB, {info['largura']}x{info['altura']}, "
             f"{info['duracao']:.1f} s) em {segundos:.0f} s.", "ok", AGENTE)
-    ctx.log(f"Título para postar: “{post['titulo']}” (texto completo em output/{saida.with_suffix('.txt').name}).",
+    ctx.log(f"Título para postar: “{post['titulo']}” (na pasta output/{rel}: o vídeo e o .txt com o mesmo nome).",
             "ok", AGENTE)
     ctx.cartao(AGENTE, "render", "Conferência e renderização", estado="fechar")
     ctx.cartao("vision", "conferencia", "Conferência", estado="fechar")

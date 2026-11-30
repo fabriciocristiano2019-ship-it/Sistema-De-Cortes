@@ -209,13 +209,14 @@ def preparar(ctx, n, alvo):
     return planos
 
 
-def sub_projeto(projeto, plano):
+def sub_projeto(projeto, plano, pasta_saida=None):
     """O projeto de um corte: mesmo estilo e áudio, com o próprio vídeo e a própria transcrição."""
     sub = {**projeto, "estilo": dict(projeto.get("estilo", {})), "audio": dict(projeto.get("audio", {}))}
     sub["nome"] = f"{projeto['nome']} · corte {plano['n']}"
     sub["entrada"] = plano["arquivo"]
     sub["transcricao"] = plano["transcricao"]
-    sub["n_corte"] = plano["n"]                  # cortes do mesmo vídeo ganham ganchos diferentes
+    sub["n_corte"] = plano["n"]
+    sub["pasta_saida"] = pasta_saida or projeto.get("pasta_saida")   # os cortes da rodada ficam juntos                  # cortes do mesmo vídeo ganham ganchos diferentes
     sub["cortes"] = {"quantidade": 1, "duracao": projeto.get("cortes", {}).get("duracao", 45)}
     sub["duracao_alvo"] = None
     sub.pop("demo", None)

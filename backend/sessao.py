@@ -4,7 +4,7 @@ import copy
 import threading
 from pathlib import Path
 
-from . import config, cortes, demo, pipeline, timeline
+from . import config, cortes, demo, entrega, pipeline, timeline
 from .events import BUS
 
 
@@ -102,10 +102,11 @@ class Sessao:
         ctx.ev("cortes_inicio", "aida", quantidade=int(c.get("quantidade", 3)), duracao=float(c.get("duracao", 45)))
         planos = cortes.preparar(ctx, int(c.get("quantidade", 3)), float(c.get("duracao", 45)))
         self.cortes = [{k: pl[k] for k in ("n", "ini", "fim", "titulo", "nota", "thumb")} for pl in planos]
+        pasta_saida = entrega.pasta_da_rodada(self.projeto)
         for item, plano in zip(self.cortes, planos):
             if ctx.cancelado():
                 return False
-            sub = cortes.sub_projeto(self.projeto, plano)
+            sub = cortes.sub_projeto(self.projeto, plano, pasta_saida)
             ctx_k = pipeline.Contexto(sub, config.DATA / timeline.slug(sub["nome"]), BUS)
             self.ctx, self.sub = ctx_k, sub
             ctx.ev("corte_inicio", "aida", n=plano["n"], total=len(planos), titulo=plano["titulo"])

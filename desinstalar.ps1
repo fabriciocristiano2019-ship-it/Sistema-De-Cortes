@@ -51,7 +51,8 @@ Start-Sleep -Seconds 1
 
 # 2. Guardar os vídeos ----------------------------------------------------------
 Titulo "2/6 Seus vídeos"
-$prontos = Get-ChildItem (Join-Path $Pasta "output") -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike ".*" }
+# os vídeos prontos ficam em pastas (uma por corte); arquivos soltos de versões antigas também contam
+$prontos = Get-ChildItem (Join-Path $Pasta "output") -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike ".*" }
 $enviados = Get-ChildItem (Join-Path $Pasta "input") -File -Recurse -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -notlike ".*" -and $_.Name -ne "LEIA-ME.txt" -and $_.FullName -notlike "*\input\demo\*" }
 if (($prontos.Count + $enviados.Count) -gt 0) {

@@ -223,7 +223,7 @@ export function atualizarExportacao() {
   if (s) {
     $('#saida').replaceChildren(el('div', {}, '✓ Pronto: ', el('a', { href: s.url, target: '_blank', text: s.nome || 'vídeo final' })),
       el('div', { style: { color: 'var(--apagado)', marginTop: '4px' }, text: `${s.tamanho_mb} MB · ${Number(s.duracao).toFixed(1)} s · feito em ${Math.round(s.segundos)} s` }),
-      el('div', { style: { color: 'var(--apagado)' }, text: 'Salvo na pasta output/ (o texto para postar fica no .txt de mesmo nome).' }),
+      el('div', { style: { color: 'var(--apagado)' }, text: `Pasta: ${s.pasta || 'output/'} (o vídeo com legenda e o .txt com título e descrição).` }),
       blocoPostagem(s.postagem) || '');
   }
   $('#ver-final').hidden = !s;

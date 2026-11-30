@@ -235,9 +235,10 @@ def gerar(tl, projeto=None):
     return post
 
 
-def salvar(post, video):
+def salvar(post, video, creditos=None):
     """Grava o texto num .txt com o mesmo nome do vídeo e devolve o caminho."""
-    arq = video.with_suffix(".txt")
+    arq = video if video.suffix == ".txt" else video.with_suffix(".txt")
+    extra = ("\n\nCRÉDITOS DA TRILHA E DOS SONS (licenças abertas)\n" + "\n".join(creditos)) if creditos else ""
     arq.write_text(f"TÍTULO\n{post['titulo']}\n\nDESCRIÇÃO\n{post['descricao']}\n\nHASHTAGS\n"
-                   f"{' '.join(post['hashtags'])}\n\nPARA COPIAR E COLAR\n{post['texto']}\n", encoding="utf-8")
+                   f"{' '.join(post['hashtags'])}\n\nPARA COPIAR E COLAR\n{post['texto']}{extra}\n", encoding="utf-8")
     return arq

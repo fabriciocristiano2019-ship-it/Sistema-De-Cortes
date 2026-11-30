@@ -7,6 +7,7 @@ deve mostrar acontecendo: a página anima esses eventos um por um.
 import importlib
 import time
 import traceback
+from urllib.parse import quote
 from pathlib import Path
 
 from .. import config, timeline
@@ -63,7 +64,7 @@ class Contexto:
     def url(caminho):
         """Endereço que o sistema usa para carregar um arquivo da pasta do projeto."""
         rel = Path(caminho).resolve().relative_to(config.RAIZ)
-        return "/media/" + rel.as_posix()
+        return "/media/" + quote(rel.as_posix())          # pastas dos cortes têm espaço e acento
 
     def salvar(self):
         if self.tl is not None:
