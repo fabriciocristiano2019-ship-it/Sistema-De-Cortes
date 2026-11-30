@@ -84,7 +84,7 @@ async function iniciar() {
     clicar: (faixaId, clipe, elm) => abrirInspetor(faixaId, clipe, elm, { aoRenderizar: renderizar }),
     buscar: (t) => pv.irPara(t),
   });
-  pv.montarPreview({ mudouTempo: (t) => { lt.moverAgulha(t); if (!ondaAnimando) pn.desenharOnda(t); } });
+  pv.montarPreview({ mudouTempo: (t) => { lt.moverAgulha(t); if (!ondaAnimando) pn.desenharOnda(t); pn.desenharModulacao(t); } });
   ag.montarAgentes();
   montarGrafo();
   montarSons();

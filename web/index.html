@@ -113,6 +113,11 @@
           </div>
         </div>
       </div>
+      <div class="modulacao" aria-label="Modulação do som do vídeo, ao vivo">
+        <span class="modulacao-titulo">Som do vídeo</span>
+        <canvas id="modulacao"></canvas>
+        <div class="modulacao-medidas"><span>Nível <b id="nivel-som">–</b></span><span>voz + trilha</span></div>
+      </div>
     </div>
     <div class="controles">
       <button type="button" id="play" aria-label="Tocar">▶</button>
@@ -158,7 +163,8 @@
       <h2>Áudio</h2>
       <canvas id="onda" height="120" aria-label="Forma de onda da voz e da trilha"></canvas>
       <div class="medidas"><span>Voz <b id="lufs-voz">–</b></span><span>Alvo <b id="lufs-alvo">-14 LUFS</b></span></div>
-      <div class="mixer">
+      <p class="automatico" id="auto-audio"></p>
+      <div class="mixer" hidden>
         <label>Voz <input type="range" data-audio="voz_db" min="-12" max="12" step="0.5"><output></output></label>
         <label>Trilha <input type="range" data-audio="musica_db" min="-40" max="-4" step="0.5"><output></output></label>
         <label>Efeitos <input type="range" data-audio="efeitos_db" min="-30" max="0" step="0.5"><output></output></label>
@@ -166,7 +172,7 @@
         <label class="chave"><input type="checkbox" data-audio="loudnorm"> Normalizar volume (-14 LUFS)</label>
       </div>
     </section>
-    <section class="painel">
+    <section class="painel" hidden>
       <h2>Estilo</h2>
       <div class="presets" id="presets" role="radiogroup" aria-label="Estilo das legendas"></div>
       <div class="cores" id="cores" role="radiogroup" aria-label="Cor do vídeo"></div>
@@ -175,7 +181,8 @@
     </section>
     <section class="painel" id="exportacao">
       <h2>Exportação</h2>
-      <div class="qualidade" role="radiogroup" aria-label="Qualidade">
+      <p class="automatico" id="auto-estilo"></p>
+      <div class="qualidade" role="radiogroup" aria-label="Qualidade" hidden>
         <label><input type="radio" name="qualidade" value="rapida"> Rápida</label>
         <label><input type="radio" name="qualidade" value="alta" checked> Alta</label>
       </div>

@@ -156,6 +156,51 @@ export function desenharOnda(agulha = 0) {
   return ondaRevelada.voz < 1 || ondaRevelada.musica < 1;
 }
 
+// Som do vídeo: a modulação ao vivo (barras que sobem e descem com a voz e a trilha no ponto que está tocando)
+let nivelSuave = 0;
+export function desenharModulacao(t = 0) {
+  const cv = $('#modulacao');
+  if (!cv) return;
+  const w = cv.clientWidth; const h = cv.clientHeight;
+  if (!w) return;
+  if (cv.width !== w * 2) { cv.width = w * 2; cv.height = h * 2; }
+  const g = cv.getContext('2d');
+  g.setTransform(2, 0, 0, 2, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const ondas = (S.tl && S.tl.ondas) || {};
+  const dur = (S.tl && S.tl.projeto && S.tl.projeto.duracao) || 0;
+  const amostra = (qual, tt) => {
+    const o = ondas[qual];
+    if (!o || !o.picos || !o.picos.length || !dur) return 0;
+    const i = Math.floor(Math.max(0, Math.min(0.999, tt / dur)) * o.picos.length);
+    return (o.picos[i] || 0) / 100;
+  };
+  const n = Math.max(16, Math.floor(w / 7));
+  const larg = w / n;
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, '#22d3ee'); grad.addColorStop(0.5, '#a855f7'); grad.addColorStop(1, '#ff3d8b');
+  g.fillStyle = grad;
+  let soma = 0;
+  for (let i = 0; i < n; i += 1) {
+    const d = (i - n / 2) / n;                                       // as barras do meio puxam o tempo atual
+    const voz = amostra('voz', t + d * 0.6);
+    const mus = amostra('musica', t + d * 0.9) * 0.6;
+    const forma = 0.55 + 0.45 * Math.sin((i / n) * Math.PI);          // mais alto no meio, como um espectro
+    const vibra = 0.78 + 0.22 * Math.sin(i * 1.7 + t * 11);
+    const v = Math.min(1, Math.max(voz, mus) * forma * vibra);
+    soma += v;
+    const hh = Math.max(2, v * (h - 10));
+    g.globalAlpha = 0.35 + 0.65 * v;
+    g.fillRect(i * larg + 1, (h - hh) / 2, Math.max(1.5, larg - 3), hh);
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = 'rgba(255,255,255,.12)';
+  g.fillRect(0, h / 2 - 0.5, w, 1);
+  nivelSuave = nivelSuave * 0.8 + (soma / n) * 0.2;
+  const nivel = $('#nivel-som');
+  if (nivel) nivel.textContent = dur ? `${Math.round(nivelSuave * 100)}%` : '–';
+}
+
 let ajusteTimer = null;
 function enviarAjuste(grupo, chave, valor) {
   if (!S.tl) return;
@@ -190,7 +235,23 @@ export function montarDireita({ renderizar }) {
   $('#renderizar').addEventListener('click', renderizar);
 }
 
+// Estilo, exportação e mixagem são automáticos: a tela só conta o que o sistema escolheu.
+function resumoAutomatico(tl) {
+  const est = S.meta && S.meta.estilos;
+  const e = (tl && tl.estilo) || {};
+  const a = (tl && tl.audio) || {};
+  const leg = est && est.legendas[e.legenda || 'bloco'] ? est.legendas[e.legenda || 'bloco'].nome : 'Bloco';
+  const cor = est && est.cores[e.cor || 'natural'] ? est.cores[e.cor || 'natural'].nome : 'Natural';
+  const aEl = $('#auto-audio');
+  if (aEl) aEl.textContent = `Automático: voz ${Number(a.voz_db ?? 0).toFixed(0)} dB, trilha ${Number(a.musica_db ?? -16).toFixed(0)} dB`
+    + `${a.ducking !== false ? ' abaixando quando alguém fala' : ''}, volume final ${Number(a.alvo_lufs ?? -14).toFixed(0)} LUFS.`;
+  const eEl = $('#auto-estilo');
+  if (eEl) eEl.textContent = `Automático: legenda ${leg}${e.maiusculas !== false ? ' em maiúsculas' : ''}, cor ${cor}, `
+    + `${e.barra_progresso !== false ? 'barra de progresso, ' : ''}qualidade Alta.`;
+}
+
 export function sincronizarControles() {
+  resumoAutomatico(S.tl);
   const tl = S.tl;
   const desabilitar = !tl;
   $$('.mixer input, .direita [data-estilo]').forEach((i) => { i.disabled = desabilitar; });

@@ -545,3 +545,17 @@ body { background: radial-gradient(1200px 600px at 50% -10%, rgba(122, 44, 255, 
 /* Sem barras de rolagem aparecendo (pedido do dono): a rolagem continua com a roda do mouse e o touchpad */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Automático: o sistema escolhe estilo, exportação e mixagem e só conta o que escolheu */
+.automatico { margin: 6px 0 4px; font-size: 12px; line-height: 1.45; color: var(--apagado); }
+.automatico::before { content: "⚙ "; color: #22d3ee; }
+/* Som do vídeo: modulação ao vivo, no espaço à direita do celular */
+.palco { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: 100%; }
+.palco > .celular { grid-column: 2; }
+.modulacao { grid-column: 3; justify-self: start; align-self: center; width: min(230px, calc(100% - 40px)); margin-left: 36px;
+  display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 12px;
+  background: rgba(8, 9, 18, .72); box-shadow: 0 0 24px rgba(168, 85, 247, .18); }
+.modulacao-titulo { font-size: 12px; font-weight: 600; color: var(--texto); }
+#modulacao { width: 100%; height: 150px; display: block; border-radius: 8px; background: rgba(255, 255, 255, .03); }
+.modulacao-medidas { display: flex; justify-content: space-between; font-size: 11px; color: var(--apagado); }
+@media (max-width: 1100px) { .modulacao { display: none; } }
