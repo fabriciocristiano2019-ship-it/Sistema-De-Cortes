@@ -107,7 +107,7 @@ function desenharApresentador(lane, f) {
   })));
   for (const c of cenas) {
     lane.append(el('div', { class: 'corte-marca', title: 'Apresentador no cartão (cena na tela)',
-      style: { left: `${posX(c.inicio)}px`, width: `${Math.max(3, posX(c.fim) - posX(c.inicio))}px`, background: 'rgba(155,123,255,.28)', border: '1px solid #9b7bff', top: '30px', height: '5px' } }));
+      style: { left: `${posX(c.inicio)}px`, width: `${Math.max(3, posX(c.fim) - posX(c.inicio))}px`, background: 'rgba(155,123,255,.28)', border: '1px solid #9b7bff', top: '24px', height: '4px' } }));
   }
 }
 
