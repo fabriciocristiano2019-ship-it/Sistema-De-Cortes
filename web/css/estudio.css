@@ -484,3 +484,21 @@ body { background: radial-gradient(1200px 600px at 50% -10%, rgba(122, 44, 255, 
 .botao-lado.volume-menos { top: 33.5%; height: 7.5%; }
 .botao-lado.ligar { top: 26%; height: 11%; }
 .botao-lado.camera { top: 54%; height: 6.5%; border-radius: 3px; }
+
+/* ---- Janela de início: "Novo vídeo" logo ao abrir ------------------------ */
+.janela-inicio { width: min(560px, calc(100vw - 32px)); text-align: center; }
+.ji-sub { margin: 4px 0 18px; color: var(--apagado); }
+.ji-zona { display: grid; justify-items: center; gap: 8px; padding: 34px 20px; border: 2px dashed #3a3d62; border-radius: 14px; background: rgba(122, 44, 255, .06); cursor: pointer; transition: border-color .15s, background .15s; }
+.ji-zona:hover, .ji-zona.arrastando { border-color: #00d5ff; background: rgba(0, 213, 255, .08); }
+.ji-zona svg { width: 40px; height: 40px; fill: none; stroke: #b9a6ff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ji-zona b { font-size: 16px; }
+.ji-zona span { color: var(--apagado); font-size: 12.5px; }
+.ji-acoes { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+
+/* ---- Fechar o programa --------------------------------------------------- */
+.botao.icone.desligar:hover { color: #ff6b81; background: rgba(255, 77, 109, .12); }
+.janela-sair { width: min(440px, calc(100vw - 32px)); }
+.botao.perigo { background: #e5364f; border-color: transparent; color: #fff; }
+.botao.perigo:hover { background: #ff4d66; box-shadow: 0 0 14px rgba(255, 77, 109, .45); }
+.tela-fechada { position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; gap: 8px; text-align: center; background: var(--tinta); }
+.tela-fechada b { font-size: 20px; } .tela-fechada span { color: var(--apagado); }

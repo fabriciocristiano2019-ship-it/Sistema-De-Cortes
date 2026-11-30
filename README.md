@@ -15,6 +15,9 @@ Roda no seu computador, aberto pelo Claude Code ou com dois cliques. Não precis
 ## Instalar e desinstalar no Windows
 
 - **Instalar:** dois cliques em **`instalar.bat`**. Ele acha o Python (ou oferece instalar o Python 3.12 só para o seu usuário), instala o sistema, oferece baixar já o modelo de transcrição, cria os atalhos na Área de Trabalho e no Menu Iniciar com o ícone do sistema e registra o programa em **Configurações > Aplicativos**. Não precisa de administrador.
+- **Abrir:** pelo atalho **Sistema de Cortes** (Área de Trabalho ou Menu Iniciar). Ele abre **sem a janela preta do cmd** (`abrir.vbs`) e já mostra a tela de **Novo vídeo**. Se o programa já estiver aberto, o atalho só traz a tela de volta.
+- **Fechar:** botão de desligar, no canto de cima à direita. Fechar só a aba do navegador deixa o programa ligado por trás.
+- **Algo deu errado?** Abra o `iniciar.bat`: ele mostra as mensagens na janela.
 - **Desinstalar:** dois cliques em **`desinstalar.bat`**, ou "Desinstalar Sistema de Cortes" no Menu Iniciar, ou em Configurações > Aplicativos. Ele:
   - fecha o sistema se estiver aberto;
   - oferece guardar os seus vídeos (prontos e enviados) em **Vídeos\Sistema de Cortes**;

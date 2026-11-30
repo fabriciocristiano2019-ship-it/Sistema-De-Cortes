@@ -22,6 +22,7 @@ export const api = {
   ajustes: (corpo) => pedir('PATCH', '/api/ajustes', corpo),
   codigo: (etapa) => pedir('GET', `/api/codigo/${etapa}`),
   grafo: () => pedir('GET', '/api/grafo'),
+  desligar: () => pedir('POST', '/api/desligar', {}),
   projeto: (mudancas) => pedir('PATCH', '/api/projeto', mudancas),
   abrirPasta: (pasta) => pedir('POST', '/api/abrir-pasta', { pasta }),
   grafoAtualizar: () => pedir('POST', '/api/grafo/atualizar', {}),

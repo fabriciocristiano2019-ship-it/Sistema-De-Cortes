@@ -88,9 +88,10 @@ if (Perguntar "Baixar agora o modelo de transcrição (cerca de 460 MB)? Senão,
 Titulo "4/5 Atalhos"
 $shell = New-Object -ComObject WScript.Shell
 $icone = Join-Path $Pasta "web\icone.ico"
-function Novo-Atalho($caminho, $alvo, $descricao) {
+function Novo-Atalho($caminho, $alvo, $descricao, $argumentos = "") {
     $a = $shell.CreateShortcut($caminho)
     $a.TargetPath = $alvo
+    $a.Arguments = $argumentos
     $a.WorkingDirectory = $Pasta
     $a.IconLocation = $icone
     $a.Description = $descricao
@@ -101,8 +102,8 @@ function Novo-Atalho($caminho, $alvo, $descricao) {
 $menu = Join-Path ([Environment]::GetFolderPath("Programs")) $Nome
 New-Item -ItemType Directory -Force -Path $menu | Out-Null
 $feito.menu = $menu
-Novo-Atalho (Join-Path ([Environment]::GetFolderPath("Desktop")) "$Nome.lnk") (Join-Path $Pasta "iniciar.bat") "Abrir o $Nome"
-Novo-Atalho (Join-Path $menu "$Nome.lnk") (Join-Path $Pasta "iniciar.bat") "Abrir o $Nome"
+Novo-Atalho (Join-Path ([Environment]::GetFolderPath("Desktop")) "$Nome.lnk") (Join-Path $env:WINDIR "System32\wscript.exe") "Abrir o $Nome" "`"$(Join-Path $Pasta 'abrir.vbs')`""
+Novo-Atalho (Join-Path $menu "$Nome.lnk") (Join-Path $env:WINDIR "System32\wscript.exe") "Abrir o $Nome" "`"$(Join-Path $Pasta 'abrir.vbs')`""
 Novo-Atalho (Join-Path $menu "Desinstalar $Nome.lnk") (Join-Path $Pasta "desinstalar.bat") "Apagar o $Nome deste computador"
 
 # 5. Aplicativos instalados -----------------------------------------------------
@@ -121,8 +122,9 @@ $feito | ConvertTo-Json -Depth 4 | Set-Content -Path $Registro -Encoding UTF8
 
 Write-Host ""
 Write-Host "Pronto! O $Nome está instalado." -ForegroundColor Green
-Write-Host "Para abrir: atalho na Área de Trabalho ou no Menu Iniciar."
+Write-Host "Para abrir: atalho na Área de Trabalho ou no Menu Iniciar (abre sem janela preta)."
+Write-Host "Para fechar: botão Fechar o programa, no canto de cima da tela."
 Write-Host "Para desinstalar: 'Desinstalar $Nome' no Menu Iniciar, ou em Configurações > Aplicativos."
 if (Perguntar "Abrir o sistema agora?") {
-    Start-Process -FilePath (Join-Path $Pasta "iniciar.bat") -WorkingDirectory $Pasta
+    Start-Process -FilePath (Join-Path $env:WINDIR "System32\wscript.exe") -ArgumentList "`"$(Join-Path $Pasta 'abrir.vbs')`"" -WorkingDirectory $Pasta
 }

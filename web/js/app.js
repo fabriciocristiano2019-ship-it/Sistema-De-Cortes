@@ -1,7 +1,7 @@
 // Sistema de Cortes: liga a página, ouve os agentes e deixa você editar.
 import { api, ouvir } from './api.js';
 import { S, iniciarMeta, reiniciar } from './store.js';
-import { $, $$, aviso } from './util.js';
+import { $, $$, aviso, el } from './util.js';
 import * as ag from './agentes.js';
 import * as lt from './timeline.js';
 import * as pv from './preview.js';
@@ -96,7 +96,7 @@ async function iniciar() {
   ag.repousar(true);
 
   // fluxo ao vivo: tudo o que vier depois do que a página já mostra
-  ouvir(estado.ultimo_evento, (ev) => dr.enfileirar(ev));
+  const fluxo = ouvir(estado.ultimo_evento, (ev) => dr.enfileirar(ev));
 
   $$('.velocidade [data-vel]').forEach((b) => b.addEventListener('click', () => {
     $$('.velocidade [data-vel]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -115,6 +115,40 @@ async function iniciar() {
     try { await api.rodar({ demo: true }); } catch (e) { aviso(e.message, true); }
   });
   $('#novo-video input').addEventListener('change', (e) => enviar(e.target.files[0]));
+  // janela de início: o sistema abre direto em "Novo vídeo"
+  const inicio = $('#janela-inicio');
+  const zona = $('#ji-zona');
+  const escolher = (arquivo) => { if (arquivo) { inicio.close(); enviar(arquivo); } };
+  $('#ji-arquivo').addEventListener('change', (e) => { escolher(e.target.files[0]); e.target.value = ''; });
+  zona.addEventListener('dragover', (e) => { e.preventDefault(); zona.classList.add('arrastando'); });
+  zona.addEventListener('dragleave', () => zona.classList.remove('arrastando'));
+  zona.addEventListener('drop', (e) => { e.preventDefault(); zona.classList.remove('arrastando'); escolher(e.dataTransfer.files[0]); });
+  $('#ji-fechar').addEventListener('click', () => inicio.close());
+  $('#ji-demo').addEventListener('click', async () => {
+    inicio.close();
+    try { await api.rodar({ demo: true }); } catch (e) { aviso(e.message, true); }
+  });
+  if (S.exec !== 'rodando' && S.exec !== 'preparando') inicio.showModal();
+
+  // botão "Fechar o programa"
+  const sair = $('#janela-sair');
+  $('#desligar').addEventListener('click', () => {
+    const rodando = S.exec === 'rodando' || S.exec === 'preparando';
+    $('#js-aviso').textContent = rodando
+      ? 'Uma edição está em andamento e vai ser interrompida. Os vídeos já prontos continuam na pasta output.'
+      : 'Os vídeos prontos continuam na pasta output.';
+    sair.showModal();
+  });
+  $('#js-cancelar').addEventListener('click', () => sair.close());
+  $('#js-confirmar').addEventListener('click', async () => {
+    fluxo.fechar();
+    try { await api.desligar(); } catch { /* o servidor já pode ter fechado */ }
+    sair.close();
+    document.body.append(el('div', { class: 'tela-fechada' },
+      el('b', { text: 'O Sistema de Cortes foi fechado.' }),
+      el('span', { text: 'Pode fechar esta aba. Para abrir de novo, use o atalho na Área de Trabalho.' })));
+    setTimeout(() => window.close(), 400);
+  });
   $('#ver-final').addEventListener('click', () => pv.mostrarFinal($('#ver-final').textContent.startsWith('Ver')));
   $('#trechos').addEventListener('change', (e) => { if (e.target.value !== '') pv.irPara(Number(e.target.value)); });
   const tela = $('#tela');

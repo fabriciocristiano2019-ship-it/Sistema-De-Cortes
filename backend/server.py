@@ -317,6 +317,14 @@ def criar_app():
             raise HTTPException(501, f"Não consegui abrir a pasta. Ela fica em {alvo}.")
         return {"ok": True, "pasta": str(alvo)}
 
+    @app.post("/api/desligar")
+    def desligar():
+        """Botão "Fechar o programa": para a edição em andamento e encerra o servidor."""
+        SESSAO.parar()
+        import threading
+        threading.Timer(0.8, lambda: os._exit(0)).start()
+        return {"ok": True}
+
     @app.get("/api/grafo")
     def ver_grafo():
         return grafo.grafo()

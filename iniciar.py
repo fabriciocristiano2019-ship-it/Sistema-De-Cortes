@@ -3,7 +3,7 @@
 Na primeira vez cria um ambiente (.venv) dentro desta pasta e instala o que
 precisa (sem administrador, sem Docker). Depois abre http://localhost:3010.
 
-    python iniciar.py              edita input/video.mp4 (ou roda a demonstração se não houver vídeo)
+    python iniciar.py              abre o sistema na tela de "Novo vídeo" (sem demonstração)
     python iniciar.py --demo       sempre a demonstração
     python iniciar.py --so-terminal  só no terminal, sem abrir a tela do sistema
     python iniciar.py --sem-som-real   não instala o earshot (sons mais simples, instalação menor)
@@ -54,10 +54,25 @@ def preparar(som_real=True):
     marca.write_text(atual)
 
 
+def ja_aberto(porta=3010):
+    """True se o Sistema de Cortes já está no ar (ex.: a aba foi fechada, mas o programa não)."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{porta}/api/estado", timeout=1.5) as r:  # nosec B310 - endereço local fixo
+            return r.status == 200
+    except OSError:
+        return False
+
+
 def main():
     args = sys.argv[1:]
     som_real = "--sem-som-real" not in args
     args = [a for a in args if a != "--sem-som-real"]
+    if not any(a in args for a in ("--so-instalar", "--baixar-modelo", "--so-terminal", "--headless", "--porta")) and ja_aberto():
+        import webbrowser
+        print("O Sistema de Cortes já está aberto: abrindo a tela no navegador.", flush=True)
+        webbrowser.open("http://localhost:3010")
+        return
     preparar(som_real)
     if "--so-instalar" in args:
         print("Instalação concluída.", flush=True)
@@ -68,15 +83,8 @@ def main():
         codigo = ("from faster_whisper import WhisperModel; "
                   f"WhisperModel({modelo!r}, device='cpu', compute_type='int8'); print('Modelo pronto.')")
         sys.exit(subprocess.call([str(PY), "-c", codigo]))
-    if not any(a in args for a in ("--demo", "--entrada", "--etapas")) and not (RAIZ / "input" / "video.mp4").exists():
-        projeto = RAIZ / "project.json"
-        entrada = None
-        if projeto.exists():
-            import json
-            entrada = (json.loads(projeto.read_text(encoding="utf-8")) or {}).get("entrada")
-        if not entrada or not (RAIZ / entrada).exists():
-            print("Nenhum vídeo em input/: abrindo a demonstração.", flush=True)
-            args.append("--demo")
+    if not any(a in args for a in ("--demo", "--entrada", "--etapas", "--so-terminal", "--headless")):
+        args.append("--nao-iniciar")        # abre direto na tela de "Novo vídeo", sem editar nada sozinho
     os.chdir(RAIZ)
     sys.exit(subprocess.call([str(PY), "-m", "backend", *args]))
 

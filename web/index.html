@@ -63,6 +63,9 @@
       <button type="button" class="botao icone" id="abrir-config" title="Configurações" aria-label="Configurações">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
+      <button type="button" class="botao icone desligar" id="desligar" title="Fechar o programa" aria-label="Fechar o programa">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
+      </button>
     </nav>
   </header>
 
@@ -217,6 +220,30 @@
     <div class="grafo-detalhe" id="grafo-detalhe" hidden></div>
     <p class="grafo-dica">Arraste para girar · roda do mouse para aproximar · clique numa bolinha para ver as ligações</p>
   </section>
+
+  <dialog class="janela janela-sair" id="janela-sair" aria-labelledby="js-titulo">
+    <h2 id="js-titulo">Fechar o Sistema de Cortes?</h2>
+    <p class="ji-sub" id="js-aviso">Os vídeos prontos continuam na pasta output.</p>
+    <div class="jv-acoes">
+      <button type="button" class="botao" id="js-cancelar">Cancelar</button>
+      <button type="button" class="botao perigo" id="js-confirmar">Fechar o programa</button>
+    </div>
+  </dialog>
+
+  <dialog class="janela janela-inicio" id="janela-inicio" aria-labelledby="ji-titulo">
+    <h2 id="ji-titulo">Novo vídeo</h2>
+    <p class="ji-sub">Escolha o vídeo que você quer cortar. Depois você escolhe quantos cortes e a duração de cada um.</p>
+    <label class="ji-zona" id="ji-zona">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>
+      <b>Escolher vídeo do computador</b>
+      <span>ou arraste o vídeo para cá · MP4, MOV, MKV, WEBM</span>
+      <input type="file" accept="video/*" id="ji-arquivo" hidden>
+    </label>
+    <div class="ji-acoes">
+      <button type="button" class="botao discreto" id="ji-demo">Ver a demonstração</button>
+      <button type="button" class="botao discreto" id="ji-fechar">Fechar</button>
+    </div>
+  </dialog>
 
   <dialog class="janela" id="janela-video" aria-labelledby="jv-titulo">
     <h2 id="jv-titulo">Novo vídeo</h2>
