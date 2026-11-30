@@ -58,15 +58,19 @@ export async function copiar(texto, rotulo = 'Texto') {
   aviso(`${rotulo} copiado. É só colar no Instagram ou no YouTube.`);
 }
 
-// Bloco "Para postar": título, descrição e hashtags com botões de copiar.
+// Bloco "Para postar": título e as descrições do Instagram e do YouTube (até 100 caracteres cada).
 export function blocoPostagem(post) {
   if (!post || !post.titulo) return null;
+  const linha = (rede, texto) => texto ? el('div', { class: 'postagem-rede' },
+    el('small', { text: `${rede} · ${[...texto].length}/100` }), el('p', { text: texto }),
+    el('button', { type: 'button', class: 'botao', text: `Copiar ${rede}`, onclick: () => copiar(texto, `Descrição do ${rede}`) })) : null;
+  const antigo = !post.instagram && (post.descricao || (post.hashtags || []).length);   // texto de versão antiga
   return el('div', { class: 'postagem' },
     el('small', { text: 'Para postar' }),
     el('b', { class: 'postagem-titulo', text: post.titulo }),
-    post.descricao ? el('p', { text: post.descricao }) : null,
-    post.hashtags && post.hashtags.length ? el('p', { class: 'postagem-tags', text: post.hashtags.join(' ') }) : null,
     el('div', { class: 'postagem-botoes' },
-      el('button', { type: 'button', class: 'botao', text: 'Copiar título', onclick: () => copiar(post.titulo, 'Título') }),
-      el('button', { type: 'button', class: 'botao', text: 'Copiar tudo', onclick: () => copiar(post.texto || post.titulo, 'Título, descrição e hashtags') })));
+      el('button', { type: 'button', class: 'botao', text: 'Copiar título', onclick: () => copiar(post.titulo, 'Título') })),
+    linha('Instagram', post.instagram),
+    linha('YouTube', post.youtube),
+    antigo ? linha('legenda', [post.descricao, (post.hashtags || []).join ? post.hashtags.join(' ') : post.hashtags].filter(Boolean).join('\n\n')) : null);
 }

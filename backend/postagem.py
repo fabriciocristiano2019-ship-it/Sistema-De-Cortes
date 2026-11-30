@@ -173,29 +173,43 @@ def _hashtags(jogo, extras=()):
     return out[:HASHTAGS_MAX]
 
 
-def _descricao(jogo, gancho, fala):
-    frases = [f.strip() for f in re.split(r"(?<=[.!?])\s+", fala) if len(f.strip()) > 12]
-    frases = [f for f in frases if not tem_palavrao(f)]          # frase com palavrão não vai para a descrição
-    resumo = _curto(frases[0], 140) if frases else ""
-    chamada = gancho[:1] + gancho[1:].lower()
-    linhas = [chamada + (f" — {resumo}" if resumo else "")]
-    if jogo:
-        linhas.append(f"🎮 {jogo} gameplay | corte da live")
-        linhas.append(f"👉 Segue pra mais cortes de {jogo} todo dia!")
-    else:
-        linhas.append("👉 Segue pra mais cortes todo dia!")
-    linhas.append("💬 Comenta o que você faria nessa situação!")
-    return "\n".join(linhas)
+DESCRICAO_MAX = 100        # pedido do dono: cada descrição com no máximo 100 caracteres (hashtags incluídas)
+
+
+def _caber(partes, tags, limite=DESCRICAO_MAX):
+    """Junta as frases e vai pondo hashtags enquanto couber no limite."""
+    partes = [x for x in partes if x]
+    while partes and len(" ".join(partes)) > limite:
+        if len(partes) > 1:
+            partes.pop()                         # a chamada sai antes da frase principal
+        else:
+            partes[0] = _curto(partes[0], limite - 1)
+    texto = " ".join(partes)
+    for h in tags:
+        if h and h not in texto and len(texto) + 1 + len(h) <= limite:
+            texto += " " + h
+    return texto[:limite]
+
+
+def _descricoes(jogo, gancho, frase=None):
+    """(instagram, youtube): cada uma com até 100 caracteres, já com as hashtags."""
+    base = (frase or gancho[:1] + gancho[1:].lower()).strip()
+    tag = f"#{_tag_do_jogo(jogo)}" if jogo else None
+    instagram = _caber([base, "Segue pra mais cortes! 👉"],
+                       [tag, f"{tag}gameplay" if tag else None, "#gameplay", "#reels", "#gamer"])
+    youtube = _caber([base, "Se inscreve pra mais! 🔔"],
+                     ["#shorts", tag, f"{tag}gameplay" if tag else None, "#gameplay", "#gamer"])
+    return instagram, youtube
 
 
 def _com_llm(jogo, fala, gancho_sugerido):
     sistema = ("Você é social media de cortes de live de jogos para Reels e Shorts, em português do Brasil. "
                "Escreve ganchos curtos em MAIÚSCULAS que dão vontade de assistir, fiéis ao que acontece no "
-               "vídeo, SEM PALAVRÃO e sem nada que quebre as regras do Instagram e do YouTube, "
-               "vídeo, sem mentira. Responda só com JSON.")
+               "vídeo, SEM PALAVRÃO, sem mentira e sem nada que quebre as regras do Instagram e do YouTube. "
+               "Responda só com JSON.")
     pedido = (f"Jogo: {jogo or 'não informado'}. Escreva: gancho (até 45 caracteres, MAIÚSCULAS, 1 emoji no "
-              f"fim, sem o nome do jogo; exemplo do estilo: {gancho_sugerido}); descricao (2 linhas: o que "
-              "acontece no corte e uma chamada para comentar ou seguir); hashtags (3 ligadas ao que acontece, "
+              f"fim, sem o nome do jogo; exemplo do estilo: {gancho_sugerido}); descricao (1 frase curta, até 50 "
+              "caracteres, sem hashtag, dizendo o que acontece no corte, com 1 emoji); hashtags (3 ligadas ao que acontece, "
               "minúsculas, sem acento).\n"
               'Formato: {"gancho": "...", "descricao": "...", "hashtags": ["#...", "#...", "#..."]}\n\n'
               "Fala do vídeo:\n" + json.dumps(fala[:4000], ensure_ascii=False))
@@ -207,38 +221,42 @@ def _com_llm(jogo, fala, gancho_sugerido):
 
 
 def gerar(tl, projeto=None):
-    """{titulo, descricao, hashtags, texto, jogo, origem}. Nunca falha: sem modelo, usa as regras locais."""
+    """{titulo, instagram, youtube, hashtags, descricao, texto, jogo, origem}. Nunca falha.
+
+    instagram e youtube: as descrições de cada rede, com no máximo 100 caracteres cada (já com
+    hashtags). Sem modelo de IA, usa as regras locais.
+    """
     projeto = projeto or {}
     fala = _fala(tl)
     jogo = str(projeto.get("jogo") or "").strip()[:40] or None
     if not jogo:
         jogo, _ = achar_jogo(projeto.get("nome"), projeto.get("entrada"), tl["projeto"].get("nome"), fala)
-    gancho, extras = escolher_gancho(fala, int(projeto.get("n_corte") or 0))
-    descricao = _descricao(jogo, gancho, fala)
-    origem = "regras locais"
+    semente = int(projeto.get("n_corte") or 0)
+    gancho, extras = escolher_gancho(fala, semente)
+    frase, origem = None, "regras locais"
     try:
         if not fala:
             raise llm.LLMIndisponivel("sem fala transcrita")
         g, d, h = _com_llm(jogo, fala, gancho)
         gancho, extras, origem = g, list(extras) + h, llm.descricao()
-        if d:
-            descricao = d + ("\n" + f"🎮 {jogo} gameplay | corte da live" if jogo else "")
+        frase = d.splitlines()[0].strip() if d else None
     except llm.LLMIndisponivel:
         pass
-    if tem_palavrao(gancho) or tem_palavrao(descricao) or any(tem_palavrao(h) for h in extras):
-        gancho, extras = escolher_gancho("", int(projeto.get("n_corte") or 0))   # o do modelo tinha palavrão
-        descricao, origem = _descricao(jogo, gancho, fala), "regras locais (o modelo usou palavrão)"
+    if tem_palavrao(gancho) or tem_palavrao(frase) or any(tem_palavrao(h) for h in extras):
+        gancho, extras = escolher_gancho("", semente)               # o do modelo tinha palavrão
+        frase, origem = None, "regras locais (o modelo usou palavrão)"
     titulo = montar_titulo(jogo, gancho)
+    instagram, youtube = _descricoes(jogo, gancho, frase)
     hashtags = [h for h in _hashtags(jogo, extras) if not tem_palavrao(h)]
-    post = {"titulo": titulo, "descricao": descricao, "hashtags": hashtags, "jogo": jogo, "origem": origem}
-    post["texto"] = "\n\n".join(x for x in (titulo, descricao, " ".join(hashtags)) if x)
-    return post
+    return {"titulo": titulo, "instagram": instagram, "youtube": youtube, "hashtags": hashtags,
+            "descricao": instagram, "texto": f"{titulo}\n\n{instagram}", "jogo": jogo, "origem": origem}
 
 
 def salvar(post, video, creditos=None):
-    """Grava o texto num .txt com o mesmo nome do vídeo e devolve o caminho."""
+    """Grava o .txt (mesmo nome do vídeo): título e as descrições do Instagram e do YouTube."""
     arq = video if video.suffix == ".txt" else video.with_suffix(".txt")
     extra = ("\n\nCRÉDITOS DA TRILHA E DOS SONS (licenças abertas)\n" + "\n".join(creditos)) if creditos else ""
-    arq.write_text(f"TÍTULO\n{post['titulo']}\n\nDESCRIÇÃO\n{post['descricao']}\n\nHASHTAGS\n"
-                   f"{' '.join(post['hashtags'])}\n\nPARA COPIAR E COLAR\n{post['texto']}{extra}\n", encoding="utf-8")
+    arq.write_text(f"TÍTULO\n{post['titulo']}\n\n"
+                   f"DESCRIÇÃO INSTAGRAM (até 100 caracteres)\n{post.get('instagram', '')}\n\n"
+                   f"DESCRIÇÃO YOUTUBE (até 100 caracteres)\n{post.get('youtube', '')}{extra}\n", encoding="utf-8")
     return arq

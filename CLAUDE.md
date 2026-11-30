@@ -69,8 +69,11 @@ ficam desligados (`estilo.selos`).
 
 Texto para postar (`backend/postagem.py`): título no formato "GTA 6 GAMEPLAY: gancho 😱" (o jogo vem do
 campo "Nome do jogo" da janela Novo vídeo, ou do nome do arquivo/fala), gancho pelo momento do corte,
-descrição e hashtags com o jogo (modelo do .env, ou regras locais sem modelo). Fica no .txt ao lado do vídeo
-e aparece na tela com os botões "Copiar título" e "Copiar tudo" (também em cada corte da lista).
+duas descrições (Instagram e YouTube, cada uma com no máximo 100 caracteres, hashtags incluídas) com o
+jogo (modelo do .env, ou regras locais sem modelo). Fica no .txt ao lado do vídeo e aparece na tela com
+"Copiar título", "Copiar Instagram" e "Copiar YouTube" (também em cada corte e na Biblioteca).
+Biblioteca (`backend/biblioteca.py`, `web/js/biblioteca.js`): botão no topo com todos os vídeos de output/
+para assistir, baixar, copiar título e descrições e abrir a pasta.
 Entrega (`backend/entrega.py`): cada corte ganha uma pasta `output/<vídeo>_<data>/Corte NN - <título>/` com só
 dois arquivos, os dois com o título no nome: o vídeo (legenda gravada na imagem) e o .txt para postar.
 

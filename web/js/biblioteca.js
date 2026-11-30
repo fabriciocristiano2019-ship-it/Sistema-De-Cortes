@@ -24,25 +24,29 @@ function cartao(v) {
     el('a', { class: 'botao', href: v.url, target: '_blank', rel: 'noopener', text: 'Assistir' }),
     el('a', { class: 'botao principal', href: v.url, download: v.nome, text: 'Baixar' }),
     el('button', { type: 'button', class: 'botao', text: 'Copiar título', onclick: () => copiar(v.titulo, 'Título') }),
-    legenda(v) ? el('button', { type: 'button', class: 'botao', text: 'Copiar legenda', onclick: () => copiar(legenda(v), 'Legenda') }) : null,
-    v.texto ? el('button', { type: 'button', class: 'botao discreto', text: 'Copiar tudo', onclick: () => copiar(v.texto, 'Título e legenda') }) : null,
+    v.instagram ? el('button', { type: 'button', class: 'botao', text: 'Copiar Instagram', onclick: () => copiar(v.instagram, 'Descrição do Instagram') }) : null,
+    v.youtube ? el('button', { type: 'button', class: 'botao', text: 'Copiar YouTube', onclick: () => copiar(v.youtube, 'Descrição do YouTube') }) : null,
+    !v.instagram && legenda(v) ? el('button', { type: 'button', class: 'botao', text: 'Copiar legenda', onclick: () => copiar(legenda(v), 'Legenda') }) : null,
     v.pasta ? el('button', { type: 'button', class: 'botao discreto', text: 'Abrir pasta',
       onclick: () => api.abrirPasta('output', v.pasta).catch((e) => aviso(e.message, true)) }) : null);
+  const rede = (nome, t) => t ? el('p', { class: 'jb-desc' }, el('b', { text: `${nome}: ` }), t) : null;
   return el('article', { class: 'jb-video' },
     el('div', { class: 'jb-capa' }, capa, v.corte ? el('span', { class: 'jb-num', text: `Corte ${v.corte}` }) : null),
     el('div', { class: 'jb-info' },
       el('b', { class: 'jb-titulo-video', text: v.titulo }),
-      v.descricao ? el('p', { class: 'jb-desc', text: v.descricao }) : null,
-      v.hashtags ? el('p', { class: 'jb-tags', text: v.hashtags }) : null,
+      rede('Instagram', v.instagram),
+      rede('YouTube', v.youtube),
+      !v.instagram && v.descricao ? el('p', { class: 'jb-desc', text: v.descricao }) : null,
+      !v.instagram && v.hashtags ? el('p', { class: 'jb-tags', text: v.hashtags }) : null,
       el('small', { text: `${v.data} · ${v.tamanho_mb} MB` }),
       botoes));
 }
 
 function desenhar() {
   const busca = $('#jb-busca').value.trim().toLowerCase();
-  const lista = videos.filter((v) => !busca || `${v.titulo} ${v.descricao} ${v.hashtags} ${v.grupo}`.toLowerCase().includes(busca));
+  const lista = videos.filter((v) => !busca || `${v.titulo} ${v.instagram} ${v.youtube} ${v.descricao} ${v.hashtags} ${v.grupo}`.toLowerCase().includes(busca));
   $('#jb-resumo').textContent = videos.length
-    ? `${videos.length} vídeo(s) pronto(s)${busca ? ` · ${lista.length} na busca` : ''}. Clique em Baixar ou copie o título e a legenda.`
+    ? `${videos.length} vídeo(s) pronto(s)${busca ? ` · ${lista.length} na busca` : ''}. Clique em Baixar ou copie o título e as descrições do Instagram e do YouTube.`
     : 'Nenhum vídeo pronto ainda. Quando um corte terminar, ele aparece aqui.';
   const grupos = new Map();
   for (const v of lista) {

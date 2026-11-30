@@ -308,13 +308,17 @@ def test_titulo_para_postar_sem_modelo(tmp_path, monkeypatch):
     assert post["titulo"].startswith("GTA 6 GAMEPLAY: ") and post["jogo"] == "GTA 6"
     assert any(x in post["titulo"] for x in ("POLÍCIA", "FUG"))                 # gancho do momento: fuga
     assert post["hashtags"][:2] == ["#gta6", "#gta6gameplay"] and "#shorts" in post["hashtags"]
-    assert "cortado" not in post["descricao"]                                   # só o que ficou no vídeo
+    for rede in ("instagram", "youtube"):                                     # pedido do dono: até 100 caracteres
+        assert len(post[rede]) <= 100 and "#gta6" in post[rede]
+    assert "#shorts" in post["youtube"] and post["instagram"] != post["youtube"]
     # o jogo digitado na janela Novo vídeo manda, e cortes diferentes ganham ganchos diferentes
     outro = postagem.gerar(tl, {"jogo": "Minecraft", "n_corte": 2})
     assert outro["titulo"].startswith("MINECRAFT GAMEPLAY: ") and "#minecraft" in outro["hashtags"]
     assert outro["titulo"].split(": ", 1)[1] != post["titulo"].split(": ", 1)[1]
     arq = postagem.salvar(post, tmp_path / "corte_1.mp4")
-    assert arq.name == "corte_1.txt" and post["titulo"] in arq.read_text(encoding="utf-8")
+    txt = arq.read_text(encoding="utf-8")
+    assert arq.name == "corte_1.txt" and post["titulo"] in txt
+    assert post["instagram"] in txt and post["youtube"] in txt
 
 
 def test_corte_de_60s_sai_com_60s_depois_de_tirar_as_pausas():
@@ -383,15 +387,15 @@ def test_biblioteca_lista_videos_com_titulo_e_legenda(tmp_path, monkeypatch):
     pasta.mkdir(parents=True)
     video = pasta / "GTA 6 GAMEPLAY FUGA INSANA.mp4"
     video.write_bytes(b"x")
-    post = {"titulo": "GTA 6 GAMEPLAY: FUGA INSANA 🚓", "descricao": "Fuga da polícia\n👉 Segue!",
-            "hashtags": ["#gta6", "#fuga"], "texto": "tudo"}
+    post = {"titulo": "GTA 6 GAMEPLAY: FUGA INSANA 🚓", "instagram": "Fuga insana 🚓 Segue! #gta6 #reels",
+            "youtube": "Fuga insana 🚓 Se inscreve! #shorts #gta6"}
     postagem.salvar(post, video)
     (tmp_path / "output" / "antigo.mp4").write_bytes(b"x")                 # vídeo solto de versão antiga
     vs = biblioteca.listar()
     assert len(vs) == 2
     v = next(x for x in vs if x["corte"])
-    assert v["corte"] == 2 and v["titulo"] == post["titulo"] and v["hashtags"] == "#gta6 #fuga"
-    assert v["descricao"] == "Fuga da polícia\n👉 Segue!" and v["grupo"] == "live-gta6_20261130-1655"
+    assert v["corte"] == 2 and v["titulo"] == post["titulo"] and v["grupo"] == "live-gta6_20261130-1655"
+    assert v["instagram"] == post["instagram"] and v["youtube"] == post["youtube"]
     assert "%20" in v["url"] and v["url"].startswith("/media/output/")
     assert biblioteca.pasta_segura(v["pasta"]) == pasta.resolve()
     assert biblioteca.pasta_segura("../../") is None                         # nunca fora de output/

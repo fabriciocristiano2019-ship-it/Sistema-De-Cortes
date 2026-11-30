@@ -538,3 +538,6 @@ body { background: radial-gradient(1200px 600px at 50% -10%, rgba(122, 44, 255, 
 .jb-info small { color: var(--apagado); font-size: 11px; }
 .jb-botoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
 .jb-botoes .botao { padding: 5px 10px; font-size: 12px; text-decoration: none; }
+.postagem-rede { display: grid; gap: 3px; padding-top: 6px; border-top: 1px dashed rgba(34, 211, 238, .25); }
+.postagem-rede .botao { justify-self: start; padding: 4px 10px; font-size: 12px; }
+.jb-desc b { color: var(--texto); }
