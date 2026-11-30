@@ -503,3 +503,14 @@ body { background: radial-gradient(1200px 600px at 50% -10%, rgba(122, 44, 255, 
 .botao.perigo:hover { background: #ff4d66; box-shadow: 0 0 14px rgba(255, 77, 109, .45); }
 .tela-fechada { position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; gap: 8px; text-align: center; background: var(--tinta); }
 .tela-fechada b { font-size: 20px; } .tela-fechada span { color: var(--apagado); }
+
+/* Para postar: título, descrição e hashtags prontos para copiar */
+.postagem { grid-column: 1 / -1; display: grid; gap: 4px; margin-top: 8px; padding: 10px 12px; border-radius: 10px;
+  background: rgba(34, 211, 238, .06); border: 1px solid rgba(34, 211, 238, .28); }
+.postagem small { color: var(--apagado); text-transform: uppercase; letter-spacing: .08em; font-size: 10px; }
+.postagem-titulo { font-size: 14px; line-height: 1.3; user-select: all; }
+.postagem p { margin: 0; color: var(--apagado); font-size: 12px; line-height: 1.4; }
+.postagem .postagem-tags { color: #22d3ee; }
+.postagem-botoes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.postagem-botoes .botao { padding: 5px 10px; font-size: 12px; }
+.corte .postagem b { white-space: normal; overflow: visible; }

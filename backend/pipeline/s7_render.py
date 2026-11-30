@@ -17,7 +17,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from .. import config, ffmpeg, graficos, timeline, webcam
+from .. import config, ffmpeg, graficos, postagem, timeline, webcam
 from ..estilos import CORES, LAYOUT
 
 AGENTE = "herbie"
@@ -402,12 +402,17 @@ def executar(ctx):
             "Créditos da trilha e dos sons (licenças abertas):\n" + "\n".join(tl["creditos"]) + "\n", encoding="utf-8")
     tamanho = saida.stat().st_size / 1e6
     segundos = time.time() - t0
+    ctx.tarefa(AGENTE, "Escrevendo o título para postar")
+    post = postagem.gerar(tl)
+    postagem.salvar(post, saida)
     tl["render"] = {"estado": "pronto", "saida": str(saida), "url": ctx.url(saida), "tamanho_mb": round(tamanho, 1),
-                    "duracao": info["duracao"], "segundos": round(segundos, 1)}
+                    "duracao": info["duracao"], "segundos": round(segundos, 1), "postagem": post}
     ctx.ev("render", AGENTE, fase="Pronto", quadro=int(round(dur * FPS)), quadros=int(round(dur * FPS)))
     ctx.ev("render_fim", AGENTE, **tl["render"], nome=nome)
     ctx.log(f"Vídeo pronto: output/{nome} ({tamanho:.1f} MB, {info['largura']}x{info['altura']}, "
             f"{info['duracao']:.1f} s) em {segundos:.0f} s.", "ok", AGENTE)
+    ctx.log(f"Título para postar: “{post['titulo']}” (texto completo em output/{saida.with_suffix('.txt').name}).",
+            "ok", AGENTE)
     ctx.cartao(AGENTE, "render", "Conferência e renderização", estado="fechar")
     ctx.cartao("vision", "conferencia", "Conferência", estado="fechar")
     return f"{nome} · {tamanho:.1f} MB"

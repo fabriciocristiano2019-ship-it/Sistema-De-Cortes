@@ -30,6 +30,8 @@ def _imprimir(ev):
         print(f"\n=== Corte {ev['n']} de {ev['total']}: {ev['titulo']} ===", flush=True)
     elif tipo == "render_fim":
         print(f"\n  ⇒ {ev.get('saida')}", flush=True)
+        if ev.get("postagem"):
+            print(f"  Título para postar: {ev['postagem']['titulo']}", flush=True)
 
 
 def main(argv=None):

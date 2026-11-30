@@ -65,6 +65,10 @@ Pessoa falando de perto fica "cheio" (9:16 seguindo o rosto). Cena de apoio só 
 arquivo em `input/broll` (nada de cena gerada com letras grandes) e os selos com palavras soltas
 ficam desligados (`estilo.selos`).
 
+Texto para postar (`backend/postagem.py`): ao terminar cada vídeo, o sistema escreve título, descrição
+e hashtags com base na fala (modelo do .env, ou heurística sem modelo). Fica em `output/<vídeo>.txt`
+e aparece na tela com os botões "Copiar título" e "Copiar tudo" (também em cada corte da lista).
+
 Modo cortes: com `quantidade` > 1, a A.I.D.A. (`backend/cortes.py`) transcreve o vídeo inteiro,
 escolhe os N melhores trechos e roda todas as etapas em cada um (`SESSAO._cortes`). Cada corte vira um
 projeto `data/<nome>-corte-N/` e um vídeo em `output/`.

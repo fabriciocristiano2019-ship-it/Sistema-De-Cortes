@@ -2,7 +2,7 @@
 // Com mais de um corte, a A.I.D.A. ouve o vídeo longo inteiro, escolhe os melhores
 // momentos e os outros agentes editam um corte de cada vez.
 import { S } from './store.js';
-import { $, el, tempo } from './util.js';
+import { $, el, tempo, blocoPostagem } from './util.js';
 
 const CHAVE = 'estudio.cortes';
 
@@ -134,6 +134,8 @@ function lista(cortes, atual = 0) {
         el('b', { text: `Corte ${c.n} · ${c.titulo}` }),
         el('small', { text: `${tempo(c.ini, false)}–${tempo(c.fim, false)} · ${rotulo}` })));
     if (c.url) li.append(el('a', { href: c.url, target: '_blank', rel: 'noopener', text: 'Abrir' }));
+    const post = blocoPostagem(c.postagem);
+    if (post) li.append(post);
     return li;
   }));
 }
@@ -144,7 +146,7 @@ export function evento(ev) {
   if (ev.tipo === 'corte_inicio') { S.corteAtual = ev.n; lista(S.cortes || [], ev.n); return `Corte ${ev.n} de ${ev.total}: ${ev.titulo}.`; }
   if (ev.tipo === 'corte_pronto') {
     const c = (S.cortes || []).find((x) => x.n === ev.n);
-    if (c) c.url = ev.url;
+    if (c) { c.url = ev.url; c.postagem = ev.postagem; }
     lista(S.cortes || [], 0);
     return null;
   }

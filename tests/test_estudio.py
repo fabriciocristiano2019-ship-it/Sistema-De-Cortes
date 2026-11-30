@@ -295,3 +295,21 @@ def test_sem_cena_inventada_nem_selo_solto():
     assert "graficos.cena(" not in inspect.getsource(s3_cenas)
     assert timeline.PROJETO_PADRAO["estilo"]["selos"] is False
     assert 'estilo.get("selos", False)' in inspect.getsource(s6_montagem)
+
+
+def test_titulo_para_postar_sem_modelo(tmp_path, monkeypatch):
+    from backend import llm, postagem
+    monkeypatch.setattr(llm, "provedor", lambda: "none")
+    tl = {"projeto": {"nome": "Meu vídeo"}, "cortes": [[0.0, 5.0]],
+          "roteiro": {"titulo": [], "gancho": "Esse truque de edição economiza horas de trabalho toda semana."},
+          "transcricao": {"palavras": [{"p": p, "i": k * 0.3, "f": k * 0.3 + 0.25} for k, p in enumerate(
+              "Esse truque de edição economiza horas de trabalho toda semana. Comenta aí.".split())]
+              + [{"p": "cortado", "i": 9.0, "f": 9.2}]}}
+    post = postagem.gerar(tl)
+    assert post["titulo"].startswith("Esse truque") and len(post["titulo"]) <= postagem.TITULO_MAX + 1
+    assert "cortado" not in post["descricao"]                       # só o que ficou no vídeo
+    assert "#shorts" in post["hashtags"] and all(h.startswith("#") for h in post["hashtags"])
+    assert post["titulo"] in post["texto"] and " ".join(post["hashtags"]) in post["texto"]
+    video = tmp_path / "corte_1.mp4"
+    arq = postagem.salvar(post, video)
+    assert arq.name == "corte_1.txt" and post["titulo"] in arq.read_text(encoding="utf-8")

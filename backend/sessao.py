@@ -112,7 +112,9 @@ class Sessao:
             if ctx.cancelado() or not pipeline.executar(ctx_k):
                 return False
             item["url"] = (ctx_k.tl.get("render") or {}).get("url")
-            ctx.ev("corte_pronto", "aida", n=plano["n"], total=len(planos), url=item["url"], titulo=plano["titulo"])
+            item["postagem"] = (ctx_k.tl.get("render") or {}).get("postagem")
+            ctx.ev("corte_pronto", "aida", n=plano["n"], total=len(planos), url=item["url"], titulo=plano["titulo"],
+                   postagem=item["postagem"])
             self.tl = ctx_k.tl
         ctx.ev("cortes_fim", "aida", cortes=self.cortes)
         return True

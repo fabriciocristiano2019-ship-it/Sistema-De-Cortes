@@ -42,3 +42,31 @@ export function aviso(texto, erro = false, ms = 4200) {
   clearTimeout(aviso.t);
   aviso.t = setTimeout(() => { a.hidden = true; }, ms);
 }
+
+// Copia um texto para a área de transferência (com plano B para navegadores sem permissão).
+export async function copiar(texto, rotulo = 'Texto') {
+  try {
+    await navigator.clipboard.writeText(texto);
+  } catch {
+    const area = el('textarea', { style: { position: 'fixed', opacity: '0' } });
+    area.value = texto;
+    document.body.append(area);
+    area.select();
+    try { document.execCommand('copy'); } catch { /* fica selecionado para o Ctrl+C */ }
+    area.remove();
+  }
+  aviso(`${rotulo} copiado. É só colar no Instagram ou no YouTube.`);
+}
+
+// Bloco "Para postar": título, descrição e hashtags com botões de copiar.
+export function blocoPostagem(post) {
+  if (!post || !post.titulo) return null;
+  return el('div', { class: 'postagem' },
+    el('small', { text: 'Para postar' }),
+    el('b', { class: 'postagem-titulo', text: post.titulo }),
+    post.descricao ? el('p', { text: post.descricao }) : null,
+    post.hashtags && post.hashtags.length ? el('p', { class: 'postagem-tags', text: post.hashtags.join(' ') }) : null,
+    el('div', { class: 'postagem-botoes' },
+      el('button', { type: 'button', class: 'botao', text: 'Copiar título', onclick: () => copiar(post.titulo, 'Título') }),
+      el('button', { type: 'button', class: 'botao', text: 'Copiar tudo', onclick: () => copiar(post.texto || post.titulo, 'Título, descrição e hashtags') })));
+}

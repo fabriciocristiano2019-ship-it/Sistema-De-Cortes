@@ -1,6 +1,6 @@
 // Coluna da esquerda (pipeline, código, terminal) e da direita (áudio, estilo, exportação).
 import { S, faixa } from './store.js';
-import { $, $$, el, tempo, sleep } from './util.js';
+import { $, $$, el, tempo, sleep, blocoPostagem } from './util.js';
 import { api } from './api.js';
 
 const ESTADOS = { aguardando: 'aguardando', processando: 'processando', concluido: 'concluído', erro: 'erro', parado: 'parado' };
@@ -223,7 +223,8 @@ export function atualizarExportacao() {
   if (s) {
     $('#saida').replaceChildren(el('div', {}, '✓ Pronto: ', el('a', { href: s.url, target: '_blank', text: s.nome || 'vídeo final' })),
       el('div', { style: { color: 'var(--apagado)', marginTop: '4px' }, text: `${s.tamanho_mb} MB · ${Number(s.duracao).toFixed(1)} s · feito em ${Math.round(s.segundos)} s` }),
-      el('div', { style: { color: 'var(--apagado)' }, text: 'Salvo na pasta output/.' }));
+      el('div', { style: { color: 'var(--apagado)' }, text: 'Salvo na pasta output/ (o texto para postar fica no .txt de mesmo nome).' }),
+      blocoPostagem(s.postagem) || '');
   }
   $('#ver-final').hidden = !s;
 }
