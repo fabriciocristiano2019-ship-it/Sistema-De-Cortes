@@ -70,7 +70,8 @@ e hashtags com base na fala (modelo do .env, ou heurística sem modelo). Fica em
 e aparece na tela com os botões "Copiar título" e "Copiar tudo" (também em cada corte da lista).
 
 Modo cortes: com `quantidade` > 1, a A.I.D.A. (`backend/cortes.py`) transcreve o vídeo inteiro,
-escolhe os N melhores trechos e roda todas as etapas em cada um (`SESSAO._cortes`). Cada corte vira um
+escolhe os N melhores trechos e roda todas as etapas em cada um (`SESSAO._cortes`). A duração pedida vale
+para o vídeo final, já sem as pausas (`cortes.Editado` faz a mesma conta da tesoura da etapa 2). Cada corte vira um
 projeto `data/<nome>-corte-N/` e um vídeo em `output/`.
 
 ## Regras

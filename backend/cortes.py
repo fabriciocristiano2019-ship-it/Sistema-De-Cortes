@@ -21,7 +21,7 @@ def _norm(p):
     return texto.normalizar(texto.limpar_palavra(p))
 
 
-def _nota(fs, chaves, alvo):
+def _nota(fs, chaves, alvo, editado=None):
     """Nota de uma janela (lista de frases). Quanto maior, melhor o corte."""
     ws = [w for f in fs for w in f["palavras"]]
     dur = fs[-1]["f"] - fs[0]["i"]
@@ -48,15 +48,43 @@ def _nota(fs, chaves, alvo):
     vicios = sum(1 for w in ws if editor.e_vicio(w["p"]))
     fecha = 1.0 if fs[-1]["texto"].rstrip().endswith((".", "!", "?", "…")) else 0.0
     buracos = sum(max(0.0, b["i"] - a["f"] - 1.2) for a, b in zip(ws, ws[1:]))
-    tamanho = 1.0 - min(1.0, abs(dur - alvo) / alvo)
+    tamanho = 1.0 - min(1.0, abs((editado if editado is not None else dur) - alvo) / alvo)
     nota = (2.0 * densidade + 1.0 * cobertura + 0.35 * min(8, fortes) + 0.25 * min(10, assunto)
             + 1.2 * gancho + 0.6 * fecha + 0.8 * tamanho - 0.4 * buracos - 0.15 * min(10, vicios))
     return round(nota, 3), {"densidade": round(densidade, 2), "fortes": fortes, "assunto": assunto,
                             "gancho": round(gancho, 2), "fecha": bool(fecha)}
 
 
-def escolher(palavras, n, alvo, total):
-    """As N melhores janelas, sem sobrepor, de cerca de ``alvo`` segundos.
+class Editado:
+    """Quanto um trecho do bruto dura depois da edição (sem as pausas, os vícios e com o respiro).
+
+    Faz a mesma conta da tesoura da K.A.R.E.N. (etapa 2): pausa menor que ``silencio_min`` fica,
+    pausa maior vira corte seco com um respiro de cada lado. Assim um corte pedido com 60 s
+    sai com 60 s, e não com os 30 e poucos que sobravam numa live cheia de pausas.
+    """
+
+    def __init__(self, palavras, silencio_min=0.35, respiro=0.10):
+        self.respiro = respiro
+        self.dur = [0.0]
+        self.gap = [0.0]
+        ant = None
+        for w in palavras:
+            fala = 0.0 if editor.e_vicio(w["p"]) else max(0.0, w["f"] - w["i"])
+            self.dur.append(self.dur[-1] + fala)
+            if ant is None:
+                self.gap.append(0.0)
+            else:
+                g = max(0.0, w["i"] - ant["f"])
+                self.gap.append(self.gap[-1] + (g if g < silencio_min else min(g, 2 * respiro)))
+            ant = w
+
+    def segundos(self, a, b):
+        """Duração editada das palavras a..b (índices na transcrição, inclusive)."""
+        return (self.dur[b + 1] - self.dur[a]) + (self.gap[b + 1] - self.gap[a + 1]) + 2 * self.respiro
+
+
+def escolher(palavras, n, alvo, total, silencio_min=0.35, respiro=0.10):
+    """As N melhores janelas, sem sobrepor, que duram cerca de ``alvo`` segundos DEPOIS da edição.
 
     Devolve [{ini, fim, nota, titulo, texto, motivos}] na ordem do vídeo.
     Sem palavras (sem fala ou sem transcrição), o vídeo é dividido em partes iguais.
@@ -69,19 +97,25 @@ def escolher(palavras, n, alvo, total):
         return [{"ini": round(k * passo, 2), "fim": round(min(total, k * passo + alvo), 2), "nota": 0.0,
                  "titulo": f"Parte {k + 1}", "texto": "", "motivos": {}} for k in range(n)]
     chaves = {_norm(c) for c in texto.palavras_chave([f["texto"] for f in fr], 12)}
+    ed = Editado(palavras, silencio_min, respiro)
+
+    def editado(i, j):
+        return ed.segundos(fr[i]["palavras"][0]["idx"], fr[j]["palavras"][-1]["idx"])
+
+    total_editado = editado(0, len(fr) - 1)
     candidatos = []
     for i in range(len(fr)):
         j = i
-        while j < len(fr) and fr[j]["f"] - fr[i]["i"] < alvo * 0.8:
+        while j < len(fr) and editado(i, j) < alvo * 0.97:     # cresce até o tempo pedido, já editado
             j += 1
         if j >= len(fr):
             j = len(fr) - 1
-            if fr[j]["f"] - fr[i]["i"] < min(alvo * 0.5, total * 0.8):
-                break
-        if fr[j]["f"] - fr[i]["i"] > alvo * 1.5:        # uma frase longa demais: pula este começo
+            if editado(i, j) < min(alvo * 0.9, total_editado * 0.9):
+                break                                       # perto do fim não sobra fala: corte curto não serve
+        if editado(i, j) > alvo * 1.25:                     # uma frase longa demais: pula este começo
             continue
         fs = fr[i:j + 1]
-        nota, motivos = _nota(fs, chaves, alvo)
+        nota, motivos = _nota(fs, chaves, alvo, editado(i, j))
         candidatos.append((nota, fs, motivos))
     candidatos.sort(key=lambda c: -c[0])
     escolhidos = []
@@ -139,7 +173,8 @@ def preparar(ctx, n, alvo):
 
     # 2. escolher os momentos
     ctx.tarefa(AGENTE, "Escolhendo os melhores momentos")
-    escolhidos = escolher(palavras, n, alvo, info["duracao"])
+    escolhidos = escolher(palavras, n, alvo, info["duracao"], float(p.get("silencio_min", 0.35)),
+                          float(p.get("respiro", 0.10)))
     if len(escolhidos) < n:
         ctx.log(f"O vídeo só rende {len(escolhidos)} corte(s) de ~{alvo:.0f} s sem repetir trecho.", "aviso", AGENTE)
     ctx.cartao(AGENTE, "cortes", "Melhores momentos")

@@ -313,3 +313,25 @@ def test_titulo_para_postar_sem_modelo(tmp_path, monkeypatch):
     video = tmp_path / "corte_1.mp4"
     arq = postagem.salvar(post, video)
     assert arq.name == "corte_1.txt" and post["titulo"] in arq.read_text(encoding="utf-8")
+
+
+def test_corte_de_60s_sai_com_60s_depois_de_tirar_as_pausas():
+    """Live cheia de pausas: o corte pedido com 60 s tem que durar ~60 s no vídeo final."""
+    import random
+    from backend import cortes
+    rnd = random.Random(7)
+    palavras, t = [], 0.0
+    for k in range(400):                                   # ~400 frases com pausas longas, como numa live
+        n = rnd.randint(4, 12)
+        for j in range(n):
+            fim = "." if j == n - 1 else ""
+            palavras.append({"p": f"palavra{j}{fim}", "i": round(t, 2), "f": round(t + 0.28, 2)})
+            t += 0.28 + rnd.choice([0.05, 0.1, 0.2, 0.6])   # às vezes uma pausa no meio da frase
+        t += rnd.uniform(0.8, 3.5)                          # pausa entre frases
+    p = {"silencio_min": 0.35, "respiro": 0.10, "cortar_silencios": True}
+    for e in cortes.escolher(palavras, 5, 60, t):
+        manter = [(e["ini"], e["fim"])]
+        regioes = s2_roteiro._regioes(palavras, [], manter, p, t)
+        final = sum(b - a for a, b in regioes)
+        assert 55 <= final <= 72, final
+        assert e["fim"] - e["ini"] > 70                    # do bruto sai bem mais que 60 s, por causa das pausas
