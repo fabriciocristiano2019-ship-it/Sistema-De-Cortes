@@ -181,14 +181,25 @@ function enquadrar(sw, sh, r) {
   return { cw, ch, cx: 0, cy: clamp(fy - ch * 0.42, 0, sh - ch) };
 }
 
-function recortePip(sw, sh, r, aspecto) {
-  const fx = (r[0] + r[2] / 2) * sw;
-  const fy = (r[1] + r[3] / 2) * sh;
-  let ch = Math.min(sh, r[3] * sh * 2.6);
-  let cw = ch * aspecto;
-  if (cw > sw) { cw = sw; ch = cw / aspecto; }
-  return { cw, ch, cx: clamp(fx - cw / 2, 0, sw - cw), cy: clamp(fy + r[3] * sh * 0.18 - ch / 2, 0, sh - ch) };
+// a caixa da webcam no bruto (achada pelo sistema) ou, sem ela, um recorte justo no rosto
+function caixaWebcam(r, cam) {
+  if (cam) return cam;
+  const x0 = Math.max(0, r[0] - r[2] * 1.1); const y0 = Math.max(0, r[1] - r[3] * 0.8);
+  const x1 = Math.min(1, r[0] + r[2] * 2.1); const y1 = Math.min(1, r[1] + r[3] * 2.1);
+  return [x0, y0, x1 - x0, y1 - y0];
 }
+
+// o maior recorte com esse aspecto dentro da caixa, centrado no rosto (a mesma conta do render)
+function recortePip(sw, sh, r, aspecto, cam) {
+  const c = caixaWebcam(r, cam);
+  const x = c[0] * sw; const y = c[1] * sh; const l = c[2] * sw; const a = c[3] * sh;
+  const fx = (r[0] + r[2] / 2) * sw; const fy = (r[1] + r[3] / 2) * sh;
+  let cw; let ch;
+  if (l / a > aspecto) { ch = a; cw = a * aspecto; } else { cw = l; ch = l / aspecto; }
+  return { cw, ch, cx: clamp(fx - cw / 2, x, x + l - cw), cy: clamp(fy - ch * 0.45, y, y + a - ch) };
+}
+
+const fracao = (f, sw, sh) => ({ cx: f[0] * sw, cy: f[1] * sh, cw: f[2] * sw, ch: f[3] * sh });
 
 function posicionar(video, caixaW, caixaH, recorte) {
   const sw = video.videoWidth; const sh = video.videoHeight;
@@ -215,9 +226,14 @@ function desenhar() {
   const filtro = tl && est ? (est.cores[tl.estilo.cor || 'natural'] || est.cores.natural).css : 'none';
   base.style.filter = filtro === 'none' ? '' : filtro;
   cenaCamada.style.filter = base.style.filter;
+  // formato live: webcam em cima (só a webcam) e a tela embaixo
+  const live = tl && tl.apresentador && tl.apresentador.layout === 'live' ? tl.apresentador.live : null;
+  const camH = live ? live.cam_altura : 0;
+  base.style.top = live ? `${camH * 100}%` : '';
+  base.style.height = live ? `${(1 - camH) * 100}%` : '';
   if (mainVideo.videoWidth) {
-    const r = enquadrar(mainVideo.videoWidth, mainVideo.videoHeight, rosto);
-    posicionar(mainVideo, W, H, r);
+    const sw = mainVideo.videoWidth; const sh = mainVideo.videoHeight;
+    posicionar(mainVideo, W, H * (1 - camH), live ? fracao(live.tela, sw, sh) : enquadrar(sw, sh, rosto));
   }
   base.style.visibility = camadas.apresentador ? 'visible' : 'hidden';
   const pronto = tl && !S.bruto && tl.cortes && tl.cortes.length;
@@ -228,7 +244,9 @@ function desenhar() {
   const zoom = !cena && fx.find((f) => f.tipo === 'zoom' && T >= f.inicio && T < f.fim);
   const fy = rosto[1] + rosto[3] / 2;
   base.style.transformOrigin = `50% ${Math.round(fy * 100)}%`;
-  base.style.transform = zoom ? `scale(${zoom.escala || 1.12})` : '';
+  base.style.transform = zoom && !live ? `scale(${zoom.escala || 1.12})` : '';
+  pipVideo.style.transformOrigin = `${((rosto[0] + rosto[2] / 2) * 100).toFixed(1)}% ${(fy * 100).toFixed(1)}%`;
+  pipVideo.style.transform = zoom && live ? `scale(${zoom.escala || 1.12})` : '';
   // cena + cartão do apresentador
   cenaCamada.hidden = !cena;
   if (cena) {
@@ -243,11 +261,20 @@ function desenhar() {
     }
   } else if (!cenaVideo.paused) cenaVideo.pause();
   const lay = est && est.layout;
-  pip.hidden = !(cena && camadas.apresentador && lay);
+  const cartao = cena && lay;
+  pip.hidden = !(camadas.apresentador && (cartao || live));
+  pip.classList.toggle('cam-live', !pip.hidden && !cartao);
   if (!pip.hidden) {
-    const p = lay.pip;
-    Object.assign(pip.style, { left: `${p.x * 100}%`, top: `${p.y * 100}%`, width: `${p.w * 100}%`, height: `${p.h * 100}%` });
-    if (pipVideo.videoWidth) posicionar(pipVideo, p.w * W, p.h * H, recortePip(pipVideo.videoWidth, pipVideo.videoHeight, rosto, (p.w * 1080) / (p.h * 1920)));
+    const cam = tl.apresentador.webcam;
+    const sw = pipVideo.videoWidth; const sh = pipVideo.videoHeight;
+    if (cartao) {
+      const p = lay.pip;
+      Object.assign(pip.style, { left: `${p.x * 100}%`, top: `${p.y * 100}%`, width: `${p.w * 100}%`, height: `${p.h * 100}%` });
+      if (sw) posicionar(pipVideo, p.w * W, p.h * H, recortePip(sw, sh, rosto, (p.w * 1080) / (p.h * 1920), cam));
+    } else {
+      Object.assign(pip.style, { left: '0', top: '0', width: '100%', height: `${camH * 100}%` });
+      if (sw) posicionar(pipVideo, W, H * camH, fracao(live.cam, sw, sh));
+    }
   } else if (!pipVideo.paused) pipVideo.pause();
   // flash nas trocas de cena
   const fl = fx.find((f) => f.tipo === 'flash' && T >= f.inicio && T < f.fim);

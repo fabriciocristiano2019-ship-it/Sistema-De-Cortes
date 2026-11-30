@@ -41,6 +41,7 @@ PROJETO_PADRAO = {
         "maiusculas": True,
         "barra_progresso": True,
         "titulo_abertura": True,
+        "selos": False,            # selos e carimbos com palavras soltas na tela (desligados: short limpo)
     },
     "audio": {
         "voz_db": 0.0,
@@ -53,6 +54,8 @@ PROJETO_PADRAO = {
     },
     "apresentador": {
         "rosto": None,             # [x, y, l, a] normalizado; None = detectar / centralizar
+        "webcam": None,            # [x, y, l, a] da webcam num vídeo de live (achada sozinha)
+        "layout": None,            # cheio (9:16 no rosto) | live (webcam em cima, tela embaixo); None = decidir
         "pip_canto": "superior-direito",
     },
     "render": {"qualidade": "alta"},   # rapida | alta

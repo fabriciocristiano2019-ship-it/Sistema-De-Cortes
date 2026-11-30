@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import config, ffmpeg, sintese, timeline
+from .. import config, ffmpeg, sintese, timeline, webcam
 
 AGENTE = "friday"
 
@@ -93,36 +93,6 @@ def _whisper(ctx, wav, idioma):
     return palavras, info.language
 
 
-def _rosto(entrada, dur):
-    """Caixa mediana do rosto (normalizada) em alguns quadros, se o OpenCV estiver instalado."""
-    try:
-        import cv2
-    except ImportError:
-        return None
-    if not hasattr(cv2, "CascadeClassifier") or not hasattr(cv2, "data"):
-        return None                     # o OpenCV 5 tirou o detector de rosto clássico
-    cap = cv2.VideoCapture(str(entrada))
-    if not cap.isOpened():
-        return None
-    cascata = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
-    caixas = []
-    for k in range(1, 10):
-        cap.set(cv2.CAP_PROP_POS_MSEC, dur * k / 10 * 1000)
-        ok, quadro = cap.read()
-        if not ok:
-            continue
-        h, w = quadro.shape[:2]
-        cinza = cv2.cvtColor(quadro, cv2.COLOR_BGR2GRAY)
-        achados = cascata.detectMultiScale(cinza, 1.1, 6, minSize=(max(40, w // 20), max(40, w // 20)))
-        if len(achados):
-            x, y, fw, fh = max(achados, key=lambda r: r[2] * r[3])
-            caixas.append((x / w, y / h, fw / w, fh / h))
-    cap.release()
-    if not caixas:
-        return None
-    return [round(float(np.median([c[i] for c in caixas])), 4) for i in range(4)]
-
-
 def executar(ctx):
     p = ctx.projeto
     entrada = _caminho(p["entrada"])
@@ -186,12 +156,20 @@ def executar(ctx):
     if palavras:
         ctx.log(f"{len(palavras)} palavras transcritas ({origem}).", "ok", AGENTE)
 
-    rosto = p.get("apresentador", {}).get("rosto")
+    ap = p.get("apresentador", {})
+    rosto, cam = ap.get("rosto"), ap.get("webcam")
+    fmt = ap.get("layout") or webcam.formato(info["largura"], info["altura"], rosto)
     if not rosto:
-        ctx.tarefa(AGENTE, "Achando o rosto do apresentador")
-        rosto = _rosto(entrada, info["duracao"])
-        if rosto:
+        ctx.tarefa(AGENTE, "Achando o rosto e a webcam")
+        rosto, cam, fmt = webcam.analisar(entrada, info["duracao"], info["largura"], info["altura"])
+        if fmt == "live":
+            ctx.log("Vídeo de live: a webcam vai em cima, " + ("recortada na borda dela" if cam else
+                    "num recorte justo no rosto") + ", e a tela embaixo.", "ok", AGENTE)
+        elif rosto:
             ctx.log("Rosto do apresentador encontrado: o enquadramento 9:16 segue ele.", "ok", AGENTE)
-    ctx.tl["apresentador"]["rosto"] = rosto or [0.4, 0.18, 0.2, 0.36]
+    rosto = rosto or [0.4, 0.18, 0.2, 0.36]
+    live = webcam.layout_live(info["largura"], info["altura"], rosto, cam, config.LARGURA, config.ALTURA) \
+        if fmt == "live" else None
+    ctx.tl["apresentador"].update({"rosto": rosto, "webcam": cam, "layout": fmt, "live": live})
     ctx.cartao(AGENTE, "transcricao", "Transcrição ao vivo", estado="fechar")
     return f"{len(palavras)} palavras · {fala_s:.0f} s de fala"

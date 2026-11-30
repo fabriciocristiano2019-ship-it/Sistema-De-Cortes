@@ -17,7 +17,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from .. import config, ffmpeg, graficos, timeline
+from .. import config, ffmpeg, graficos, timeline, webcam
 from ..estilos import CORES, LAYOUT
 
 AGENTE = "herbie"
@@ -50,20 +50,20 @@ def enquadrar(sw, sh, rosto):
     return cw, ch, _par(cx) if cx > 1 else 0, _par(cy) if cy > 1 else 0
 
 
-def recorte_pip(sw, sh, rosto):
-    """Recorte do bruto mostrado no cartão do apresentador: o rosto com um pouco dos ombros."""
+def recorte_pip(sw, sh, rosto, cam=None):
+    """Recorte do bruto mostrado no cartão do apresentador: só a webcam (ou o rosto), sem o fundo em volta."""
     p = LAYOUT["pip"]
-    aspecto = (p["w"] * W) / (p["h"] * H)
-    fx = (rosto[0] + rosto[2] / 2) * sw
-    fy = (rosto[1] + rosto[3] / 2) * sh
-    ch = min(sh, rosto[3] * sh * 2.6)
-    cw = ch * aspecto
-    if cw > sw:
-        cw = sw
-        ch = cw / aspecto
-    cx = min(max(0, fx - cw / 2), sw - cw)
-    cy = min(max(0, fy + rosto[3] * sh * 0.18 - ch / 2), sh - ch)
-    return _par(cw), _par(ch), _par(cx) if cx > 1 else 0, _par(cy) if cy > 1 else 0
+    cx, cy, cl, ca = webcam.caixa_webcam(rosto, cam)
+    foco = ((rosto[0] + rosto[2] / 2) * sw, (rosto[1] + rosto[3] / 2) * sh)
+    x, y, l, a = webcam.dentro((cx * sw, cy * sh, cl * sw, ca * sh), (p["w"] * W) / (p["h"] * H), foco)
+    return _par(l), _par(a), _par(x) if x > 1 else 0, _par(y) if y > 1 else 0
+
+
+def _recorte(r, sw, sh):
+    """Fração [x, y, l, a] do bruto -> (l, a, x, y) em pixels pares para o crop do FFmpeg."""
+    l, a = _par(r[2] * sw), _par(r[3] * sh)
+    x, y = min(_par(r[0] * sw), sw - l), min(_par(r[1] * sh), sh - a)
+    return l, a, max(0, x), max(0, y)
 
 
 # --------------------------------------------------------------------------- #
@@ -249,18 +249,37 @@ def compor(ctx, tl, bruto, sobreposicoes, saida):
     entradas = ["-i", bruto]
     grafo = []
     n = 1
-    grafo.append("[0:v]setpts=PTS-STARTPTS,split=2[vf][vp]" if cenas else "[0:v]setpts=PTS-STARTPTS[vf]")
-    cw, ch, cx, cy = enquadrar(sw, sh, rosto)
-    grafo.append(f"[vf]crop={cw}:{ch}:{cx}:{cy},scale={W}:{H}:flags=lanczos,setsar=1{grade}[b0]")
-    atual = "b0"
+    live = tl["apresentador"].get("live") if tl["apresentador"].get("layout") == "live" else None
     zooms = [(f["inicio"], f["fim"]) for f in fx if f["tipo"] == "zoom"]
-    if zooms:
-        fy = min(0.6, max(0.25, ((rosto[1] + rosto[3] / 2) * sh - cy) / ch))
-        escala = max([f.get("escala", 1.12) for f in fx if f["tipo"] == "zoom"])
-        z = f"if(gt({_soma(zooms, 'in_time')},0),{escala},1)"
-        grafo.append(f"[{atual}]zoompan=z='{z}':x='iw/2-(iw/zoom/2)':"
-                     f"y='max(0,min(ih-ih/zoom,{fy:.3f}*ih-ih/zoom/2))':d=1:s={W}x{H}:fps={FPS}[bz]")
-        atual = "bz"
+    escala = max([f.get("escala", 1.12) for f in fx if f["tipo"] == "zoom"] or [1.12])
+    if live:
+        # webcam em cima (só a webcam, recortada na borda dela) e a tela embaixo
+        grafo.append("[0:v]setpts=PTS-STARTPTS,split=" + ("3[vc][vt][vp]" if cenas else "2[vc][vt]"))
+        chp = _par(live["cam_altura"] * H)
+        cw, ch, cx, cy = _recorte(live["cam"], sw, sh)
+        grafo.append(f"[vc]crop={cw}:{ch}:{cx}:{cy},scale={W}:{chp}:flags=lanczos,setsar=1{grade}[cam0]")
+        cam = "cam0"
+        if zooms:                                    # o zoom de ritmo aproxima o rosto, só na webcam
+            fy = min(0.6, max(0.3, ((rosto[1] + rosto[3] / 2) * sh - cy) / ch))
+            z = f"if(gt({_soma(zooms, 'in_time')},0),{escala},1)"
+            grafo.append(f"[cam0]zoompan=z='{z}':x='iw/2-(iw/zoom/2)':"
+                         f"y='max(0,min(ih-ih/zoom,{fy:.3f}*ih-ih/zoom/2))':d=1:s={W}x{chp}:fps={FPS}[cam1]")
+            cam = "cam1"
+        tw, th, tx, ty = _recorte(live["tela"], sw, sh)
+        grafo.append(f"[vt]crop={tw}:{th}:{tx}:{ty},scale={W}:{H - chp}:flags=lanczos,setsar=1{grade}[tela]")
+        grafo.append(f"[{cam}][tela]vstack=inputs=2,drawbox=x=0:y={chp - 3}:w={W}:h=6:color=black@0.9:t=fill[b0]")
+        atual = "b0"
+    else:
+        grafo.append("[0:v]setpts=PTS-STARTPTS,split=2[vf][vp]" if cenas else "[0:v]setpts=PTS-STARTPTS[vf]")
+        cw, ch, cx, cy = enquadrar(sw, sh, rosto)
+        grafo.append(f"[vf]crop={cw}:{ch}:{cx}:{cy},scale={W}:{H}:flags=lanczos,setsar=1{grade}[b0]")
+        atual = "b0"
+        if zooms:
+            fy = min(0.6, max(0.25, ((rosto[1] + rosto[3] / 2) * sh - cy) / ch))
+            z = f"if(gt({_soma(zooms, 'in_time')},0),{escala},1)"
+            grafo.append(f"[{atual}]zoompan=z='{z}':x='iw/2-(iw/zoom/2)':"
+                         f"y='max(0,min(ih-ih/zoom,{fy:.3f}*ih-ih/zoom/2))':d=1:s={W}x{H}:fps={FPS}[bz]")
+            atual = "bz"
     for j, c in enumerate(cenas):
         d = c["fim"] - c["inicio"]
         m = c["midia"]
@@ -283,7 +302,7 @@ def compor(ctx, tl, bruto, sobreposicoes, saida):
         mascara = ctx.caminho("render", "mascara_pip.png")
         graficos.mascara_pip().resize((pw, ph)).save(mascara)
         entradas += ["-loop", "1", "-framerate", str(FPS), "-t", f"{dur + 0.5:.3f}", "-i", mascara]
-        pcw, pch, pcx, pcy = recorte_pip(sw, sh, rosto)
+        pcw, pch, pcx, pcy = recorte_pip(sw, sh, rosto, tl["apresentador"].get("webcam"))
         grafo.append(f"[vp]crop={pcw}:{pch}:{pcx}:{pcy},scale={pw}:{ph}:flags=lanczos,setsar=1{grade},format=rgba[pv]")
         grafo.append(f"[{n}:v]format=gray,scale={pw}:{ph}[pm]")
         grafo.append("[pv][pm]alphamerge[pip]")

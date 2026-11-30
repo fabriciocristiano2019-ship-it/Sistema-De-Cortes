@@ -59,6 +59,12 @@ Faixas: `cenas` (cenas de apoio em tela cheia; o apresentador vai para o cartão
 `destaques` (`titulo`, `selo`, `carimbo`, `zoom`, `flash`), `audio` (trilha). Tempos em
 segundos do vídeo final. Detalhes no README (seção "timeline.json").
 
+Formato do short (`backend/webcam.py`): vídeo de live (deitado, com webcam num canto) vira "live":
+a webcam em cima, recortada exatamente na borda dela (sem o fundo em volta), e a tela embaixo.
+Pessoa falando de perto fica "cheio" (9:16 seguindo o rosto). Cena de apoio só entra se houver
+arquivo em `input/broll` (nada de cena gerada com letras grandes) e os selos com palavras soltas
+ficam desligados (`estilo.selos`).
+
 Modo cortes: com `quantidade` > 1, a A.I.D.A. (`backend/cortes.py`) transcreve o vídeo inteiro,
 escolhe os N melhores trechos e roda todas as etapas em cada um (`SESSAO._cortes`). Cada corte vira um
 projeto `data/<nome>-corte-N/` e um vídeo em `output/`.

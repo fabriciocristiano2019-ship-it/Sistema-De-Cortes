@@ -267,3 +267,31 @@ def test_editor_profissional_gancho_vicios_e_ritmo():
     zooms = editor.zooms_de_ritmo(ap, [], [], 20.0)
     assert any(z["label"] == "Zoom no corte seco" and z["inicio"] == 2 for z in zooms)
     assert any(z["label"] == "Zoom de ritmo" for z in zooms)
+
+
+def test_live_webcam_em_cima_sem_o_fundo():
+    from backend import webcam
+    rosto = [0.75, 0.72, 0.05, 0.09]                      # rosto pequeno num vídeo deitado = live
+    assert webcam.formato(1920, 1080, rosto) == "live"
+    assert webcam.formato(1920, 1080, [0.4, 0.2, 0.15, 0.4]) == "cheio"   # pessoa falando de perto
+    assert webcam.formato(1080, 1920, rosto) == "cheio"
+    cam = [0.684, 0.657, 0.292, 0.292]
+    lay = webcam.layout_live(1920, 1080, rosto, cam)
+    x, y, l, a = lay["cam"]
+    # o recorte da webcam fica dentro da caixa dela: nada do fundo em volta
+    assert x >= cam[0] - 1e-3 and y >= cam[1] - 1e-3
+    assert x + l <= cam[0] + cam[2] + 1e-3 and y + a <= cam[1] + cam[3] + 1e-3
+    assert (l * 1920) / (a * 1080) == pytest.approx(1080 / (lay["cam_altura"] * 1920), rel=0.02)
+    assert 0.28 <= lay["cam_altura"] <= 0.5
+    tx, _, tl_, _ = lay["tela"]
+    assert tx + tl_ <= cam[0] + 1e-3 or tx >= cam[0] + cam[2] - 1e-3     # a tela de baixo foge da webcam
+    pw, ph, px, py = s7_render.recorte_pip(1920, 1080, rosto, cam)
+    assert px >= cam[0] * 1920 - 2 and px + pw <= (cam[0] + cam[2]) * 1920 + 2
+
+
+def test_sem_cena_inventada_nem_selo_solto():
+    from backend.pipeline import s3_cenas, s6_montagem
+    import inspect
+    assert "graficos.cena(" not in inspect.getsource(s3_cenas)
+    assert timeline.PROJETO_PADRAO["estilo"]["selos"] is False
+    assert 'estilo.get("selos", False)' in inspect.getsource(s6_montagem)

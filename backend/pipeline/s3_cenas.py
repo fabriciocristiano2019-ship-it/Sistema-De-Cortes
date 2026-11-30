@@ -3,8 +3,9 @@
 Organiza os takes de input/broll (o nome é a etiqueta: um arquivo chamado
 ``relogio-tempo-horas.mp4`` combina com um assunto sobre tempo), escolhe um por
 assunto e solta na linha do tempo no momento exato em que a palavra é falada.
-Um assunto sem take que combine ganha uma cena gerada, para nada ficar sem
-imagem. Enquanto uma cena está na tela, o apresentador vai para o cartão.
+Só entram takes de verdade: um assunto sem take que combine fica com o
+apresentador (nada de cena inventada com letras grandes por cima). Enquanto uma
+cena está na tela, o apresentador vai para o cartão.
 """
 from pathlib import Path
 
@@ -54,11 +55,11 @@ def executar(ctx):
         ctx.item(AGENTE, "cenas", id=m["id"], label=m["label"], thumb=m["thumb"], detalhe=detalhe)
     if not acervo:
         ctx.log("Nenhuma cena de apoio em " + str(pasta.relative_to(config.RAIZ) if pasta.is_relative_to(config.RAIZ) else pasta)
-                + ": vou gerar cenas com o assunto de cada trecho.", "aviso", AGENTE)
+                + ": o vídeo fica só com o apresentador.", "aviso", AGENTE)
 
     cortes = timeline.Cortes(tl["cortes"])
     palavras = tl["transcricao"]["palavras"]
-    usados, fim_anterior, n_geradas = set(), -1.0, 0
+    usados, fim_anterior = set(), -1.0
     ctx.tarefa(AGENTE, "Casando cada assunto com uma cena")
     for k, s in enumerate(tl["roteiro"]["secoes"]):
         ctx.checar()
@@ -83,18 +84,7 @@ def executar(ctx):
             chaves = {texto.raiz(c) for c in s["palavras_chave"]}
             escolha = next((m for m in acervo if m["id"] not in usados and chaves & set(m["tags"])), None)
         if escolha is None:
-            n_geradas += 1
-            interno = s["titulo"] in ("Gancho", "Chamada final") or s["titulo"].startswith("Parte ")
-            img = graficos.cena("" if interno else s["titulo"], (s["palavras_chave"] or [s["titulo"]])[0], k)
-            arq = ctx.caminho("cenas", f"cena_{s['id']}.png")
-            img.save(arq)
-            thumb = ctx.caminho("miniaturas", f"cena_{s['id']}.jpg")
-            graficos.miniatura(img).save(thumb, quality=85)
-            escolha = {"id": f"g{n_geradas}", "nome": arq.name, "label": f"Cena: {s['titulo']}", "caminho": str(arq),
-                       "url": ctx.url(arq), "thumb": ctx.url(thumb), "tipo": "imagem", "duracao": None, "tags": [],
-                       "gerada": True}
-            acervo.append(escolha)
-            ctx.item(AGENTE, "cenas", id=escolha["id"], label=escolha["label"], thumb=escolha["thumb"], detalhe="gerada")
+            continue                          # sem take que combine: fica o apresentador
         usados.add(escolha["id"])
         inicio = (quando if quando is not None else s["inicio"] + 0.8) - 0.2
         inicio = max(inicio, s["inicio"] + 0.3, fim_anterior + 0.6, 2.6 if k == 0 else 0.0)
@@ -110,7 +100,6 @@ def executar(ctx):
     cobertura = sum(c["fim"] - c["inicio"] for c in timeline.faixa(tl, "cenas")["clipes"])
     total = tl["projeto"]["duracao"] or 1
     n = len(timeline.faixa(tl, "cenas")["clipes"])
-    ctx.log(f"{n} cenas na linha do tempo, cobrindo {cobertura / total:.0%} do vídeo"
-            + (f" ({n_geradas} geradas)." if n_geradas else "."), "ok", AGENTE)
+    ctx.log(f"{n} cenas na linha do tempo, cobrindo {cobertura / total:.0%} do vídeo.", "ok", AGENTE)
     ctx.cartao(AGENTE, "cenas", "Takes por assunto", estado="fechar")
     return f"{n} cenas · {cobertura / total:.0%} do tempo"

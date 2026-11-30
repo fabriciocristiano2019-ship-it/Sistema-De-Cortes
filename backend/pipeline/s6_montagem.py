@@ -24,7 +24,8 @@ def executar(ctx):
     cenas = timeline.janelas_de_cena(tl)
 
     linhas = tl["roteiro"].get("titulo") or []
-    if estilo.get("titulo_abertura", True) and linhas:
+    live = tl["apresentador"].get("layout") == "live"
+    if estilo.get("titulo_abertura", True) and linhas and not live:   # na live o título cobriria a webcam
         fim = min(2.9, dur * 0.5, (cenas[0][0] - 0.1) if cenas else 99)
         if fim > 1.0:
             fx.append({"tipo": "titulo", "inicio": 0.0, "fim": round(fim, 3), "texto": "\n".join(linhas),
@@ -46,7 +47,7 @@ def executar(ctx):
     if ritmo:
         ctx.log(f"Ritmo de short: {len(ritmo)} zoom(s) nos cortes secos e nos trechos parados.", "ok", AGENTE)
 
-    palavras = _palavras_saida(tl)
+    palavras = _palavras_saida(tl) if estilo.get("selos", False) else []
     ultimo_selo, carimbos, ja_selados = -10.0, 0, set()
     for k, s in enumerate(tl["roteiro"]["secoes"]):
         alvo = {texto.normalizar(e) for e in s.get("enfase", [])}
