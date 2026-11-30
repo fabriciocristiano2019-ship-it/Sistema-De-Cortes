@@ -38,6 +38,9 @@
         <button type="button" class="botao discreto" id="abrir-grafo" aria-pressed="false" title="O mapa do código do sistema (CodeGraph)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5A3 3 0 0 0 6.5 6.5v.3A3 3 0 0 0 4.5 9.6a3 3 0 0 0 .6 4.9 3 3 0 0 0 2.9 4 3 3 0 0 0 1.5 1.9V3.5z"/><path d="M14.5 3.5a3 3 0 0 1 3 3v.3a3 3 0 0 1 2 2.8 3 3 0 0 1-.6 4.9 3 3 0 0 1-2.9 4 3 3 0 0 1-1.5 1.9V3.5z"/><path d="M9.5 9h-2M14.5 9h2M9.5 14H8M14.5 14H16"/></svg><span>Cérebro</span>
         </button>
+        <button type="button" class="botao discreto" id="abrir-biblioteca" title="Todos os vídeos prontos: assistir, baixar e copiar título e legenda">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="5" height="15" rx="1.2"/><rect x="10" y="4.5" width="5" height="15" rx="1.2"/><path d="M17 5.4l3.6 1-3.4 13.3-3.2-.9"/></svg><span>Biblioteca</span>
+        </button>
         <button type="button" class="botao discreto" id="rever" title="Repetir a edição do começo, como aconteceu">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/></svg><span>Rever</span>
         </button>
@@ -220,6 +223,19 @@
     <div class="grafo-detalhe" id="grafo-detalhe" hidden></div>
     <p class="grafo-dica">Arraste para girar · roda do mouse para aproximar · clique numa bolinha para ver as ligações</p>
   </section>
+
+  <dialog class="janela janela-biblioteca" id="janela-biblioteca" aria-labelledby="jb-titulo">
+    <div class="jb-topo">
+      <div>
+        <h2 id="jb-titulo">Biblioteca</h2>
+        <p class="jb-resumo" id="jb-resumo">Carregando os vídeos prontos…</p>
+      </div>
+      <input type="search" id="jb-busca" placeholder="Buscar por título, jogo ou hashtag" aria-label="Buscar na biblioteca">
+      <button type="button" class="botao discreto" id="jb-pasta">Abrir pasta output</button>
+      <button type="button" class="botao" id="jb-fechar">Fechar</button>
+    </div>
+    <div class="jb-lista" id="jb-lista"></div>
+  </dialog>
 
   <dialog class="janela janela-sair" id="janela-sair" aria-labelledby="js-titulo">
     <h2 id="js-titulo">Fechar o Sistema de Cortes?</h2>

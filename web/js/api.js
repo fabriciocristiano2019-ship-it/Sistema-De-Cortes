@@ -24,7 +24,8 @@ export const api = {
   grafo: () => pedir('GET', '/api/grafo'),
   desligar: () => pedir('POST', '/api/desligar', {}),
   projeto: (mudancas) => pedir('PATCH', '/api/projeto', mudancas),
-  abrirPasta: (pasta) => pedir('POST', '/api/abrir-pasta', { pasta }),
+  abrirPasta: (pasta, sub) => pedir('POST', '/api/abrir-pasta', sub ? { pasta, sub } : { pasta }),
+  biblioteca: () => pedir('GET', '/api/biblioteca'),
   grafoAtualizar: () => pedir('POST', '/api/grafo/atualizar', {}),
   // XHR em vez de fetch: um vídeo de 2 horas demora para copiar, então mostramos o progresso.
   enviar(arquivo, tipo = 'video', progresso = null) {

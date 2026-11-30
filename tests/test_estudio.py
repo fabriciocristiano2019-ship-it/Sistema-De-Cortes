@@ -373,3 +373,25 @@ def test_cada_corte_tem_pasta_com_video_e_texto(tmp_path, monkeypatch):
     assert "Trilha: X" in (pasta / nome.replace(".mp4", ".txt")).read_text(encoding="utf-8")
     outra, _ = entrega.preparar(proj, post)                                   # mesmo título: não sobrescreve
     assert outra.name.endswith("(2)")
+
+
+def test_biblioteca_lista_videos_com_titulo_e_legenda(tmp_path, monkeypatch):
+    from backend import biblioteca, postagem
+    monkeypatch.setattr(config, "RAIZ", tmp_path)
+    monkeypatch.setattr(config, "OUTPUT", tmp_path / "output")
+    pasta = tmp_path / "output" / "live-gta6_20261130-1655" / "Corte 02 - GTA 6 GAMEPLAY FUGA INSANA"
+    pasta.mkdir(parents=True)
+    video = pasta / "GTA 6 GAMEPLAY FUGA INSANA.mp4"
+    video.write_bytes(b"x")
+    post = {"titulo": "GTA 6 GAMEPLAY: FUGA INSANA 🚓", "descricao": "Fuga da polícia\n👉 Segue!",
+            "hashtags": ["#gta6", "#fuga"], "texto": "tudo"}
+    postagem.salvar(post, video)
+    (tmp_path / "output" / "antigo.mp4").write_bytes(b"x")                 # vídeo solto de versão antiga
+    vs = biblioteca.listar()
+    assert len(vs) == 2
+    v = next(x for x in vs if x["corte"])
+    assert v["corte"] == 2 and v["titulo"] == post["titulo"] and v["hashtags"] == "#gta6 #fuga"
+    assert v["descricao"] == "Fuga da polícia\n👉 Segue!" and v["grupo"] == "live-gta6_20261130-1655"
+    assert "%20" in v["url"] and v["url"].startswith("/media/output/")
+    assert biblioteca.pasta_segura(v["pasta"]) == pasta.resolve()
+    assert biblioteca.pasta_segura("../../") is None                         # nunca fora de output/

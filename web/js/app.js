@@ -12,6 +12,7 @@ import { montarGrafo } from './grafo.js';
 import * as cortes from './cortes.js';
 import { montarConfig } from './config.js';
 import { montarSons } from './sons.js';
+import { montarBiblioteca } from './biblioteca.js';
 
 const ESTADOS = { parado: 'Parado', preparando: 'Preparando', rodando: 'Editando ao vivo', pronto: 'Pronto', erro: 'Erro' };
 
@@ -87,6 +88,7 @@ async function iniciar() {
   ag.montarAgentes();
   montarGrafo();
   montarSons();
+  montarBiblioteca();
   montarConfig();
   cortes.montarCortes({
     rodar: async () => {

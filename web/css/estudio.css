@@ -516,3 +516,25 @@ body { background: radial-gradient(1200px 600px at 50% -10%, rgba(122, 44, 255, 
 .corte .postagem b { white-space: normal; overflow: visible; }
 .jv-jogo { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--linha); background: #080912; color: var(--texto); font: inherit; }
 .jv-jogo:focus { outline: 2px solid #22d3ee; outline-offset: 1px; }
+
+/* Biblioteca: os vídeos prontos para assistir, baixar e copiar título e legenda */
+.janela-biblioteca { width: min(1180px, calc(100vw - 32px)); height: calc(100vh - 40px); display: none; padding: 0; overflow: hidden; }
+.janela-biblioteca[open] { display: flex; flex-direction: column; }
+.jb-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px 20px; border-bottom: 1px solid var(--linha); }
+.jb-topo > div { flex: 1 1 260px; min-width: 0; }
+.jb-resumo { margin: 2px 0 0; color: var(--apagado); font-size: 13px; }
+#jb-busca { flex: 0 1 300px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--linha); background: #080912; color: var(--texto); font: inherit; }
+.jb-lista { flex: 1; overflow: auto; padding: 6px 20px 20px; }
+.jb-grupo h3 { margin: 16px 0 10px; font-size: 13px; color: #22d3ee; }
+.jb-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+.jb-video { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 12px; padding: 10px; border: 1px solid var(--linha); border-radius: 12px; background: #080912; }
+.jb-capa { position: relative; width: 108px; aspect-ratio: 9 / 16; border-radius: 8px; overflow: hidden; background: #000; }
+.jb-capa video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jb-num { position: absolute; left: 6px; top: 6px; padding: 2px 6px; border-radius: 6px; background: rgba(0, 0, 0, .7); font-size: 11px; font-weight: 700; }
+.jb-info { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.jb-titulo-video { font-size: 14px; line-height: 1.3; }
+.jb-desc { margin: 0; font-size: 12px; color: var(--apagado); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.jb-tags { margin: 0; font-size: 12px; color: #22d3ee; overflow-wrap: anywhere; }
+.jb-info small { color: var(--apagado); font-size: 11px; }
+.jb-botoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+.jb-botoes .botao { padding: 5px 10px; font-size: 12px; text-decoration: none; }

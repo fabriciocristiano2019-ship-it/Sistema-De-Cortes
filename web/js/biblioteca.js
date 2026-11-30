@@ -1,0 +1,75 @@
+// Biblioteca: todos os vídeos prontos (output/), com o título e a legenda do post.
+// Cada vídeo tem: assistir, baixar, copiar título, copiar legenda (descrição + hashtags) e abrir a pasta.
+import { api } from './api.js';
+import { $, el, aviso, copiar } from './util.js';
+
+let videos = [];
+
+function nomeDoGrupo(g) {
+  if (!g) return 'Vídeos soltos (versões antigas)';
+  const m = g.match(/^(.*)_(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/);
+  const nome = (m ? m[1] : g).replace(/-/g, ' ');
+  return m ? `${nome} · ${m[4]}/${m[3]}/${m[2]} ${m[5]}:${m[6]}` : nome;
+}
+
+function legenda(v) {
+  return [v.descricao, v.hashtags].filter(Boolean).join('\n\n');
+}
+
+function cartao(v) {
+  const capa = el('video', { src: `${v.url}#t=1`, preload: 'metadata', muted: true, playsinline: true });
+  capa.addEventListener('mouseenter', () => capa.play().catch(() => {}));
+  capa.addEventListener('mouseleave', () => { capa.pause(); });
+  const botoes = el('div', { class: 'jb-botoes' },
+    el('a', { class: 'botao', href: v.url, target: '_blank', rel: 'noopener', text: 'Assistir' }),
+    el('a', { class: 'botao principal', href: v.url, download: v.nome, text: 'Baixar' }),
+    el('button', { type: 'button', class: 'botao', text: 'Copiar título', onclick: () => copiar(v.titulo, 'Título') }),
+    legenda(v) ? el('button', { type: 'button', class: 'botao', text: 'Copiar legenda', onclick: () => copiar(legenda(v), 'Legenda') }) : null,
+    v.texto ? el('button', { type: 'button', class: 'botao discreto', text: 'Copiar tudo', onclick: () => copiar(v.texto, 'Título e legenda') }) : null,
+    v.pasta ? el('button', { type: 'button', class: 'botao discreto', text: 'Abrir pasta',
+      onclick: () => api.abrirPasta('output', v.pasta).catch((e) => aviso(e.message, true)) }) : null);
+  return el('article', { class: 'jb-video' },
+    el('div', { class: 'jb-capa' }, capa, v.corte ? el('span', { class: 'jb-num', text: `Corte ${v.corte}` }) : null),
+    el('div', { class: 'jb-info' },
+      el('b', { class: 'jb-titulo-video', text: v.titulo }),
+      v.descricao ? el('p', { class: 'jb-desc', text: v.descricao }) : null,
+      v.hashtags ? el('p', { class: 'jb-tags', text: v.hashtags }) : null,
+      el('small', { text: `${v.data} · ${v.tamanho_mb} MB` }),
+      botoes));
+}
+
+function desenhar() {
+  const busca = $('#jb-busca').value.trim().toLowerCase();
+  const lista = videos.filter((v) => !busca || `${v.titulo} ${v.descricao} ${v.hashtags} ${v.grupo}`.toLowerCase().includes(busca));
+  $('#jb-resumo').textContent = videos.length
+    ? `${videos.length} vídeo(s) pronto(s)${busca ? ` · ${lista.length} na busca` : ''}. Clique em Baixar ou copie o título e a legenda.`
+    : 'Nenhum vídeo pronto ainda. Quando um corte terminar, ele aparece aqui.';
+  const grupos = new Map();
+  for (const v of lista) {
+    if (!grupos.has(v.grupo)) grupos.set(v.grupo, []);
+    grupos.get(v.grupo).push(v);
+  }
+  $('#jb-lista').replaceChildren(...[...grupos].map(([g, vs]) => el('section', { class: 'jb-grupo' },
+    el('h3', { text: `${nomeDoGrupo(g)} — ${vs.length} vídeo(s)` }),
+    el('div', { class: 'jb-grade' }, ...vs.sort((a, b) => (a.corte || 0) - (b.corte || 0)).map(cartao)))));
+}
+
+export async function abrirBiblioteca() {
+  const j = $('#janela-biblioteca');
+  if (!j.open) j.showModal();
+  $('#jb-resumo').textContent = 'Carregando os vídeos prontos…';
+  try {
+    videos = (await api.biblioteca()).videos || [];
+  } catch (e) {
+    videos = [];
+    aviso(e.message, true);
+  }
+  desenhar();
+}
+
+export function montarBiblioteca() {
+  $('#abrir-biblioteca').addEventListener('click', abrirBiblioteca);
+  $('#jb-fechar').addEventListener('click', () => $('#janela-biblioteca').close());
+  $('#jb-busca').addEventListener('input', desenhar);
+  $('#jb-pasta').addEventListener('click', () => api.abrirPasta('output').catch((e) => aviso(e.message, true)));
+}

@@ -22,7 +22,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import agentes, config, efeitos, estilos, grafo, llm, timeline
+from . import agentes, biblioteca, config, efeitos, estilos, grafo, llm, timeline
 from .events import BUS
 from .sessao import SESSAO
 
@@ -304,6 +304,11 @@ def criar_app():
         timeline.salvar_json(config.PROJETO_PADRAO, salvo)
         return {"projeto": {k: SESSAO.projeto.get(k) for k in ("idioma", "whisper_modelo", "audio")}}
 
+    @app.get("/api/biblioteca")
+    def ver_biblioteca():
+        """Aba Biblioteca: os vídeos prontos de output/ com título e legenda do post."""
+        return {"videos": biblioteca.listar()}
+
     @app.post("/api/abrir-pasta")
     async def abrir_pasta(request: Request):
         """Abre output/, input/… no explorador de arquivos do PC (o sistema roda no PC do dono)."""
@@ -313,6 +318,10 @@ def criar_app():
         alvo = pastas.get(corpo.get("pasta"))
         if alvo is None:
             raise HTTPException(400, "Pasta desconhecida.")
+        if corpo.get("pasta") == "output" and corpo.get("sub"):      # a pasta de um corte (Biblioteca)
+            alvo = biblioteca.pasta_segura(corpo["sub"])
+            if alvo is None:
+                raise HTTPException(404, "Essa pasta não existe mais em output/.")
         alvo.mkdir(parents=True, exist_ok=True)
         try:
             if sys.platform.startswith("win"):
