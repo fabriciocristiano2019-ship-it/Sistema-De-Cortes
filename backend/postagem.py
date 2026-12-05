@@ -55,6 +55,9 @@ JOGOS = [
 
 # Ganchos por situação: (palavras que indicam a situação, ganchos possíveis, hashtags do momento)
 GANCHOS = [
+    ({"tiro", "tiros", "atira", "atirou", "atirei", "bala", "arma", "fuzil", "sniper", "headshot", "bomba", "granada",
+      "explodiu", "explosao", "tiroteio", "rajada"},
+     ["TIROTEIO INSANO 💥", "CHUVA DE BALA 💥", "QUE TIROTEIO FOI ESSE? 🤯"], ["#tiroteio", "#acao"]),
     ({"policia", "policial", "viatura", "fugir", "fuga", "perseguicao", "procurado", "estrela", "estrelas"},
      ["FUGA INSANA DA POLÍCIA 🚓", "A POLÍCIA NÃO ESPERAVA ISSO 🚨", "FUGI DE 5 ESTRELAS? 🚓"], ["#fuga", "#policia"]),
     ({"morri", "morreu", "morrer", "morto", "perdi", "perdemos", "matou", "mataram", "eliminado", "acabou"},
@@ -142,14 +145,24 @@ def escolher_gancho(fala, semente=0):
     return melhor[(base + semente) % len(melhor)], tags
 
 
-def montar_titulo(jogo, gancho):
+TITULO_LIMITE = 100        # o YouTube aceita até 100 caracteres no título, hashtags incluídas
+
+
+def montar_titulo(jogo, gancho, com_hashtags=True):
+    """'GTA 6 GAMEPLAY: GANCHO 😱 #gta6 #shorts' (as hashtags entram se couberem em 100 caracteres)."""
     gancho = gancho.strip().rstrip(".")
     if not jogo:
-        return _curto(f"GAMEPLAY: {gancho}")
-    prefixo = f"{jogo.upper()} GAMEPLAY"
-    if texto.normalizar(gancho).startswith(texto.normalizar(prefixo)):
-        return _curto(gancho)
-    return _curto(f"{prefixo}: {gancho}")
+        titulo = _curto(f"GAMEPLAY: {gancho}")
+    else:
+        prefixo = f"{jogo.upper()} GAMEPLAY"
+        titulo = _curto(gancho) if texto.normalizar(gancho).startswith(texto.normalizar(prefixo)) \
+            else _curto(f"{prefixo}: {gancho}")
+    if com_hashtags:
+        tags = ([f"#{_tag_do_jogo(jogo)}"] if jogo else ["#gameplay"]) + ["#shorts"]
+        for h in tags:
+            if len(titulo) + 1 + len(h) <= TITULO_LIMITE:
+                titulo += " " + h
+    return titulo
 
 
 def _hashtags(jogo, extras=()):
@@ -176,8 +189,22 @@ def _hashtags(jogo, extras=()):
 DESCRICAO_MAX = 100        # pedido do dono: cada descrição com no máximo 100 caracteres (hashtags incluídas)
 
 
+MIN_HASHTAGS = 4           # hashtag ajuda a achar visualização: cada descrição leva pelo menos 4
+
+
 def _caber(partes, tags, limite=DESCRICAO_MAX):
-    """Junta as frases e vai pondo hashtags enquanto couber no limite."""
+    """Junta as frases e vai pondo hashtags enquanto couber no limite.
+
+    Se a chamada ("Segue pra mais…") não deixar espaço para pelo menos 4 hashtags, ela sai.
+    """
+    tags = [h for h in tags if h]
+    com = _caber_simples(list(partes), tags, limite)
+    if len(partes) > 1 and com.count("#") < min(MIN_HASHTAGS, len(tags)):
+        return _caber_simples([partes[0]], tags, limite)
+    return com
+
+
+def _caber_simples(partes, tags, limite):
     partes = [x for x in partes if x]
     while partes and len(" ".join(partes)) > limite:
         if len(partes) > 1:
@@ -191,15 +218,16 @@ def _caber(partes, tags, limite=DESCRICAO_MAX):
     return texto[:limite]
 
 
-def _descricoes(jogo, gancho, frase=None):
-    """(instagram, youtube): cada uma com até 100 caracteres, já com as hashtags."""
+def _descricoes(jogo, gancho, frase=None, momento=()):
+    """(instagram, youtube, tiktok): cada uma com até 100 caracteres, já com as hashtags."""
     base = (frase or gancho[:1] + gancho[1:].lower()).strip()
     tag = f"#{_tag_do_jogo(jogo)}" if jogo else None
-    instagram = _caber([base, "Segue pra mais cortes! 👉"],
-                       [tag, f"{tag}gameplay" if tag else None, "#gameplay", "#reels", "#gamer"])
-    youtube = _caber([base, "Se inscreve pra mais! 🔔"],
-                     ["#shorts", tag, f"{tag}gameplay" if tag else None, "#gameplay", "#gamer"])
-    return instagram, youtube
+    do_jogo = [tag, f"{tag}gameplay" if tag else None]
+    m = [h for h in momento if h][:1]                       # uma hashtag do momento (#fuga, #clutch…)
+    instagram = _caber([base, "Segue pra mais cortes! 👉"], do_jogo + ["#reels", "#gameplay"] + m + ["#gamer"])
+    youtube = _caber([base, "Se inscreve pra mais! 🔔"], ["#shorts"] + do_jogo + ["#gameplay"] + m + ["#gamer"])
+    tiktok = _caber([base, "Segue pra mais! 🎮"], do_jogo + ["#fyp", "#foryou", "#viral", "#gaming"] + m)
+    return instagram, youtube, tiktok
 
 
 def _com_llm(jogo, fala, gancho_sugerido):
@@ -246,17 +274,19 @@ def gerar(tl, projeto=None):
         gancho, extras = escolher_gancho("", semente)               # o do modelo tinha palavrão
         frase, origem = None, "regras locais (o modelo usou palavrão)"
     titulo = montar_titulo(jogo, gancho)
-    instagram, youtube = _descricoes(jogo, gancho, frase)
+    momento = [h for h in extras if str(h).startswith("#") and not tem_palavrao(h)]
+    instagram, youtube, tiktok = _descricoes(jogo, gancho, frase, momento)
     hashtags = [h for h in _hashtags(jogo, extras) if not tem_palavrao(h)]
-    return {"titulo": titulo, "instagram": instagram, "youtube": youtube, "hashtags": hashtags,
+    return {"titulo": titulo, "instagram": instagram, "youtube": youtube, "tiktok": tiktok, "hashtags": hashtags,
             "descricao": instagram, "texto": f"{titulo}\n\n{instagram}", "jogo": jogo, "origem": origem}
 
 
 def salvar(post, video, creditos=None):
-    """Grava o .txt (mesmo nome do vídeo): título e as descrições do Instagram e do YouTube."""
+    """Grava o .txt (mesmo nome do vídeo): título e as descrições do Instagram, do YouTube e do TikTok."""
     arq = video if video.suffix == ".txt" else video.with_suffix(".txt")
     extra = ("\n\nCRÉDITOS DA TRILHA E DOS SONS (licenças abertas)\n" + "\n".join(creditos)) if creditos else ""
     arq.write_text(f"TÍTULO\n{post['titulo']}\n\n"
                    f"DESCRIÇÃO INSTAGRAM (até 100 caracteres)\n{post.get('instagram', '')}\n\n"
-                   f"DESCRIÇÃO YOUTUBE (até 100 caracteres)\n{post.get('youtube', '')}{extra}\n", encoding="utf-8")
+                   f"DESCRIÇÃO YOUTUBE (até 100 caracteres)\n{post.get('youtube', '')}\n\n"
+                   f"DESCRIÇÃO TIKTOK (até 100 caracteres)\n{post.get('tiktok', '')}{extra}\n", encoding="utf-8")
     return arq

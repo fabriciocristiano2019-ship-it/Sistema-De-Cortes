@@ -308,9 +308,10 @@ def test_titulo_para_postar_sem_modelo(tmp_path, monkeypatch):
     assert post["titulo"].startswith("GTA 6 GAMEPLAY: ") and post["jogo"] == "GTA 6"
     assert any(x in post["titulo"] for x in ("POLÍCIA", "FUG"))                 # gancho do momento: fuga
     assert post["hashtags"][:2] == ["#gta6", "#gta6gameplay"] and "#shorts" in post["hashtags"]
-    for rede in ("instagram", "youtube"):                                     # pedido do dono: até 100 caracteres
-        assert len(post[rede]) <= 100 and "#gta6" in post[rede]
-    assert "#shorts" in post["youtube"] and post["instagram"] != post["youtube"]
+    for rede in ("instagram", "youtube", "tiktok"):                           # pedido do dono: até 100 caracteres
+        assert len(post[rede]) <= 100 and "#gta6" in post[rede] and post[rede].count("#") >= 4
+    assert "#shorts" in post["youtube"] and "#fyp" in post["tiktok"] and post["instagram"] != post["youtube"]
+    assert post["titulo"].endswith("#gta6 #shorts") and len(post["titulo"]) <= 100
     # o jogo digitado na janela Novo vídeo manda, e cortes diferentes ganham ganchos diferentes
     outro = postagem.gerar(tl, {"jogo": "Minecraft", "n_corte": 2})
     assert outro["titulo"].startswith("MINECRAFT GAMEPLAY: ") and "#minecraft" in outro["hashtags"]
@@ -318,7 +319,7 @@ def test_titulo_para_postar_sem_modelo(tmp_path, monkeypatch):
     arq = postagem.salvar(post, tmp_path / "corte_1.mp4")
     txt = arq.read_text(encoding="utf-8")
     assert arq.name == "corte_1.txt" and post["titulo"] in txt
-    assert post["instagram"] in txt and post["youtube"] in txt
+    assert post["instagram"] in txt and post["youtube"] in txt and post["tiktok"] in txt
 
 
 def test_corte_de_60s_sai_com_60s_depois_de_tirar_as_pausas():
@@ -399,3 +400,32 @@ def test_biblioteca_lista_videos_com_titulo_e_legenda(tmp_path, monkeypatch):
     assert "%20" in v["url"] and v["url"].startswith("/media/output/")
     assert biblioteca.pasta_segura(v["pasta"]) == pasta.resolve()
     assert biblioteca.pasta_segura("../../") is None                         # nunca fora de output/
+
+
+def test_cortes_vao_para_as_partes_de_acao(tmp_path):
+    """Pedido do dono: num vídeo longo, os cortes caem no tiroteio, não na conversa calma."""
+    import wave
+    from backend import cortes
+    sr = 16000
+    t = np.arange(sr * 120) / sr
+    rng = np.random.default_rng(1)
+    x = 0.02 * rng.standard_normal(len(t)) + 0.05 * np.sin(2 * np.pi * 180 * t) * (np.sin(2 * np.pi * 0.3 * t) > 0)
+    for c in rng.uniform(70, 95, 60):                                       # tiros entre 70 e 95 s
+        i, n = int(c * sr), int(0.08 * sr)
+        x[i:i + n] += 0.8 * rng.standard_normal(n) * np.exp(-np.linspace(0, 6, n))
+    arq = tmp_path / "a.wav"
+    with wave.open(str(arq), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes())
+    mapa = cortes.mapa_de_acao(arq)
+    assert np.mean(mapa[72:94]) > 0.6 > 0.3 > np.mean(mapa[10:60])
+    palavras, tt = [], 0.0                                                    # fala corrida o vídeo todo
+    while tt < 118:
+        for k in range(6):
+            palavras.append({"p": "palavra" + ("." if k == 5 else ""), "i": round(tt, 2), "f": round(tt + 0.25, 2)})
+            tt += 0.3
+        tt += 0.4
+    e = cortes.escolher(palavras, 1, 20, 120, acao=mapa)[0]
+    assert 68 <= e["ini"] and e["fim"] <= 98
+    sem_fala = cortes.escolher([], 1, 20, 120, acao=mapa)[0]                   # sem transcrição: só o som
+    assert 65 <= sem_fala["ini"] <= 80

@@ -2,18 +2,26 @@
 
 A.I.D.A. ouve o vídeo inteiro uma vez (Whisper, ou a legenda .srt ao lado),
 dá nota a cada trecho possível do tamanho pedido e fica com os N melhores,
-sem sobrepor. Cada trecho é recortado para ``data/<projeto>/cortes/`` com a sua
+sem sobrepor. O que mais pesa é a AÇÃO (pedido do dono): o som do jogo agitado
+(tiro, explosão, motor, briga) e as palavras de ação na fala. Cada trecho é recortado para ``data/<projeto>/cortes/`` com a sua
 parte da transcrição, e depois passa pelo pipeline inteiro como um vídeo
 próprio: os agentes editam um corte de cada vez, na frente do dono.
 
-A nota é local (sem chave de API) e olha para o que costuma prender quem
-assiste: fala corrida, palavras fortes, os assuntos que mais aparecem no vídeo,
-um começo que puxa (pergunta, número, "você") e um final que fecha a frase.
+A nota é local (sem chave de API). O que mais pesa é a AÇÃO (pedido do dono): o som do jogo
+agitado (tiro, explosão, motor, batida, briga) e as palavras de ação na fala (tiro, mata, foge,
+polícia, carro, kkk…). Depois vêm a fala corrida, um começo que puxa e um final que fecha a frase.
 """
 from . import editor, ffmpeg, texto, timeline
 from .pipeline import s1_audio
 
 AGENTE = "aida"
+
+# Palavras de ação na fala (comparadas sem acento): o corte bom de gameplay tem tiro, luta, fuga, carro…
+ACAO = ("tiro", "atira", "atirei", "atirou", "bala", "arma", "fuzil", "pistola", "sniper", "headshot", "mata",
+        "matei", "matou", "mataram", "morre", "morri", "morreu", "explod", "explosao", "bomba", "granada", "corre",
+        "corri", "fuga", "foge", "fugi", "fugir", "policia", "viatura", "perseguicao", "carro", "moto", "aviao",
+        "helicoptero", "acelera", "bateu", "batida", "capotou", "luta", "briga", "soco", "porrada", "kill", "abate",
+        "derrubei", "assalto", "roubo", "banco", "socorro", "cuidado", "caramba", "nossa", "kkk", "haha", "insano")
 FOLGA = 0.15          # segundos mantidos antes da primeira palavra e depois da última
 
 
@@ -21,7 +29,63 @@ def _norm(p):
     return texto.normalizar(texto.limpar_palavra(p))
 
 
-def _nota(fs, chaves, alvo, editado=None):
+def _palavras_de_acao(normais):
+    return sum(1 for p in normais if p and any(p.startswith(a) for a in ACAO))
+
+
+def mapa_de_acao(wav, passo=1.0):
+    """Quanto de ação tem cada segundo do vídeo, de 0 a 1, ouvindo o som do jogo.
+
+    Tiro, explosão, motor, batida e briga deixam o som alto e cheio de "estalos" (mudanças bruscas).
+    Lê o .wav aos poucos (serve para vídeo de 2 horas sem estourar a memória) e compara cada
+    segundo com o resto do próprio vídeo: o mais agitado do vídeo vira 1, o mais calmo vira 0.
+    """
+    import wave
+
+    import numpy as np
+    try:
+        arq = wave.open(str(wav), "rb")
+    except (OSError, wave.Error):
+        return []
+    with arq:
+        sr = arq.getframerate()
+        bloco = max(1, int(sr * passo))
+        altos, estalos = [], []
+        while True:
+            dados = arq.readframes(bloco)
+            if not dados:
+                break
+            x = np.frombuffer(dados, dtype=np.int16).astype(np.float32) / 32768.0
+            if arq.getnchannels() > 1:
+                x = x.reshape(-1, arq.getnchannels()).mean(axis=1)
+            if len(x) < sr * passo * 0.5:
+                break
+            rms = float(np.sqrt(np.mean(x ** 2)) + 1e-6)
+            altos.append(20 * np.log10(rms))
+            pedacos = np.abs(np.diff(x))                    # estalos: as subidas bruscas do som
+            janelas = pedacos[: len(pedacos) // 400 * 400].reshape(-1, 400).mean(axis=1) if len(pedacos) >= 400 else pedacos
+            estalos.append(float(np.sum(janelas > np.median(janelas) * 2.5)) / max(1, len(janelas)))
+    if not altos:
+        return []
+    altos, estalos = np.array(altos), np.array(estalos)
+
+    def escala(v):
+        a, b = np.percentile(v, 10), np.percentile(v, 95)
+        return np.clip((v - a) / max(1e-6, b - a), 0, 1)
+
+    acao = 0.55 * escala(altos) + 0.45 * escala(estalos)
+    suave = np.convolve(acao, np.ones(3) / 3, mode="same")    # ação dura alguns segundos, não um pico solto
+    return [round(float(v), 3) for v in suave]
+
+
+def acao_media(mapa, ini, fim):
+    if not mapa:
+        return 0.0
+    a, b = max(0, int(ini)), min(len(mapa), int(fim) + 1)
+    return sum(mapa[a:b]) / max(1, b - a) if b > a else 0.0
+
+
+def _nota(fs, chaves, alvo, editado=None, acao=0.0):
     """Nota de uma janela (lista de frases). Quanto maior, melhor o corte."""
     ws = [w for f in fs for w in f["palavras"]]
     dur = fs[-1]["f"] - fs[0]["i"]
@@ -49,10 +113,13 @@ def _nota(fs, chaves, alvo, editado=None):
     fecha = 1.0 if fs[-1]["texto"].rstrip().endswith((".", "!", "?", "…")) else 0.0
     buracos = sum(max(0.0, b["i"] - a["f"] - 1.2) for a, b in zip(ws, ws[1:]))
     tamanho = 1.0 - min(1.0, abs((editado if editado is not None else dur) - alvo) / alvo)
-    nota = (2.0 * densidade + 1.0 * cobertura + 0.35 * min(8, fortes) + 0.25 * min(10, assunto)
-            + 1.2 * gancho + 0.6 * fecha + 0.8 * tamanho - 0.4 * buracos - 0.15 * min(10, vicios))
-    return round(nota, 3), {"densidade": round(densidade, 2), "fortes": fortes, "assunto": assunto,
-                            "gancho": round(gancho, 2), "fecha": bool(fecha)}
+    palavras_acao = _palavras_de_acao(normais)
+    # pedido do dono: os cortes são nas partes de AÇÃO (tiro, luta, carro, fuga, diversão), não na conversa
+    nota = (4.0 * acao + 0.45 * min(10, palavras_acao)
+            + 0.8 * densidade + 0.4 * cobertura + 0.25 * min(8, fortes) + 0.15 * min(10, assunto)
+            + 0.8 * gancho + 0.5 * fecha + 0.8 * tamanho - 0.3 * buracos - 0.15 * min(10, vicios))
+    return round(nota, 3), {"acao": round(acao, 2), "palavras_acao": palavras_acao, "densidade": round(densidade, 2),
+                            "fortes": fortes, "gancho": round(gancho, 2), "fecha": bool(fecha)}
 
 
 class Editado:
@@ -83,15 +150,32 @@ class Editado:
         return (self.dur[b + 1] - self.dur[a]) + (self.gap[b + 1] - self.gap[a + 1]) + 2 * self.respiro
 
 
-def escolher(palavras, n, alvo, total, silencio_min=0.35, respiro=0.10):
+def _por_acao(mapa, n, alvo, total):
+    """Sem fala: as N janelas de ``alvo`` segundos com mais ação no som, sem sobrepor."""
+    cand = sorted(((acao_media(mapa, i, i + alvo), i) for i in range(0, max(1, int(total - alvo) + 1), 3)), reverse=True)
+    out = []
+    for nota, i in cand:
+        if any(i < e["fim"] + 3 and i + alvo > e["ini"] - 3 for e in out):
+            continue
+        out.append({"ini": float(i), "fim": round(min(total, i + alvo), 2), "nota": round(nota * 4, 3),
+                    "titulo": f"Ação {len(out) + 1}", "texto": "", "motivos": {"acao": round(nota, 2)}})
+        if len(out) == n:
+            break
+    return sorted(out, key=lambda e: e["ini"])
+
+
+def escolher(palavras, n, alvo, total, silencio_min=0.35, respiro=0.10, acao=None):
     """As N melhores janelas, sem sobrepor, que duram cerca de ``alvo`` segundos DEPOIS da edição.
 
+    ``acao`` é o mapa de ação por segundo (``mapa_de_acao``): pesa mais que tudo na nota.
     Devolve [{ini, fim, nota, titulo, texto, motivos}] na ordem do vídeo.
-    Sem palavras (sem fala ou sem transcrição), o vídeo é dividido em partes iguais.
+    Sem palavras, usa só o som (as partes com mais ação); sem nada, divide em partes iguais.
     """
     n = max(1, int(n))
     alvo = float(alvo)
     fr = texto.frases(palavras)
+    if not fr and acao:
+        return _por_acao(acao, n, alvo, total)
     if not fr:
         passo = total / n
         return [{"ini": round(k * passo, 2), "fim": round(min(total, k * passo + alvo), 2), "nota": 0.0,
@@ -115,7 +199,7 @@ def escolher(palavras, n, alvo, total, silencio_min=0.35, respiro=0.10):
         if editado(i, j) > alvo * 1.25:                     # uma frase longa demais: pula este começo
             continue
         fs = fr[i:j + 1]
-        nota, motivos = _nota(fs, chaves, alvo, editado(i, j))
+        nota, motivos = _nota(fs, chaves, alvo, editado(i, j), acao_media(acao, fs[0]["i"], fs[-1]["f"]))
         candidatos.append((nota, fs, motivos))
     candidatos.sort(key=lambda c: -c[0])
     escolhidos = []
@@ -153,15 +237,22 @@ def preparar(ctx, n, alvo):
             agente=AGENTE)
 
     # 1. ouvir o vídeo inteiro uma vez
-    palavras = []
+    palavras, acao = [], []
     srt = next((entrada.with_suffix(s) for s in (".srt", ".vtt") if entrada.with_suffix(s).exists()), None)
     ctx.cartao(AGENTE, "transcricao", "Ouvindo o vídeo longo")
+    wav = ctx.caminho("audio16k_longo.wav")
+    if info["tem_audio"]:
+        ffmpeg.rodar(["-i", entrada, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav])
+        ctx.tarefa(AGENTE, "Procurando as partes de ação (tiro, luta, carro, fuga)")
+        acao = mapa_de_acao(wav)
+        if acao:
+            forte = sum(1 for v in acao if v >= 0.6)
+            ctx.log(f"Mapa de ação: {forte} s de ação forte em {len(acao)} s de vídeo. Os cortes vão para essas partes.",
+                    "ok", AGENTE)
     if srt:
         palavras = s1_audio._srt(srt)
         ctx.log(f"Usando a legenda {srt.name}.", agente=AGENTE)
     elif info["tem_audio"]:
-        wav = ctx.caminho("audio16k_longo.wav")
-        ffmpeg.rodar(["-i", entrada, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav])
         try:
             palavras, idioma = s1_audio._whisper(ctx, wav, p.get("idioma"))
             p["idioma"] = idioma or p.get("idioma")
@@ -174,7 +265,7 @@ def preparar(ctx, n, alvo):
     # 2. escolher os momentos
     ctx.tarefa(AGENTE, "Escolhendo os melhores momentos")
     escolhidos = escolher(palavras, n, alvo, info["duracao"], float(p.get("silencio_min", 0.35)),
-                          float(p.get("respiro", 0.10)))
+                          float(p.get("respiro", 0.10)), acao)
     if len(escolhidos) < n:
         ctx.log(f"O vídeo só rende {len(escolhidos)} corte(s) de ~{alvo:.0f} s sem repetir trecho.", "aviso", AGENTE)
     ctx.cartao(AGENTE, "cortes", "Melhores momentos")

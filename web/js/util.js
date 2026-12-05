@@ -72,5 +72,6 @@ export function blocoPostagem(post) {
       el('button', { type: 'button', class: 'botao', text: 'Copiar título', onclick: () => copiar(post.titulo, 'Título') })),
     linha('Instagram', post.instagram),
     linha('YouTube', post.youtube),
+    linha('TikTok', post.tiktok),
     antigo ? linha('legenda', [post.descricao, (post.hashtags || []).join ? post.hashtags.join(' ') : post.hashtags].filter(Boolean).join('\n\n')) : null);
 }

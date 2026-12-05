@@ -12,6 +12,7 @@ from . import config
 
 SECOES = {"TÍTULO": "titulo", "DESCRIÇÃO": "descricao", "HASHTAGS": "hashtags",
           "DESCRIÇÃO INSTAGRAM (até 100 caracteres)": "instagram", "DESCRIÇÃO YOUTUBE (até 100 caracteres)": "youtube",
+          "DESCRIÇÃO TIKTOK (até 100 caracteres)": "tiktok",
           "PARA COPIAR E COLAR": "texto", "CRÉDITOS DA TRILHA E DOS SONS (licenças abertas)": "creditos"}
 
 
@@ -64,6 +65,7 @@ def listar():
             "texto": info.get("texto", ""),
             "instagram": info.get("instagram", ""),
             "youtube": info.get("youtube", ""),
+            "tiktok": info.get("tiktok", ""),
         })
     itens.sort(key=lambda i: (-i["quando"], i["corte"] or 0))
     return itens

@@ -70,11 +70,11 @@ Pessoa falando de perto fica "cheio" (9:16 seguindo o rosto). Cena de apoio só 
 arquivo em `input/broll` (nada de cena gerada com letras grandes) e os selos com palavras soltas
 ficam desligados (`estilo.selos`).
 
-Texto para postar (`backend/postagem.py`): título no formato "GTA 6 GAMEPLAY: gancho 😱" (o jogo vem do
-campo "Nome do jogo" da janela Novo vídeo, ou do nome do arquivo/fala), gancho pelo momento do corte,
-duas descrições (Instagram e YouTube, cada uma com no máximo 100 caracteres, hashtags incluídas) com o
-jogo (modelo do .env, ou regras locais sem modelo). Fica no .txt ao lado do vídeo e aparece na tela com
-"Copiar título", "Copiar Instagram" e "Copiar YouTube" (também em cada corte e na Biblioteca).
+Texto para postar (`backend/postagem.py`): título no formato "GTA 6 GAMEPLAY: gancho 😱 #gta6 #shorts" (até
+100 caracteres; o jogo vem do campo "Nome do jogo" da janela Novo vídeo, ou do nome do arquivo/fala), gancho
+pelo momento do corte, três descrições (Instagram, YouTube e TikTok, cada uma com no máximo 100 caracteres e
+pelo menos 4 hashtags) com o jogo (modelo do .env, ou regras locais sem modelo). Fica no .txt ao lado do vídeo
+e aparece na tela com "Copiar título", "Copiar Instagram", "Copiar YouTube" e "Copiar TikTok".
 Biblioteca (`backend/biblioteca.py`, `web/js/biblioteca.js`): botão no topo com todos os vídeos de output/
 para assistir, baixar, copiar título e descrições e abrir a pasta.
 Entrega (`backend/entrega.py`): cada corte ganha uma pasta `output/<vídeo>_<data>/Corte NN - <título>/` com só
@@ -86,7 +86,9 @@ pop quando um bloco cai na linha do tempo, tesoura nos cortes, tique na transcri
 vídeo pronto. Volume em Configurações > Áudio > "Sons do sistema" (0 desliga); mudo no replay.
 
 Modo cortes: com `quantidade` > 1, a A.I.D.A. (`backend/cortes.py`) transcreve o vídeo inteiro,
-escolhe os N melhores trechos e roda todas as etapas em cada um (`SESSAO._cortes`). A duração pedida vale
+escolhe os N melhores trechos e roda todas as etapas em cada um (`SESSAO._cortes`). Os cortes vão para as
+partes de AÇÃO (pedido do dono): `cortes.mapa_de_acao` ouve o som do jogo (tiro, explosão, motor, briga) e as
+palavras de ação na fala pesam também. A duração pedida vale
 para o vídeo final, já sem as pausas (`cortes.Editado` faz a mesma conta da tesoura da etapa 2). Cada corte vira um
 projeto `data/<nome>-corte-N/` e um vídeo em `output/`.
 

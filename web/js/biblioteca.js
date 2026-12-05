@@ -26,6 +26,7 @@ function cartao(v) {
     el('button', { type: 'button', class: 'botao', text: 'Copiar título', onclick: () => copiar(v.titulo, 'Título') }),
     v.instagram ? el('button', { type: 'button', class: 'botao', text: 'Copiar Instagram', onclick: () => copiar(v.instagram, 'Descrição do Instagram') }) : null,
     v.youtube ? el('button', { type: 'button', class: 'botao', text: 'Copiar YouTube', onclick: () => copiar(v.youtube, 'Descrição do YouTube') }) : null,
+    v.tiktok ? el('button', { type: 'button', class: 'botao', text: 'Copiar TikTok', onclick: () => copiar(v.tiktok, 'Descrição do TikTok') }) : null,
     !v.instagram && legenda(v) ? el('button', { type: 'button', class: 'botao', text: 'Copiar legenda', onclick: () => copiar(legenda(v), 'Legenda') }) : null,
     v.pasta ? el('button', { type: 'button', class: 'botao discreto', text: 'Abrir pasta',
       onclick: () => api.abrirPasta('output', v.pasta).catch((e) => aviso(e.message, true)) }) : null);
@@ -36,6 +37,7 @@ function cartao(v) {
       el('b', { class: 'jb-titulo-video', text: v.titulo }),
       rede('Instagram', v.instagram),
       rede('YouTube', v.youtube),
+      rede('TikTok', v.tiktok),
       !v.instagram && v.descricao ? el('p', { class: 'jb-desc', text: v.descricao }) : null,
       !v.instagram && v.hashtags ? el('p', { class: 'jb-tags', text: v.hashtags }) : null,
       el('small', { text: `${v.data} · ${v.tamanho_mb} MB` }),
@@ -44,9 +46,9 @@ function cartao(v) {
 
 function desenhar() {
   const busca = $('#jb-busca').value.trim().toLowerCase();
-  const lista = videos.filter((v) => !busca || `${v.titulo} ${v.instagram} ${v.youtube} ${v.descricao} ${v.hashtags} ${v.grupo}`.toLowerCase().includes(busca));
+  const lista = videos.filter((v) => !busca || `${v.titulo} ${v.instagram} ${v.youtube} ${v.tiktok} ${v.descricao} ${v.hashtags} ${v.grupo}`.toLowerCase().includes(busca));
   $('#jb-resumo').textContent = videos.length
-    ? `${videos.length} vídeo(s) pronto(s)${busca ? ` · ${lista.length} na busca` : ''}. Clique em Baixar ou copie o título e as descrições do Instagram e do YouTube.`
+    ? `${videos.length} vídeo(s) pronto(s)${busca ? ` · ${lista.length} na busca` : ''}. Clique em Baixar ou copie o título e as descrições do Instagram, do YouTube e do TikTok.`
     : 'Nenhum vídeo pronto ainda. Quando um corte terminar, ele aparece aqui.';
   const grupos = new Map();
   for (const v of lista) {

@@ -20,7 +20,8 @@ PROIBIDOS = r'[<>:"/\\|?*\x00-\x1f]'        # o Windows não aceita esses no nom
 
 def nome_de_pasta(texto, limite=70):
     """O título vira um nome de pasta que o Windows aceita (sem emoji nem sinais proibidos)."""
-    t = re.sub(PROIBIDOS, " ", str(texto or ""))
+    t = re.sub(r"#\w+", " ", str(texto or ""))              # hashtag do título não entra no nome do arquivo
+    t = re.sub(PROIBIDOS, " ", t)
     t = "".join(c for c in t if c.isalnum() or c in " -_'!.,()&+")
     t = re.sub(r"\s+", " ", t).strip(" .")
     if len(t) > limite:
