@@ -2,7 +2,7 @@
 
     output/
       deu-tudo-errado-gta-6-parte-4_20261130-1655/       <- um vídeo longo (uma rodada de cortes)
-        Corte 01 - GTA 6 GAMEPLAY ESSE FINAL FOI CRUEL/
+        Corte 01/
           GTA 6 GAMEPLAY ESSE FINAL FOI CRUEL.mp4    o vídeo, com a legenda já gravada na imagem
           GTA 6 GAMEPLAY ESSE FINAL FOI CRUEL.txt    título, descrição e hashtags para copiar
         Corte 02 - .../
@@ -31,7 +31,7 @@ def nome_de_pasta(texto, limite=70):
 
 def pasta_da_rodada(projeto):
     """Pasta do vídeo longo (todos os cortes de uma rodada ficam juntos)."""
-    return f"{timeline.slug(projeto.get('nome') or 'video')}_{datetime.now():%Y%m%d-%H%M}"
+    return f"{timeline.slug(projeto.get('nome') or 'video')[:28].strip('-')}_{datetime.now():%Y%m%d-%H%M}"
 
 
 def _livre(pasta):
@@ -43,15 +43,39 @@ def _livre(pasta):
     return pasta.parent / f"{pasta.name} ({k})"
 
 
+# O Windows recusa caminho com mais de 260 caracteres ("No such file or directory"). Com a pasta do
+# programa dentro de Downloads e títulos compridos, o caminho do vídeo passava disso e o render falhava
+# no fim. Fica uma folga: o caminho inteiro do vídeo não passa de 240 caracteres. A pasta de cada
+# corte é só "Corte 03" para sobrar espaço para o título, que vai no nome dos dois arquivos.
+CAMINHO_MAX = 240
+TITULO_PASTA_MAX = 60
+
+
+def _encurtar(t, n):
+    t = t.strip()
+    if len(t) <= n:
+        return t
+    return (t[:n].rsplit(" ", 1)[0] if " " in t[:n] else t[:n]).strip(" .-") or t[:n]
+
+
 def preparar(projeto, post):
-    """(pasta, nome do vídeo) onde o render grava. Cria a pasta."""
+    """(pasta, nome do vídeo) onde o render grava. Cria a pasta. O caminho nunca passa de CAMINHO_MAX."""
     n = projeto.get("n_corte")
-    titulo = nome_de_pasta(post.get("titulo"))
-    if n:
-        base = config.OUTPUT / (projeto.get("pasta_saida") or pasta_da_rodada(projeto))
-        pasta = _livre(base / f"Corte {int(n):02d} - {titulo}")
-    else:
-        pasta = _livre(config.OUTPUT / pasta_da_rodada(projeto))
-    nome = f"{titulo}.mp4"
+    titulo = _encurtar(nome_de_pasta(post.get("titulo")), TITULO_PASTA_MAX)
+
+    def montar(tit):
+        if n:
+            base = config.OUTPUT / (projeto.get("pasta_saida") or pasta_da_rodada(projeto))
+            return base / f"Corte {int(n):02d}", f"{tit}.mp4"
+        return config.OUTPUT / pasta_da_rodada(projeto), f"{tit}.mp4"
+
+    pasta, nome = montar(titulo)
+    # (+5 de folga para o " (2)" de nome repetido)
+    while len(str((pasta / nome).resolve())) + 5 > CAMINHO_MAX and len(titulo) > 12:
+        titulo = _encurtar(titulo, len(titulo) - 6)
+        pasta, nome = montar(titulo)
+    if len(str((pasta / nome).resolve())) + 5 > CAMINHO_MAX:     # a pasta do programa já é funda demais
+        nome = f"corte-{int(n):02d}.mp4" if n else "video.mp4"
+    pasta = _livre(pasta)
     pasta.mkdir(parents=True, exist_ok=True)
     return pasta, nome

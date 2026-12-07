@@ -77,7 +77,8 @@ pelo menos 4 hashtags) com o jogo (modelo do .env, ou regras locais sem modelo).
 e aparece na tela com "Copiar título", "Copiar Instagram", "Copiar YouTube" e "Copiar TikTok".
 Biblioteca (`backend/biblioteca.py`, `web/js/biblioteca.js`): botão no topo com todos os vídeos de output/
 para assistir, baixar, copiar título e descrições e abrir a pasta.
-Entrega (`backend/entrega.py`): cada corte ganha uma pasta `output/<vídeo>_<data>/Corte NN - <título>/` com só
+Entrega (`backend/entrega.py`): cada corte ganha uma pasta `output/<vídeo>_<data>/Corte NN/` (curta: o caminho
+inteiro fica abaixo de 240 caracteres, o limite do Windows é 260) com só
 dois arquivos, os dois com o título no nome: o vídeo (legenda gravada na imagem) e o .txt para postar.
 
 Sons do sistema (`web/js/sons.js`): cliques e passadas gerados no navegador (Web Audio, sem arquivo),

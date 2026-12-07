@@ -370,8 +370,8 @@ def test_cada_corte_tem_pasta_com_video_e_texto(tmp_path, monkeypatch):
     proj = {"nome": "deu tudo errado gta 6 parte 4", "n_corte": 1, "pasta_saida": "deu-tudo-errado_20261130-1655"}
     pasta, nome = entrega.preparar(proj, post)
     assert pasta.parent.name == "deu-tudo-errado_20261130-1655"
-    assert pasta.name == "Corte 01 - GTA 6 GAMEPLAY ESSE FINAL FOI CRUEL"       # sem emoji nem ":" (Windows)
-    assert nome == "GTA 6 GAMEPLAY ESSE FINAL FOI CRUEL.mp4"
+    assert pasta.name == "Corte 01"                                             # pasta curta: o título vai no arquivo
+    assert nome == "GTA 6 GAMEPLAY ESSE FINAL FOI CRUEL.mp4"                     # sem emoji nem ":" (Windows)
     (pasta / nome).write_bytes(b"x")
     postagem.salvar(post, pasta / nome, ["Trilha: X (CC BY)"])
     assert sorted(p.name for p in pasta.iterdir()) == [nome, nome.replace(".mp4", ".txt")]
@@ -429,3 +429,16 @@ def test_cortes_vao_para_as_partes_de_acao(tmp_path):
     assert 68 <= e["ini"] and e["fim"] <= 98
     sem_fala = cortes.escolher([], 1, 20, 120, acao=mapa)[0]                   # sem transcrição: só o som
     assert 65 <= sem_fala["ini"] <= 80
+
+
+def test_caminho_do_video_nunca_passa_do_limite_do_windows(tmp_path, monkeypatch):
+    """No PC do dono o render falhava no fim: pasta em Downloads + títulos compridos > 260 caracteres."""
+    from backend import entrega
+    funda = tmp_path / "Users" / "Fabricio.Francisco" / "Downloads" / "Sistema-De-Cortes-main" / "Sistema-De-Cortes-main" / "output"
+    monkeypatch.setattr(config, "OUTPUT", funda)
+    post = {"titulo": "GTA 6 GAMEPLAY: NÃO ACREDITEI NO QUE ACONTECEU NESSA FUGA DA POLÍCIA COM CINCO ESTRELAS 😱 #gta6 #shorts"}
+    proj = {"nome": "GTA 6 A RPG escondida e o LABORATÓRIO no fundo do mar (2K 60) parte 6 · corte 3", "n_corte": 3,
+            "pasta_saida": entrega.pasta_da_rodada({"nome": "GTA 6 A RPG escondida e o LABORATÓRIO no fundo do mar"})}
+    pasta, nome = entrega.preparar(proj, post)
+    assert len(str((pasta / nome).resolve())) <= entrega.CAMINHO_MAX
+    assert pasta.name.startswith("Corte 03") and nome.endswith(".mp4") and pasta.is_dir()

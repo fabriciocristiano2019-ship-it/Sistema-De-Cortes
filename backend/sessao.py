@@ -110,15 +110,24 @@ class Sessao:
             ctx_k = pipeline.Contexto(sub, config.DATA / timeline.slug(sub["nome"]), BUS)
             self.ctx, self.sub = ctx_k, sub
             ctx.ev("corte_inicio", "aida", n=plano["n"], total=len(planos), titulo=plano["titulo"])
-            if ctx.cancelado() or not pipeline.executar(ctx_k):
+            if ctx.cancelado():
                 return False
+            if not pipeline.executar(ctx_k):
+                if ctx.cancelado() or ctx_k.cancelado():
+                    return False
+                # um corte com erro não trava os outros: avisa e segue para o próximo
+                item["erro"] = True
+                ctx.log(f"O corte {plano['n']} deu erro e ficou para trás; seguindo para o próximo.", "erro", "aida")
+                ctx.ev("corte_pronto", "aida", n=plano["n"], total=len(planos), url=None, titulo=plano["titulo"],
+                       erro=True)
+                continue
             item["url"] = (ctx_k.tl.get("render") or {}).get("url")
             item["postagem"] = (ctx_k.tl.get("render") or {}).get("postagem")
             ctx.ev("corte_pronto", "aida", n=plano["n"], total=len(planos), url=item["url"], titulo=plano["titulo"],
                    postagem=item["postagem"])
             self.tl = ctx_k.tl
         ctx.ev("cortes_fim", "aida", cortes=self.cortes)
-        return True
+        return any(not c.get("erro") for c in self.cortes)
 
     def parar(self):
         for c in {id(x): x for x in (self.ctx, getattr(self, "_mestre", None)) if x}.values():

@@ -140,8 +140,8 @@ function lista(cortes, atual = 0) {
   const ol = $('#lista-cortes');
   ol.hidden = !cortes.length;
   ol.replaceChildren(...cortes.map((c) => {
-    const estado = c.url ? 'pronto' : (c.n === atual ? 'editando' : 'fila');
-    const rotulo = { pronto: 'pronto', editando: 'editando agora', fila: 'na fila' }[estado];
+    const estado = c.erro ? 'erro' : c.url ? 'pronto' : (c.n === atual ? 'editando' : 'fila');
+    const rotulo = { pronto: 'pronto', editando: 'editando agora', fila: 'na fila', erro: 'deu erro (os outros seguem)' }[estado];
     const li = el('li', { class: `corte ${estado}`, 'data-n': String(c.n) },
       c.thumb ? el('img', { src: c.thumb, alt: '' }) : el('span'),
       el('div', {},
@@ -160,7 +160,7 @@ export function evento(ev) {
   if (ev.tipo === 'corte_inicio') { S.corteAtual = ev.n; lista(S.cortes || [], ev.n); return `Corte ${ev.n} de ${ev.total}: ${ev.titulo}.`; }
   if (ev.tipo === 'corte_pronto') {
     const c = (S.cortes || []).find((x) => x.n === ev.n);
-    if (c) { c.url = ev.url; c.postagem = ev.postagem; }
+    if (c) { c.url = ev.url; c.postagem = ev.postagem; c.erro = !!ev.erro; }
     lista(S.cortes || [], 0);
     return null;
   }
