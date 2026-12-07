@@ -560,3 +560,14 @@ body { background: radial-gradient(1200px 600px at 50% -10%, rgba(122, 44, 255, 
 .modulacao-medidas { display: flex; justify-content: space-between; font-size: 11px; color: var(--apagado); }
 @media (max-width: 1100px) { .modulacao { display: none; } }
 .corte.erro { border-color: #ff4d6d; }
+/* Biblioteca: abas Para revisar / Aprovados / Publicados */
+.jb-abas { display: flex; gap: 6px; padding: 10px 20px 0; border-bottom: 1px solid var(--linha); }
+.jb-abas button { padding: 8px 14px; border: 1px solid var(--linha); border-bottom: 0; border-radius: 10px 10px 0 0; background: transparent; color: var(--apagado); font: inherit; font-size: 13px; cursor: pointer; }
+.jb-abas button b { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .08); font-size: 11px; }
+.jb-abas button[aria-selected="true"] { color: var(--texto); background: rgba(34, 211, 238, .08); border-color: #22d3ee; }
+.jb-situacao { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.jb-situacao small { color: #3ddc97; }
+.botao.aprovar { background: #16a34a; border-color: #22c55e; color: #fff; padding: 5px 12px; font-size: 12px; }
+.botao.aprovar:hover { background: #22c55e; }
+.jb-situacao .botao.discreto { padding: 5px 10px; font-size: 12px; }
+.jb-vazio { margin: 30px 0; text-align: center; color: var(--apagado); }

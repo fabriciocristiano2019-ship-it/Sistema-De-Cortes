@@ -4,6 +4,30 @@ import { api } from './api.js';
 import { $, el, aviso, copiar } from './util.js';
 
 let videos = [];
+let aba = 'revisar';          // Para revisar · Aprovados · Publicados
+const NOMES_ABA = { revisar: 'Para revisar', aprovado: 'Aprovados', publicado: 'Publicados' };
+
+async function mudarSituacao(v, situacao, aviso_texto) {
+  try {
+    await api.situacao(v.chave, situacao);
+    v.situacao = situacao;
+    v.marcado_em = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', '');
+    aviso(aviso_texto);
+    desenhar();
+  } catch (e) { aviso(e.message, true); }
+}
+
+function botoesDaSituacao(v) {
+  const b = (texto, classe, fn) => el('button', { type: 'button', class: `botao ${classe}`, text: texto, onclick: fn });
+  if (v.situacao === 'aprovado') {
+    return [b('✓ Marcar como publicado', 'aprovar', () => mudarSituacao(v, 'publicado', 'Vídeo foi para a aba Publicados.')),
+      b('Voltar para revisar', 'discreto', () => mudarSituacao(v, 'revisar', 'Vídeo voltou para Para revisar.'))];
+  }
+  if (v.situacao === 'publicado') {
+    return [b('Voltar para aprovados', 'discreto', () => mudarSituacao(v, 'aprovado', 'Vídeo voltou para Aprovados.'))];
+  }
+  return [b('✓ Aprovar', 'aprovar', () => mudarSituacao(v, 'aprovado', 'Aprovado! O vídeo foi para a aba Aprovados.'))];
+}
 
 function nomeDoGrupo(g) {
   if (!g) return 'Vídeos soltos (versões antigas)';
@@ -20,6 +44,8 @@ function cartao(v) {
   const capa = el('video', { src: `${v.url}#t=1`, preload: 'metadata', muted: true, playsinline: true });
   capa.addEventListener('mouseenter', () => capa.play().catch(() => {}));
   capa.addEventListener('mouseleave', () => { capa.pause(); });
+  const situacao = el('div', { class: 'jb-situacao' }, ...botoesDaSituacao(v),
+    v.situacao !== 'revisar' && v.marcado_em ? el('small', { text: `${NOMES_ABA[v.situacao].replace(/s$/, '')} em ${v.marcado_em}` }) : null);
   const botoes = el('div', { class: 'jb-botoes' },
     el('a', { class: 'botao', href: v.url, target: '_blank', rel: 'noopener', text: 'Assistir' }),
     el('a', { class: 'botao principal', href: v.url, download: v.nome, text: 'Baixar' }),
@@ -41,15 +67,28 @@ function cartao(v) {
       !v.instagram && v.descricao ? el('p', { class: 'jb-desc', text: v.descricao }) : null,
       !v.instagram && v.hashtags ? el('p', { class: 'jb-tags', text: v.hashtags }) : null,
       el('small', { text: `${v.data} · ${v.tamanho_mb} MB` }),
+      situacao,
       botoes));
 }
 
 function desenhar() {
   const busca = $('#jb-busca').value.trim().toLowerCase();
-  const lista = videos.filter((v) => !busca || `${v.titulo} ${v.instagram} ${v.youtube} ${v.tiktok} ${v.descricao} ${v.hashtags} ${v.grupo}`.toLowerCase().includes(busca));
+  const contagem = { revisar: 0, aprovado: 0, publicado: 0 };
+  for (const v of videos) contagem[v.situacao || 'revisar'] = (contagem[v.situacao || 'revisar'] || 0) + 1;
+  document.querySelectorAll('.jb-abas [data-aba]').forEach((t) => {
+    t.setAttribute('aria-selected', String(t.dataset.aba === aba));
+    t.querySelector('b').textContent = contagem[t.dataset.aba] || 0;
+  });
+  const lista = videos.filter((v) => (v.situacao || 'revisar') === aba).filter((v) => !busca || `${v.titulo} ${v.instagram} ${v.youtube} ${v.tiktok} ${v.descricao} ${v.hashtags} ${v.grupo}`.toLowerCase().includes(busca));
   $('#jb-resumo').textContent = videos.length
     ? `${videos.length} vídeo(s) pronto(s)${busca ? ` · ${lista.length} na busca` : ''}. Clique em Baixar ou copie o título e as descrições do Instagram, do YouTube e do TikTok.`
     : 'Nenhum vídeo pronto ainda. Quando um corte terminar, ele aparece aqui.';
+  if (videos.length && !lista.length) {
+    $('#jb-lista').replaceChildren(el('p', { class: 'jb-vazio', text: busca ? 'Nada encontrado nesta aba.'
+      : { revisar: 'Nenhum vídeo para revisar. Os cortes novos aparecem aqui.', aprovado: 'Nenhum vídeo aprovado ainda. Aprove na aba Para revisar.',
+        publicado: 'Nenhum vídeo publicado ainda. Marque na aba Aprovados depois de postar.' }[aba] }));
+    return;
+  }
   const grupos = new Map();
   for (const v of lista) {
     if (!grupos.has(v.grupo)) grupos.set(v.grupo, []);
@@ -77,5 +116,6 @@ export function montarBiblioteca() {
   $('#abrir-biblioteca').addEventListener('click', abrirBiblioteca);
   $('#jb-fechar').addEventListener('click', () => $('#janela-biblioteca').close());
   $('#jb-busca').addEventListener('input', desenhar);
+  document.querySelectorAll('.jb-abas [data-aba]').forEach((t) => t.addEventListener('click', () => { aba = t.dataset.aba; desenhar(); }));
   $('#jb-pasta').addEventListener('click', () => api.abrirPasta('output').catch((e) => aviso(e.message, true)));
 }

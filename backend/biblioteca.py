@@ -33,12 +33,50 @@ def ler_texto(arq):
     return {k: "\n".join(v).strip() for k, v in partes.items()}
 
 
+# Situação de cada vídeo na Biblioteca (abas Para revisar / Aprovados / Publicados). Fica num arquivo
+# escondido em output/, para durar entre uma abertura e outra do programa; os vídeos não saem do lugar.
+SITUACOES = ("revisar", "aprovado", "publicado")
+
+
+def _arquivo_situacao():
+    return config.OUTPUT / ".biblioteca.json"
+
+
+def ler_situacoes():
+    import json
+    try:
+        dados = json.loads(_arquivo_situacao().read_text(encoding="utf-8"))
+        return dados if isinstance(dados, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def marcar(chave, situacao):
+    """Muda a situação de um vídeo (chave = caminho dentro de output/). Devolve a situação gravada."""
+    import json
+    if situacao not in SITUACOES:
+        raise ValueError("Situação desconhecida.")
+    alvo = (config.OUTPUT / str(chave or "")).resolve()
+    raiz = config.OUTPUT.resolve()
+    if not alvo.is_relative_to(raiz) or alvo.suffix.lower() != ".mp4" or not alvo.is_file():
+        raise FileNotFoundError("Esse vídeo não existe mais em output/.")
+    dados = ler_situacoes()
+    rel = alvo.relative_to(raiz).as_posix()
+    if situacao == "revisar":
+        dados.pop(rel, None)
+    else:
+        dados[rel] = {"situacao": situacao, "quando": __import__("datetime").datetime.now().strftime("%d/%m/%Y %H:%M")}
+    _arquivo_situacao().write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
+    return situacao
+
+
 def listar():
     """Os vídeos prontos, do mais novo para o mais antigo."""
     raiz = config.OUTPUT
     if not raiz.exists():
         return []
     itens = []
+    situacoes = ler_situacoes()
     for video in raiz.rglob("*.mp4"):
         if any(p.startswith(".") for p in video.relative_to(raiz).parts):
             continue
@@ -66,6 +104,9 @@ def listar():
             "instagram": info.get("instagram", ""),
             "youtube": info.get("youtube", ""),
             "tiktok": info.get("tiktok", ""),
+            "chave": video.relative_to(raiz).as_posix(),
+            "situacao": situacoes.get(video.relative_to(raiz).as_posix(), {}).get("situacao", "revisar"),
+            "marcado_em": situacoes.get(video.relative_to(raiz).as_posix(), {}).get("quando", ""),
         })
     itens.sort(key=lambda i: (-i["quando"], i["corte"] or 0))
     return itens

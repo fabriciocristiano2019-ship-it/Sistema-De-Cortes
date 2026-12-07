@@ -309,6 +309,17 @@ def criar_app():
         """Aba Biblioteca: os vídeos prontos de output/ com título e legenda do post."""
         return {"videos": biblioteca.listar()}
 
+    @app.post("/api/biblioteca/situacao")
+    async def situacao_na_biblioteca(request: Request):
+        """Aprovar / marcar como publicado / voltar para revisar um vídeo da Biblioteca."""
+        corpo = await _json(request)
+        try:
+            return {"situacao": biblioteca.marcar(corpo.get("chave"), corpo.get("situacao"))}
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        except FileNotFoundError as e:
+            raise HTTPException(404, str(e))
+
     @app.post("/api/abrir-pasta")
     async def abrir_pasta(request: Request):
         """Abre output/, input/… no explorador de arquivos do PC (o sistema roda no PC do dono)."""

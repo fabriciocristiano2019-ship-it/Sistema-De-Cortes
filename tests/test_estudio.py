@@ -442,3 +442,26 @@ def test_caminho_do_video_nunca_passa_do_limite_do_windows(tmp_path, monkeypatch
     pasta, nome = entrega.preparar(proj, post)
     assert len(str((pasta / nome).resolve())) <= entrega.CAMINHO_MAX
     assert pasta.name.startswith("Corte 03") and nome.endswith(".mp4") and pasta.is_dir()
+
+
+def test_biblioteca_aprovar_e_marcar_publicado(tmp_path, monkeypatch):
+    from backend import biblioteca
+    monkeypatch.setattr(config, "RAIZ", tmp_path)
+    monkeypatch.setattr(config, "OUTPUT", tmp_path / "output")
+    pasta = tmp_path / "output" / "live_20261207-1000" / "Corte 01"
+    pasta.mkdir(parents=True)
+    (pasta / "GTA 6 GAMEPLAY TIROTEIO INSANO.mp4").write_bytes(b"x")
+    v = biblioteca.listar()[0]
+    assert v["situacao"] == "revisar" and v["chave"] == "live_20261207-1000/Corte 01/GTA 6 GAMEPLAY TIROTEIO INSANO.mp4"
+    biblioteca.marcar(v["chave"], "aprovado")
+    assert biblioteca.listar()[0]["situacao"] == "aprovado"
+    biblioteca.marcar(v["chave"], "publicado")
+    v = biblioteca.listar()[0]
+    assert v["situacao"] == "publicado" and v["marcado_em"]
+    biblioteca.marcar(v["chave"], "revisar")                                 # voltar atrás
+    assert biblioteca.listar()[0]["situacao"] == "revisar"
+    assert len(biblioteca.listar()) == 1                                     # o arquivo escondido não vira vídeo
+    with pytest.raises(FileNotFoundError):
+        biblioteca.marcar("../../fora.mp4", "aprovado")                      # nunca fora de output/
+    with pytest.raises(ValueError):
+        biblioteca.marcar(v["chave"], "apagado")

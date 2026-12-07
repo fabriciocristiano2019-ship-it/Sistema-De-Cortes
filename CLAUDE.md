@@ -76,7 +76,8 @@ pelo momento do corte, três descrições (Instagram, YouTube e TikTok, cada uma
 pelo menos 4 hashtags) com o jogo (modelo do .env, ou regras locais sem modelo). Fica no .txt ao lado do vídeo
 e aparece na tela com "Copiar título", "Copiar Instagram", "Copiar YouTube" e "Copiar TikTok".
 Biblioteca (`backend/biblioteca.py`, `web/js/biblioteca.js`): botão no topo com todos os vídeos de output/
-para assistir, baixar, copiar título e descrições e abrir a pasta.
+para assistir, baixar, copiar título e descrições e abrir a pasta. Abas Para revisar → Aprovados → Publicados
+(botões Aprovar / Marcar como publicado / voltar); a situação fica em `output/.biblioteca.json`.
 Entrega (`backend/entrega.py`): cada corte ganha uma pasta `output/<vídeo>_<data>/Corte NN/` (curta: o caminho
 inteiro fica abaixo de 240 caracteres, o limite do Windows é 260) com só
 dois arquivos, os dois com o título no nome: o vídeo (legenda gravada na imagem) e o .txt para postar.
