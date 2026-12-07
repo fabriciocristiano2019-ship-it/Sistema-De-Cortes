@@ -97,7 +97,12 @@ def criar_app():
         motivo = _bloqueio(request)
         if motivo:
             return JSONResponse({"detail": motivo}, status_code=403)
-        return await seguir(request)
+        resposta = await seguir(request)
+        if request.url.path.startswith("/web/"):
+            # sem isso o navegador seguia usando o .js antigo depois de atualizar o programa
+            # (ex.: o botão Aprovar da Biblioteca não funcionava até apertar Ctrl+F5)
+            resposta.headers["Cache-Control"] = "no-cache"
+        return resposta
     app.mount("/web", StaticFiles(directory=config.WEB), name="web")
 
     @app.get("/")

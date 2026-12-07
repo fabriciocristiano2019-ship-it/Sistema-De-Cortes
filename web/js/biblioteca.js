@@ -14,7 +14,10 @@ async function mudarSituacao(v, situacao, aviso_texto) {
     v.marcado_em = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', '');
     aviso(aviso_texto);
     desenhar();
-  } catch (e) { aviso(e.message, true); }
+  } catch (e) {
+    aviso(typeof api.situacao !== 'function' || /not a function/i.test(e.message)
+      ? 'O navegador está com uma versão antiga do programa. Aperte Ctrl+F5 para atualizar a página.' : e.message, true, 8000);
+  }
 }
 
 function botoesDaSituacao(v) {

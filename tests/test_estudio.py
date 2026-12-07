@@ -465,3 +465,13 @@ def test_biblioteca_aprovar_e_marcar_publicado(tmp_path, monkeypatch):
         biblioteca.marcar("../../fora.mp4", "aprovado")                      # nunca fora de output/
     with pytest.raises(ValueError):
         biblioteca.marcar(v["chave"], "apagado")
+
+
+def test_arquivos_da_tela_nao_ficam_presos_no_cache():
+    """Depois de atualizar o programa, o navegador tem que buscar o .js novo (senão o Aprovar não funciona)."""
+    from fastapi.testclient import TestClient
+    from backend.server import criar_app
+    c = TestClient(criar_app())
+    r = c.get("/web/js/biblioteca.js")
+    assert r.status_code == 200 and r.headers.get("cache-control") == "no-cache"
+    assert "situacao" in c.get("/web/js/api.js").text
