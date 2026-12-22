@@ -23,7 +23,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import agentes, biblioteca, config, efeitos, estilos, grafo, llm, postagem, sonoplastia, tendencias, timeline
+from . import agentes, biblioteca, config, efeitos, estilos, grafo, llm, nuvem, postagem, sonoplastia, tendencias, timeline
 from .events import BUS
 from .sessao import SESSAO
 
@@ -388,11 +388,35 @@ def criar_app():
         """Aprovar / marcar como publicado / voltar para revisar um vídeo da Biblioteca."""
         corpo = await _json(request)
         try:
-            return {"situacao": biblioteca.marcar(corpo.get("chave"), corpo.get("situacao"))}
+            situacao = biblioteca.marcar(corpo.get("chave"), corpo.get("situacao"))
+            nuvem.acordar()                                  # a lista no GitHub mostra a mesma situação
+            return {"situacao": situacao}
         except ValueError as e:
             raise HTTPException(400, str(e))
         except FileNotFoundError as e:
             raise HTTPException(404, str(e))
+
+    @app.get("/api/nuvem")
+    def ver_nuvem():
+        """Biblioteca no GitHub: ligada ou não, quantos vídeos já foram e o link de cada um (a chave nunca sai daqui)."""
+        return nuvem.estado()
+
+    @app.post("/api/nuvem/{acao}")
+    async def mudar_nuvem(acao: str, request: Request):
+        """ligar (com a chave), desligar, pausar, continuar ou salvar (tenta de novo agora)."""
+        corpo = await _json(request)
+        acoes = {"ligar": lambda: nuvem.ligar(corpo.get("chave")), "desligar": nuvem.desligar, "pausar": lambda: nuvem.pausar(True),
+                 "continuar": lambda: nuvem.pausar(False), "salvar": lambda: (nuvem.acordar(), nuvem.estado())[1]}
+        if acao not in acoes:
+            raise HTTPException(404, "Ação desconhecida.")
+        try:
+            return await run_in_threadpool(acoes[acao])
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        except nuvem.ErroGitHub as e:
+            raise HTTPException(502, str(e))
+        except OSError:
+            raise HTTPException(503, "Não consegui falar com o GitHub agora. Confira a internet e tente de novo.")
 
     @app.post("/api/abrir-pasta")
     async def abrir_pasta(request: Request):

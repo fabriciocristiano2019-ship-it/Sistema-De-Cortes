@@ -27,6 +27,8 @@ export const api = {
   abrirPasta: (pasta, sub) => pedir('POST', '/api/abrir-pasta', sub ? { pasta, sub } : { pasta }),
   biblioteca: () => pedir('GET', '/api/biblioteca'),
   situacao: (chave, situacao) => pedir('POST', '/api/biblioteca/situacao', { chave, situacao }),
+  nuvem: () => pedir('GET', '/api/nuvem'),
+  mudarNuvem: (acao, corpo = {}) => pedir('POST', `/api/nuvem/${acao}`, corpo),
   tendencias: (jogo) => pedir('GET', `/api/tendencias?jogo=${encodeURIComponent(jogo || '')}`),
   pesquisarTendencias: (jogo) => pedir('POST', '/api/tendencias/pesquisar', { jogo }),
   canalTendencias: (link) => pedir('POST', '/api/tendencias/canal', { link }),

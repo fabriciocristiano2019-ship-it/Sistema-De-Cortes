@@ -134,6 +134,26 @@ O **G.R.I.O.T.** pesquisa o que as pessoas estão digitando no YouTube do Brasil
 
 Título e hashtag não resolvem **restrição de idade**: vídeo restrito não aparece para menor de 18 nem para quem está sem conta ([regra do YouTube](https://support.google.com/youtube/answer/2802167?hl=pt-BR)). Confira no YouTube Studio, em Conteúdo, com o filtro Restrição de idade.
 
+## Biblioteca salva no GitHub
+
+Cada vídeo pronto pode ir sozinho para um repositório **privado** do seu GitHub, com o título e as descrições. Dá para baixar e copiar os textos pelo celular, com a sua conta aberta no navegador.
+
+Configure uma vez, em **Biblioteca > Salvar no GitHub**:
+
+1. **Criar o repositório:** o link abre o GitHub com tudo preenchido (`biblioteca-de-cortes`, privado). Clique em *Create repository*.
+2. **Criar a chave:** em *Repository access*, escolha *Only select repositories* e marque `biblioteca-de-cortes`. Clique em *Generate token* e copie.
+3. Cole a chave no programa e clique em **Ligar**.
+
+Como funciona:
+
+- O envio roda em segundo plano e nunca segura um corte. Se a internet cair ou o programa fechar, ele continua depois.
+- Os vídeos que já estavam na Biblioteca também vão. A demonstração não vai.
+- Aprovar ou marcar como publicado muda a lista no GitHub também.
+- Nada é apagado do GitHub. Vídeo refeito entra com outro nome.
+- Se o repositório estiver público, o sistema não envia: qualquer pessoa veria os seus vídeos.
+- A chave fica só no `.env` deste computador, mexe só nesse repositório e vale por um ano. Quando vencer, a Biblioteca avisa: crie outra em **Trocar a chave**.
+- Os vídeos ficam nas *Releases*, que aceitam até 2 GB por arquivo e não têm limite de total ([regra do GitHub](https://docs.github.com/pt/repositories/releasing-projects-on-github/about-releases)). Uso muito acima do normal pode ser limitado por eles, então guarde também a pasta `output`.
+
 ## Cérebro do sistema
 
 O botão **Cérebro**, no topo, abre o mapa do código do sistema: uma esfera girando, com uma bolinha
@@ -219,6 +239,8 @@ backend/            servidor (FastAPI) e etapas
   censura.py        bip e *** no palavrão
   postagem.py       título, descrições e hashtags
   tendencias.py     G.R.I.O.T.: o que está em alta
+  biblioteca.py     os vídeos prontos de output/, com os textos e a situação
+  nuvem.py          salva a Biblioteca num repositório privado do GitHub
   efeitos.py        earshot (opcional) e Openverse
   demo.py           mídia da demonstração
 web/                a interface: HTML, CSS e JS puro, sem build

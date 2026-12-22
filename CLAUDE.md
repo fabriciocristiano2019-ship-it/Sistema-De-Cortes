@@ -80,6 +80,11 @@ e aparece na tela com "Copiar título", "Copiar Instagram", "Copiar YouTube" e "
 Biblioteca (`backend/biblioteca.py`, `web/js/biblioteca.js`): botão no topo com todos os vídeos de output/
 para assistir, baixar, copiar título e descrições e abrir a pasta. Abas Para revisar → Aprovados → Publicados
 (botões Aprovar / Marcar como publicado / voltar); a situação fica em `output/.biblioteca.json`.
+Biblioteca no GitHub (`backend/nuvem.py`, `web/js/nuvem.js`): cada vídeo pronto vai para um repositório PRIVADO do dono
+(`biblioteca-de-cortes`), nas Releases, com `README.md` e `catalogo.json`. **Nunca** mandar vídeo para o repositório do programa, que é
+público; `_conferir` recusa repositório público a cada leva. A chave é colada na tela, vai só para o `.env` (`config.gravar_env`) e não
+aparece em rota, aviso nem log. O envio roda numa linha separada (`acordar`) e nunca apaga nada do que já foi salvo. Testes com um GitHub
+de mentira em `tests/github_de_mentira.py`.
 Entrega (`backend/entrega.py`): cada corte ganha uma pasta `output/<vídeo>_<data>/Corte NN/` (curta: o caminho
 inteiro fica abaixo de 240 caracteres, o limite do Windows é 260) com só
 dois arquivos, os dois com o título no nome: o vídeo (legenda gravada na imagem) e o .txt para postar.

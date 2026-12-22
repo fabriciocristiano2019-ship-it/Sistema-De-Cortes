@@ -2,6 +2,7 @@
 // Cada vídeo tem: assistir, baixar, copiar título, copiar legenda (descrição + hashtags) e abrir a pasta.
 import { api } from './api.js';
 import { $, el, aviso, copiar } from './util.js';
+import { acompanhar, linkNoGithub, montarNuvem } from './nuvem.js';
 
 let videos = [];
 let aba = 'revisar';          // Para revisar · Aprovados · Publicados
@@ -58,7 +59,8 @@ function cartao(v) {
     v.tiktok ? el('button', { type: 'button', class: 'botao', text: 'Copiar TikTok', onclick: () => copiar(v.tiktok, 'Descrição do TikTok') }) : null,
     !v.instagram && legenda(v) ? el('button', { type: 'button', class: 'botao', text: 'Copiar legenda', onclick: () => copiar(legenda(v), 'Legenda') }) : null,
     v.pasta ? el('button', { type: 'button', class: 'botao discreto', text: 'Abrir pasta',
-      onclick: () => api.abrirPasta('output', v.pasta).catch((e) => aviso(e.message, true)) }) : null);
+      onclick: () => api.abrirPasta('output', v.pasta).catch((e) => aviso(e.message, true)) }) : null,
+    el('a', { class: 'botao discreto', target: '_blank', rel: 'noopener', text: 'No GitHub', 'data-github': v.chave, hidden: true }));
   const rede = (nome, t) => t ? el('p', { class: 'jb-desc' }, el('b', { text: `${nome}: ` }), t) : null;
   return el('article', { class: 'jb-video' },
     el('div', { class: 'jb-capa' }, capa, v.corte ? el('span', { class: 'jb-num', text: `Corte ${v.corte}` }) : null),
@@ -72,6 +74,15 @@ function cartao(v) {
       el('small', { text: `${v.data} · ${v.tamanho_mb} MB` }),
       situacao,
       botoes));
+}
+
+// O botão "No GitHub" aparece em cada vídeo assim que ele termina de ser salvo, sem redesenhar a lista.
+function mostrarSalvos() {
+  document.querySelectorAll('#jb-lista [data-github]').forEach((a) => {
+    const link = linkNoGithub(a.dataset.github);
+    a.hidden = !link;
+    if (link) a.href = link;
+  });
 }
 
 function desenhar() {
@@ -100,6 +111,7 @@ function desenhar() {
   $('#jb-lista').replaceChildren(...[...grupos].map(([g, vs]) => el('section', { class: 'jb-grupo' },
     el('h3', { text: `${nomeDoGrupo(g)} — ${vs.length} vídeo(s)` }),
     el('div', { class: 'jb-grade' }, ...vs.sort((a, b) => (a.corte || 0) - (b.corte || 0)).map(cartao)))));
+  mostrarSalvos();
 }
 
 export async function abrirBiblioteca() {
@@ -113,10 +125,12 @@ export async function abrirBiblioteca() {
     aviso(e.message, true);
   }
   desenhar();
+  acompanhar();
 }
 
 export function montarBiblioteca() {
   $('#abrir-biblioteca').addEventListener('click', abrirBiblioteca);
+  montarNuvem(mostrarSalvos);
   $('#jb-fechar').addEventListener('click', () => $('#janela-biblioteca').close());
   $('#jb-busca').addEventListener('input', desenhar);
   document.querySelectorAll('.jb-abas [data-aba]').forEach((t) => t.addEventListener('click', () => { aba = t.dataset.aba; desenhar(); }));

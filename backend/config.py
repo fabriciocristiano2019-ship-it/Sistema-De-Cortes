@@ -8,6 +8,7 @@ Linux, direto pelo Claude Code, sem precisar de administrador:
     output/  os vídeos verticais prontos
 """
 import os
+import re
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -49,6 +50,29 @@ def carregar_env(caminho=None):
 
 def env(nome, padrao=""):
     return os.environ.get(nome, padrao).strip()
+
+
+def gravar_env(nome, valor, caminho=None):
+    """Grava ou apaga (valor vazio) uma linha do .env sem mexer nas outras. Só o dono do computador consegue ler o arquivo."""
+    valor = str(valor or "").strip()
+    if not re.fullmatch(r"[A-Z][A-Z0-9_]*", nome) or not re.fullmatch(r"[\x21-\x7e]*", valor):
+        raise ValueError("Valor que não cabe no .env.")
+    caminho = Path(caminho or RAIZ / ".env")
+    # em bytes: as outras linhas ficam como estão, mesmo salvas pelo Bloco de Notas em outra codificação
+    linhas = caminho.read_bytes().splitlines(keepends=True) if caminho.exists() else []
+    linhas = [li for li in linhas if li.split(b"=", 1)[0].strip() != nome.encode()]
+    if valor:
+        if linhas and not linhas[-1].endswith(b"\n"):
+            linhas[-1] += b"\n"
+        linhas.append(f"{nome}={valor}\n".encode())
+        os.environ[nome] = valor
+    else:
+        os.environ.pop(nome, None)
+    novo = caminho.with_name(caminho.name + ".novo")
+    descritor = os.open(novo, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descritor, "wb") as f:
+        f.write(b"".join(linhas))
+    os.replace(novo, caminho)
 
 
 def garantir_pastas():

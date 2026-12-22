@@ -16,7 +16,7 @@ import time
 import numpy as np
 from PIL import Image
 
-from .. import codificador, config, entrega, ffmpeg, graficos, postagem, sonoplastia, timeline, webcam
+from .. import codificador, config, entrega, ffmpeg, graficos, nuvem, postagem, sonoplastia, timeline, webcam
 from ..estilos import CORES, LAYOUT
 
 AGENTE = "herbie"
@@ -443,6 +443,7 @@ def executar(ctx):
             f"{info['duracao']:.1f} s) em {segundos:.0f} s" + (f" com a placa {placa}." if placa else "."), "ok", AGENTE)
     ctx.log(f"Título para postar: “{post['titulo']}” (na pasta output/{rel}: o vídeo e o .txt com o mesmo nome).",
             "ok", AGENTE)
+    nuvem.acordar()                                       # se o dono ligou, salva no GitHub em segundo plano
     ctx.cartao(AGENTE, "render", "Conferência e renderização", estado="fechar")
     ctx.cartao("vision", "conferencia", "Conferência", estado="fechar")
     return f"{nome} · {tamanho:.1f} MB"

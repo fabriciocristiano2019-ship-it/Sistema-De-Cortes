@@ -83,7 +83,9 @@ def main(argv=None):
         return 0 if SESSAO.estado == "pronto" else 1
 
     import uvicorn
+    from . import nuvem
     from .server import criar_app
+    nuvem.acordar()                     # vídeos que ficaram faltando salvar no GitHub
     app = criar_app()
     url = f"http://localhost:{a.porta}"
     pode_rodar = precisa_demo or SESSAO.entrada_existe()

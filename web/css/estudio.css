@@ -606,3 +606,26 @@ body { background: radial-gradient(1200px 600px at 50% -10%, rgba(122, 44, 255, 
 .botao.aprovar:hover { background: #22c55e; }
 .jb-situacao .botao.discreto { padding: 5px 10px; font-size: 12px; }
 .jb-vazio { margin: 30px 0; text-align: center; color: var(--apagado); }
+/* Biblioteca salva no GitHub */
+.jb-nuvem .botao { padding: 7px 12px; }
+.jb-nuvem { padding: 12px 20px; border-bottom: 1px solid var(--linha); background: rgba(34, 211, 238, .05); font-size: 13px; }
+.nv-texto { margin: 0 0 8px; color: var(--apagado); }
+.nv-texto b, .nv-estado b { color: var(--texto); }
+.nv-passos { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.nv-passos li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.nv-passos li > .botao { min-width: 190px; justify-content: center; text-decoration: none; }
+.nv-passos span { flex: 1 1 320px; min-width: 0; color: var(--apagado); }
+.nv-form { display: flex; gap: 8px; }
+.nv-form input { width: 330px; max-width: 100%; padding: 8px 10px; border: 1px solid var(--linha); border-radius: 8px; background: #080912; color: var(--texto); font: inherit; }
+.nv-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nv-linha .botao { text-decoration: none; }
+.nv-estado { display: grid; gap: 2px; flex: 1 1 340px; min-width: 0; }
+.nv-estado span { color: var(--apagado); }
+.nv-estado .erro { color: #ff9aa8; }
+.nv-estado .certo { color: #3ddc97; }
+#nv-barra { display: block; width: 100%; height: 6px; margin-top: 10px; border: 0; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, .08); }
+#nv-barra::-webkit-progress-bar { background: rgba(255, 255, 255, .08); }
+#nv-barra::-webkit-progress-value { background: linear-gradient(90deg, #7a2cff, #00c8ff); }
+#nv-barra::-moz-progress-bar { background: #22d3ee; }
+.nv-linha + #nv-barra + .nv-passos { margin-top: 12px; }
+#jb-github.nv-erro { border-color: #ff5c7a; color: #ff9aa8; }
