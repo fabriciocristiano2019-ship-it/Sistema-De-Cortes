@@ -41,6 +41,7 @@ def gh(tmp_path, monkeypatch):
     nuvem._agora.update(fase="parado", video="", feito=0.0, erro="")
     yield g
     g.fechar()
+    assert g.main == {"README.md": b"o programa", "backend/x.py": b"codigo"}      # em nenhum teste o programa é mexido
 
 
 def video(n, grupo=RODADA, dados=None, titulo=None, txt=True, idade=3600):
@@ -59,7 +60,7 @@ def video(n, grupo=RODADA, dados=None, titulo=None, txt=True, idade=3600):
 def test_salva_os_videos_os_textos_e_a_pagina(gh):
     a, b = video(1), video(2)
     e = nuvem.ligar(CHAVE)
-    assert e["ligada"] and (e["salvos"], e["total"]) == (0, 2) and e["url"] == "https://github.com/dono/biblioteca-de-cortes"
+    assert e["ligada"] and (e["salvos"], e["total"]) == (0, 2) and e["url"] == "https://github.com/dono/Sistema-De-Cortes/tree/biblioteca"
     nuvem.salvar_tudo()
     assert gh.nomes() == ["corte-01-gta-6-gameplay-fuga-numero-1.mp4", "corte-01-gta-6-gameplay-fuga-numero-1.txt",
                           "corte-02-gta-6-gameplay-fuga-numero-2.mp4", "corte-02-gta-6-gameplay-fuga-numero-2.txt"]
@@ -68,7 +69,7 @@ def test_salva_os_videos_os_textos_e_a_pagina(gh):
     assert list(gh.lancamentos) == [RODADA] and gh.lancamentos[RODADA]["name"] == "gta 6 live · 22/12/2026 10:30"
     pagina = gh.texto("README.md")
     assert "2 vídeo(s) salvos" in pagina and "Insta 1 #gta6 #reels" in pagina and "Tik 2 #gta6 #fyp" in pagina
-    assert f"https://github.com/dono/biblioteca-de-cortes/releases/download/{RODADA}/corte-01-gta-6-gameplay-fuga-numero-1.mp4" in pagina
+    assert f"https://github.com/dono/Sistema-De-Cortes/releases/download/{RODADA}/corte-01-gta-6-gameplay-fuga-numero-1.mp4" in pagina
     e = nuvem.estado()
     assert e["salvos"] == e["total"] == 2 and e["faltam_mb"] == 0
     assert set(e["links"]) == {v["chave"] for v in biblioteca.listar()}
@@ -142,12 +143,25 @@ def test_computador_novo_continua_a_mesma_lista(gh):
     assert len(json.loads(gh.texto("catalogo.json"))["salvos"]) == 2
 
 
-def test_repositorio_publico_e_recusado(gh):
+def test_repositorio_publico_so_com_a_confirmacao_do_dono(gh):
     video(1)
     gh.privado = False
-    with pytest.raises(nuvem.ErroGitHub, match="público"):
-        nuvem.ligar(CHAVE)
-    assert not nuvem.ligada() and not (config.RAIZ / ".env").exists() and not gh.ativos
+    for publico in (False, None, "sim", 1):                        # só o True da tela vale
+        r = TestClient(server.criar_app()).post("/api/nuvem/ligar", json={"chave": CHAVE, "publico": publico}).json()
+        assert r["confirmar_publico"] is True and r["ajustes"] == "https://github.com/dono/Sistema-De-Cortes/settings"
+    assert not nuvem.ligada() and not (config.RAIZ / ".env").exists() and not gh.ativos and not gh.tem_ramo
+    e = nuvem.ligar(CHAVE, publico=True)
+    assert e["ligada"] and e["publico"] and "confirmar_publico" not in e
+    nuvem.salvar_tudo()
+    assert nuvem.estado()["salvos"] == 1
+    nuvem.desligar()                                               # ligar de novo pergunta outra vez
+    assert nuvem.ligar(CHAVE)["confirmar_publico"] is True
+
+
+def test_biblioteca_comeca_num_ramo_so_dela(gh):
+    nuvem.ligar(CHAVE)
+    assert set(gh.arquivos) == {"README.md", "catalogo.json"} and gh.tem_ramo
+    assert nuvem._criar_ramo("dono/Sistema-De-Cortes") is False    # da segunda vez, usa o que já existe
 
 
 @pytest.mark.parametrize("com_video", [False, True])
@@ -264,7 +278,7 @@ def test_biblioteca_grande(gh, monkeypatch):
     nuvem.salvar_tudo()
     assert len(gh.arquivos["catalogo.json"]) > 1_000_000
     assert gh.texto("README.md").count("**[Baixar o vídeo]") == nuvem.NA_PAGINA
-    assert len(nuvem._catalogo_do_github("dono/biblioteca-de-cortes")) == 1200
+    assert len(nuvem._catalogo_do_github("dono/Sistema-De-Cortes")) == 1200
 
 
 def test_release_cheia_abre_outra(gh, monkeypatch):
@@ -293,13 +307,13 @@ def test_em_segundo_plano_e_depois_de_um_erro(gh, monkeypatch):
     esperar(lambda: nuvem.estado()["salvos"] == 1 and nuvem.estado()["fase"] == "parado")
     linha = nuvem._linha
     video(2)
-    gh.falhar(r"^GET /repos/dono/biblioteca-de-cortes$", 401)      # chave vencida: espera o dono, sem insistir
+    gh.falhar(r"^GET /repos/dono/Sistema-De-Cortes$", 401)      # chave vencida: espera o dono, sem insistir
     nuvem.acordar()
     esperar(lambda: nuvem.estado()["fase"] == "erro")
     pedidos = len(gh.pedidos)
     time.sleep(0.4)
     assert len(gh.pedidos) == pedidos and "não aceitou a chave" in nuvem.estado()["erro"]
-    monkeypatch.setattr(nuvem, "_conferir", lambda repo, chave=None: 1 / 0)   # nem um erro bobo mata a linha
+    monkeypatch.setattr(nuvem, "_conferir", lambda *a, **k: 1 / 0)   # nem um erro bobo mata a linha
     nuvem.acordar()
     esperar(lambda: "inesperado" in nuvem.estado()["erro"])
     monkeypatch.setattr(nuvem, "_conferir", CONFERIR)

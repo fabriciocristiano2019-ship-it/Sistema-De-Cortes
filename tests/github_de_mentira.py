@@ -13,6 +13,8 @@ CHAVE = "github_pat_" + "Aa1" * 20
 class GitHub:
     def __init__(self):
         self.privado, self.existe, self.so_leitura, self.chave = True, True, False, CHAVE
+        # o main é o programa; os arquivos da Biblioteca ficam no ramo dela
+        self.main, self.tem_ramo, self.arvores = {"README.md": b"o programa", "backend/x.py": b"codigo"}, False, {}
         self.arquivos, self.lancamentos, self.ativos, self.conteudo = {}, {}, {}, {}
         self.pedidos, self.falhas, self.commits, self._n = [], [], 0, 0
         dono = self
@@ -90,15 +92,38 @@ class GitHub:
             return h._responder(401, {"message": "Bad credentials"})
         if caminho == "/user":
             return h._responder(200, {"login": "dono"})
-        if not caminho.startswith("/repos/dono/biblioteca-de-cortes") or not self.existe:
+        if not caminho.startswith("/repos/dono/Sistema-De-Cortes") or not self.existe:
             return h._responder(404, {"message": "Not Found"})
-        resto = unquote(caminho[len("/repos/dono/biblioteca-de-cortes"):])
+        resto = unquote(caminho[len("/repos/dono/Sistema-De-Cortes"):])
         if not resto:
-            return h._responder(200, {"private": self.privado, "full_name": "dono/biblioteca-de-cortes", "archived": False, "permissions": {"push": True}})
+            return h._responder(200, {"private": self.privado, "full_name": "dono/Sistema-De-Cortes", "archived": False, "permissions": {"push": True}})
         if h.command != "GET" and self.so_leitura:
             return h._responder(403, {"message": "Resource not accessible by personal access token"})
+        if resto == "/git/ref/heads/biblioteca":
+            return h._responder(200, {"object": {"sha": "f" * 40}}) if self.tem_ramo else h._responder(404, {"message": "Not Found"})
+        if resto in ("/git/trees", "/git/commits"):
+            pedido, chave = json.loads(corpo), str(self.novo_id())
+            if resto == "/git/trees":
+                assert "base_tree" not in pedido             # nada do programa vai junto
+                self.arvores[chave] = {f["path"]: f["content"].encode() for f in pedido["tree"]}
+            else:
+                assert pedido["parents"] == []
+                self.arvores[chave] = self.arvores[pedido["tree"]]
+            return h._responder(201, {"sha": chave})
+        if resto == "/git/refs":
+            pedido = json.loads(corpo)
+            assert pedido["ref"] == "refs/heads/biblioteca" and not self.tem_ramo
+            self.tem_ramo, self.arquivos = True, dict(self.arvores[pedido["sha"]])
+            return h._responder(201, {})
         if resto.startswith("/contents/"):
             nome = resto[len("/contents/"):]
+            ramo = json.loads(corpo).get("branch") if h.command == "PUT" else busca.get("ref")
+            if ramo != "biblioteca":                         # sem dizer o ramo, o GitHub grava no main: aqui isso é erro
+                if h.command == "PUT":
+                    self.main[nome] = b"ESTRAGADO"
+                return h._responder(500, {"message": "ramo errado"})
+            if not self.tem_ramo:
+                return h._responder(404, {"message": "Not Found"})
             if h.command == "PUT":
                 pedido = json.loads(corpo)
                 atual = self.arquivos.get(nome)
@@ -120,9 +145,9 @@ class GitHub:
             lanc = self.lancamentos.get(resto.rsplit("/", 1)[1])
             return h._responder(200, lanc) if lanc else h._responder(404, {"message": "Not Found"})
         if resto == "/releases" and h.command == "POST":
-            if not self.arquivos:
-                return h._responder(422, {"message": "Repository is empty."})
             pedido = json.loads(corpo)
+            if not self.tem_ramo or pedido.get("target_commitish") != "biblioteca" or pedido.get("make_latest") != "false":
+                return h._responder(422, {"message": "Validation Failed"})
             lanc = {"id": self.novo_id(), "tag_name": pedido["tag_name"], "name": pedido["name"]}
             self.lancamentos[lanc["tag_name"]] = lanc
             return h._responder(201, lanc)

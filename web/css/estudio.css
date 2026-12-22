@@ -628,4 +628,7 @@ body { background: radial-gradient(1200px 600px at 50% -10%, rgba(122, 44, 255, 
 #nv-barra::-webkit-progress-value { background: linear-gradient(90deg, #7a2cff, #00c8ff); }
 #nv-barra::-moz-progress-bar { background: #22d3ee; }
 .nv-linha + #nv-barra + .nv-passos { margin-top: 12px; }
+.nv-publico { padding: 10px 14px; border: 1px solid #b7791f; border-radius: 10px; background: rgba(246, 200, 95, .08); }
+.nv-publico p { margin: 4px 0 10px; }
+.nv-publico b { color: #f6c85f; }
 #jb-github.nv-erro { border-color: #ff5c7a; color: #ff9aa8; }

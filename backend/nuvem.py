@@ -1,11 +1,12 @@
-"""Biblioteca salva no GitHub: cada vídeo pronto vai para um repositório PRIVADO do dono.
+"""Biblioteca salva no GitHub: cada vídeo pronto vai para o repositório do dono, o mesmo do programa (escolha dele).
 
-O repositório do programa é público, então os vídeos nunca vão para ele. Eles vão para outro, só do dono
-(``biblioteca-de-cortes``), e o sistema recusa se esse repositório estiver público.
+Se o repositório estiver público, qualquer pessoa vê e baixa os vídeos. Por isso o sistema só envia para um
+repositório público se o dono confirmar na tela. Se era privado e virar público, o envio para.
 
+* **Ramo ``biblioteca``:** a lista fica num ramo só dela, sem nada em comum com o ``main``. O programa nunca é mexido.
 * **Vídeos:** ficam nas "Releases", uma por rodada de cortes. O GitHub aceita até 2 GB por arquivo ali, sem limite de total.
   No histórico do git os vídeos deixariam o repositório pesado para sempre.
-* **Página inicial (README.md):** a lista com o link de cada vídeo e os textos para copiar, também pelo celular.
+* **Página da Biblioteca (README.md do ramo):** a lista com o link de cada vídeo e os textos para copiar, também pelo celular.
 * **catalogo.json:** os mesmos dados para o sistema. Num PC novo, ele continua de onde parou.
 
 A chave fica só no .env (GITHUB_BIBLIOTECA). Ela mexe só nesse repositório e nunca volta para a tela.
@@ -27,16 +28,16 @@ from . import biblioteca, config, timeline
 
 API = "https://api.github.com"
 ENVIO = "https://uploads.github.com"
-REPOSITORIO = "biblioteca-de-cortes"
+REPOSITORIO = "Sistema-De-Cortes"
+RAMO = "biblioteca"
 CHAVE = re.compile(r"github_pat_[A-Za-z0-9_]{20,250}")
 MAIOR = 2 * 1024 ** 3 - 1            # bytes por arquivo numa release
 POR_LANCAMENTO = 900                 # o GitHub aceita 1000 arquivos por release
+SO_LE = "A chave não pode gravar nesse repositório. Crie outra com “Contents” em “Read and write”."
 NA_PAGINA = 80                       # vídeos na página inicial; os mais antigos ficam nas Releases
 ESPERA = 600                         # s até tentar de novo depois de um erro de internet
 PAUSA_ENTRE_TENTATIVAS = 3
-PASSO_1 = "https://github.com/new?" + urllib.parse.urlencode(
-    {"name": REPOSITORIO, "visibility": "private", "owner": "@me", "description": "Biblioteca do Sistema de Cortes"})
-PASSO_2 = "https://github.com/settings/personal-access-tokens/new?" + urllib.parse.urlencode(
+CRIAR_CHAVE = "https://github.com/settings/personal-access-tokens/new?" + urllib.parse.urlencode(
     {"name": "Sistema de Cortes", "description": "Salva a Biblioteca. Marque só o repositório " + REPOSITORIO, "expires_in": 366,
      "contents": "write"})
 
@@ -50,6 +51,13 @@ class ErroGitHub(Exception):
     def __init__(self, codigo, msg, esperar=0):
         super().__init__(msg)
         self.codigo, self.esperar = codigo, esperar
+
+
+class Publico(ErroGitHub):
+    def __init__(self, repo):
+        super().__init__(409, "O repositório está público: qualquer pessoa veria os seus vídeos, então parei de enviar. "
+                              "Deixe ele privado no GitHub, ou ligue de novo e confirme.")
+        self.repo = repo
 
 
 class Pausado(Exception):
@@ -106,7 +114,7 @@ def _explicar(e):
         seg = int(espera) if str(espera or "").isdigit() else 900
         return ErroGitHub(429, "O GitHub pediu uma pausa. Continuo sozinho daqui a pouco.", min(3600, seg))
     if e.code == 403:
-        return ErroGitHub(403, "A chave não pode gravar nesse repositório. Crie outra com “Contents” em “Read and write”.")
+        return ErroGitHub(403, SO_LE)
     if e.code in (301, 302, 307, 308):
         return ErroGitHub(e.code, f"O repositório mudou de nome no GitHub. Volte o nome para {REPOSITORIO}.")
     if e.code >= 500:
@@ -182,62 +190,63 @@ def estado():
     lista = videos()
     faltam = [v for v in lista if not _salvo(v, salvos)]
     repo = d.get("repo") or ""
-    return {"ligada": ligada(), "pausada": bool(d.get("pausada")), "repo": repo, "url": f"https://github.com/{repo}" if repo else "",
+    return {"ligada": ligada(), "pausada": bool(d.get("pausada")), "repo": repo, "url": f"https://github.com/{repo}/tree/{RAMO}" if repo else "",
             "total": len(lista), "salvos": len(lista) - len(faltam), "faltam_mb": round(sum(v["bytes"] for v in faltam) / 1e6),
             "links": {v["chave"]: salvos[v["chave"]]["link"] for v in lista if _salvo(v, salvos)},
-            "passo_1": PASSO_1, "passo_2": PASSO_2, **_agora}
+            "criar_chave": CRIAR_CHAVE, "publico": bool(d.get("publico")), **_agora}
 
 
 # --------------------------------------------------------------------------- #
 # Ligar e desligar
 # --------------------------------------------------------------------------- #
-def ligar(chave):
-    """Confere a chave e o repositório, grava a chave no .env e começa a salvar."""
+def ligar(chave, publico=False):
+    """Confere a chave e o repositório, grava a chave no .env e começa a salvar.
+
+    Repositório público sem ``publico=True``: não grava nada e devolve ``confirmar_publico``, para a tela perguntar ao dono.
+    """
     chave = str(chave or "").strip()
     if not CHAVE.fullmatch(chave):
-        raise ValueError("Essa não parece a chave do passo 2. Ela começa com github_pat_ e aparece uma vez só, logo depois de criar.")
+        raise ValueError("Essa não parece a chave do GitHub. Ela começa com github_pat_ e aparece uma vez só, logo depois de criar.")
     repo = config.env("GITHUB_BIBLIOTECA_REPO")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo or ""):
         repo = f"{_pedir('GET', '/user', chave=chave)['login']}/{REPOSITORIO}"
-    repo = _conferir(repo, chave)
+    try:
+        repo = _conferir(repo, chave, publico)
+    except Publico as e:
+        return {**estado(), "confirmar_publico": True, "ajustes": f"https://github.com/{e.repo}/settings"}
     # uma gravação de verdade: se a chave só puder ler, isso aparece agora, e não no meio do envio
-    antigos = _catalogo_do_github(repo, chave)
-    if antigos is None:
-        _gravar_arquivo(repo, "README.md", "# Biblioteca de cortes\n\nOs vídeos do Sistema de Cortes vão aparecer aqui.\n", chave, sempre=True)
-        antigos = {}
-    else:
-        _gravar_arquivo(repo, "catalogo.json", _json({"salvos": antigos}), chave, sempre=True)
+    antigos = {} if _criar_ramo(repo, chave) else _catalogo_do_github(repo, chave)
+    _gravar_arquivo(repo, "catalogo.json", _json({"salvos": antigos}), chave, sempre=True)
     config.gravar_env("GITHUB_BIBLIOTECA", chave)
     with _trava:
         d = _ler()
         locais = d["salvos"] if d.get("repo") == repo else {}
-        _gravar(repo=repo, pausada=False, salvos={**antigos, **locais})
+        _gravar(repo=repo, publico=bool(publico), pausada=False, salvos={**antigos, **locais})
     _agora.update(fase="parado", erro="", video="", feito=0.0)
     acordar()
     return estado()
 
 
-def _conferir(repo, chave=None):
-    """O nome certo do repositório. Recusa se ele não existir, estiver público ou não aceitar gravação."""
+def _conferir(repo, chave=None, publico=False):
+    """O nome certo do repositório. Recusa se ele não existir, não aceitar gravação ou estiver público sem o dono ter confirmado."""
     try:
         r = _pedir("GET", f"/repos/{repo}", chave=chave)
     except ErroGitHub as e:
         if e.codigo == 404:
-            raise ErroGitHub(404, f"Não achei o repositório {repo.split('/')[1]}. Faça o passo 1 e, no passo 2, escolha "
+            raise ErroGitHub(404, f"Não achei o repositório {repo.split('/')[1]}. Ao criar a chave, escolha "
                                   f"“Only select repositories” e marque ele.") from None
         raise
-    if r.get("private") is not True:
-        raise ErroGitHub(409, "Esse repositório está público: qualquer pessoa veria os seus vídeos. Deixe ele privado no GitHub "
-                              "(Settings > Danger Zone > Change visibility) e tente de novo.")
+    if r.get("private") is not True and not publico:
+        raise Publico(r.get("full_name") or repo)
     if r.get("archived") or not (r.get("permissions") or {}).get("push", True):
-        raise ErroGitHub(403, "A chave não pode gravar nesse repositório. Crie outra com “Contents” em “Read and write”.")
+        raise ErroGitHub(403, SO_LE)
     return r.get("full_name") or repo
 
 
 def desligar():
     """Tira a chave deste computador. O que já está no GitHub continua lá."""
     config.gravar_env("GITHUB_BIBLIOTECA", "")
-    _gravar(repo="", pausada=False)
+    _gravar(repo="", pausada=False, publico=False)
     _agora.update(fase="parado", erro="", video="", feito=0.0)
     return estado()
 
@@ -294,7 +303,9 @@ def _trabalhar():
 
 def salvar_tudo():
     """Envia o que falta e atualiza a página inicial. Vídeo novo que ficar pronto no meio entra na mesma leva."""
-    repo = _conferir(_ler()["repo"])                         # a cada leva: se o repositório virar público, para
+    d = _ler()
+    repo = _conferir(d["repo"], publico=bool(d.get("publico")))      # a cada leva: se o repositório virar público, para
+    _criar_ramo(repo)
     tentados, mudou = set(), False
     while True:
         if _parar_agora():
@@ -362,8 +373,8 @@ def _lancamento(repo, v):
         except ErroGitHub as e:
             if e.codigo != 404:
                 raise
-            lanc = _pedir("POST", f"/repos/{repo}/releases", {"tag_name": etiqueta, "name": _nome_do_grupo(etiqueta),
-                                                             "body": "Cortes do Sistema de Cortes. Os textos para postar estão na página inicial."})
+            lanc = _pedir("POST", f"/repos/{repo}/releases", {"tag_name": etiqueta, "name": _nome_do_grupo(etiqueta), "target_commitish": RAMO, "make_latest": "false",
+                                                             "body": "Cortes do Sistema de Cortes. Os textos para postar estão no ramo biblioteca."})
         prontos = _arquivos(repo, lanc)
         if len(prontos) < POR_LANCAMENTO:
             return lanc, prontos
@@ -478,13 +489,34 @@ def _json(x):
     return json.dumps(x, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
 
 
-def _catalogo_do_github(repo, chave=None):
-    """Os vídeos que já estavam no catálogo do repositório; None se o repositório ainda está vazio."""
+def _criar_ramo(repo, chave=None):
+    """Cria o ramo da Biblioteca, sem passado e sem os arquivos do programa. False se ele já existe."""
     try:
-        r = _pedir("GET", f"/repos/{repo}/contents/catalogo.json", chave=chave)
+        _pedir("GET", f"/repos/{repo}/git/ref/heads/{RAMO}", chave=chave)
+        return False
     except ErroGitHub as e:
-        if e.codigo in (404, 409):
-            return None
+        if e.codigo != 404:
+            raise
+    texto = "# Biblioteca de cortes\n\nOs vídeos do Sistema de Cortes vão aparecer aqui.\n"
+    try:
+        arvore = _pedir("POST", f"/repos/{repo}/git/trees", {"tree": [
+            {"path": "README.md", "mode": "100644", "type": "blob", "content": texto}]}, chave=chave)
+        ponto = _pedir("POST", f"/repos/{repo}/git/commits", {"message": "Começa a Biblioteca", "tree": arvore["sha"], "parents": []}, chave=chave)
+        _pedir("POST", f"/repos/{repo}/git/refs", {"ref": f"refs/heads/{RAMO}", "sha": ponto["sha"]}, chave=chave)
+    except ErroGitHub as e:
+        if e.codigo == 404:                                  # chave que só lê: o GitHub responde "não achei"
+            raise ErroGitHub(403, SO_LE) from None
+        raise
+    return True
+
+
+def _catalogo_do_github(repo, chave=None):
+    """Os vídeos que já estavam no catálogo do repositório."""
+    try:
+        r = _pedir("GET", f"/repos/{repo}/contents/catalogo.json?ref={RAMO}", chave=chave)
+    except ErroGitHub as e:
+        if e.codigo == 404:
+            return {}
         raise
     if not r.get("content") and r.get("sha"):                # passou de 1 MB: vem pelo outro endereço
         r = _pedir("GET", f"/repos/{repo}/git/blobs/{urllib.parse.quote(str(r['sha']))}", chave=chave)
@@ -500,9 +532,9 @@ def _gravar_arquivo(repo, nome, texto, chave=None, sempre=False):
     dados = texto.encode("utf-8")
     assinatura = hashlib.sha1(b"blob %d\0" % len(dados) + dados).hexdigest()       # a mesma conta que o git faz
     for tentativa in (1, 2):
-        corpo = {"message": f"Atualiza {nome}", "content": base64.b64encode(dados).decode()}
+        corpo = {"message": f"Atualiza {nome}", "branch": RAMO, "content": base64.b64encode(dados).decode()}
         try:
-            atual = _pedir("GET", f"/repos/{repo}/contents/{nome}", chave=chave)
+            atual = _pedir("GET", f"/repos/{repo}/contents/{nome}?ref={RAMO}", chave=chave)
             if atual.get("sha") == assinatura and not sempre:
                 return False
             corpo["sha"] = atual.get("sha")
@@ -514,7 +546,7 @@ def _gravar_arquivo(repo, nome, texto, chave=None, sempre=False):
             return True
         except ErroGitHub as e:
             if e.codigo == 404:                              # chave que só lê: o GitHub responde "não achei"
-                raise ErroGitHub(403, "A chave não pode gravar nesse repositório. Crie outra com “Contents” em “Read and write”.") from None
+                raise ErroGitHub(403, SO_LE) from None
             if e.codigo not in (409, 422) or tentativa == 2:
                 raise
 

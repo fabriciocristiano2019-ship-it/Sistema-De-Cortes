@@ -1,4 +1,4 @@
-// Biblioteca salva no GitHub: o painel que liga o repositório privado do dono e mostra o andamento.
+// Biblioteca salva no GitHub: o painel que liga o repositório do dono e mostra o andamento.
 // A chave é digitada aqui, vai só para o .env deste computador e o servidor nunca a devolve.
 import { api } from './api.js';
 import { $, el, aviso } from './util.js';
@@ -14,7 +14,9 @@ const botao = (texto, classe, fn) => el('button', { type: 'button', class: `bota
 
 async function fazer(acao, corpo, texto) {
   try {
-    receber(await api.mudarNuvem(acao, corpo));
+    const novo = await api.mudarNuvem(acao, corpo);
+    if (novo.confirmar_publico) return novo;     // repositório público: quem decide é o dono
+    receber(novo);
     clearTimeout(relogio);
     relogio = setTimeout(acompanhar, 500);       // o envio começa logo depois: mostra o andamento sem esperar
     if (texto) aviso(texto);
@@ -23,6 +25,22 @@ async function fazer(acao, corpo, texto) {
     aviso(e.message, true, 9000);
     return false;
   }
+}
+
+// O repositório está público: explica o que isso quer dizer e deixa o dono escolher. A chave fica só na memória da página.
+function perguntar(chave, ajustes) {
+  const tentar = async (publico) => {
+    const r = await fazer('ligar', { chave, publico }, 'Ligado! A Biblioteca está sendo salva no GitHub.');
+    if (r === true) { trocando = false; desenhar(true); } else if (r && r.confirmar_publico) aviso('O repositório ainda está público.', true);
+  };
+  $('#jb-nuvem').replaceChildren(el('div', { class: 'nv-publico', role: 'alert' },
+    el('b', { text: 'Seu repositório está público.' }),
+    el('p', { text: 'Qualquer pessoa vai poder ver e baixar todos os vídeos da Biblioteca, até os que você ainda não aprovou. Para só você ver, abra o GitHub, vá até o fim da página (Danger Zone), clique em “Change visibility” e escolha “Make private”.' }),
+    el('div', { class: 'nv-linha' },
+      el('a', { class: 'botao', href: ajustes, target: '_blank', rel: 'noopener', text: 'Abrir no GitHub' }),
+      botao('Já deixei privado', 'principal', () => tentar(false)),
+      botao('Salvar assim mesmo, público', 'discreto', () => tentar(true)),
+      botao('Cancelar', 'discreto', () => desenhar(true)))));
 }
 
 function formulario(comPassos) {
@@ -37,16 +55,14 @@ function formulario(comPassos) {
     ligar.disabled = true;
     ligar.textContent = 'Conferindo…';
     const certo = await fazer('ligar', { chave }, 'Ligado! A Biblioteca está sendo salva no GitHub.');
-    if (certo) { trocando = false; desenhar(true); return; }
+    if (certo === true) { trocando = false; desenhar(true); return; }
+    if (certo && certo.confirmar_publico) { perguntar(chave, certo.ajustes); return; }
     ligar.disabled = false;
     ligar.textContent = 'Ligar';
   });
-  const link = (texto, url) => el('a', { class: 'botao', href: url, target: '_blank', rel: 'noopener', text: texto });
   return el('ol', { class: 'nv-passos' },
-    comPassos ? el('li', {}, link('1. Criar o repositório', estado.passo_1),
-      el('span', { text: 'Já vem preenchido e privado (Private). Clique em “Create repository”.' })) : null,
-    el('li', {}, link(comPassos ? '2. Criar a chave' : 'Criar outra chave', estado.passo_2),
-      el('span', { text: 'Em “Repository access”, escolha “Only select repositories” e marque biblioteca-de-cortes. Clique em “Generate token” e copie a chave.' })),
+    el('li', {}, el('a', { class: 'botao', href: estado.criar_chave, target: '_blank', rel: 'noopener', text: comPassos ? 'Criar a chave' : 'Criar outra chave' }),
+      el('span', { text: 'Em “Repository access”, escolha “Only select repositories” e marque Sistema-De-Cortes. Clique em “Generate token” e copie a chave.' })),
     el('li', {}, form, el('span', { text: 'A chave fica só neste computador e só mexe nesse repositório. Não mande ela para ninguém.' })));
 }
 
@@ -90,10 +106,10 @@ function desenhar(forcar = false) {
       el('progress', { id: 'nv-barra', max: '1', value: '0', 'aria-label': 'Vídeos salvos no GitHub' }),
       trocando ? formulario(false) : null].filter(Boolean) : [
       el('p', { class: 'nv-texto' }, el('b', { text: 'Salvar a Biblioteca no GitHub' }),
-        ' Cada vídeo pronto vai sozinho para um repositório privado, só seu, com o título e as descrições. Dá para baixar pelo celular. Você configura uma vez:'),
+        ' Cada vídeo pronto vai sozinho para o seu repositório Sistema-De-Cortes, com o título e as descrições. Dá para baixar pelo celular. Você configura uma vez:'),
       formulario(true)]));
   }
-  if (!estado.ligada) return;
+  if (!estado.ligada || !$('#nv-conta')) return;       // (com a pergunta do repositório público aberta, não há andamento)
   const a = andamento();
   $('#nv-conta').textContent = a.texto;
   $('#nv-detalhe').textContent = a.detalhe;

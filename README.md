@@ -136,23 +136,25 @@ Título e hashtag não resolvem **restrição de idade**: vídeo restrito não a
 
 ## Biblioteca salva no GitHub
 
-Cada vídeo pronto pode ir sozinho para um repositório **privado** do seu GitHub, com o título e as descrições. Dá para baixar e copiar os textos pelo celular, com a sua conta aberta no navegador.
+Cada vídeo pronto pode ir sozinho para este mesmo repositório, no seu GitHub, com o título e as descrições. Dá para baixar e copiar os textos pelo celular.
 
 Configure uma vez, em **Biblioteca > Salvar no GitHub**:
 
-1. **Criar o repositório:** o link abre o GitHub com tudo preenchido (`biblioteca-de-cortes`, privado). Clique em *Create repository*.
-2. **Criar a chave:** em *Repository access*, escolha *Only select repositories* e marque `biblioteca-de-cortes`. Clique em *Generate token* e copie.
-3. Cole a chave no programa e clique em **Ligar**.
+1. **Criar a chave:** em *Repository access*, escolha *Only select repositories* e marque `Sistema-De-Cortes`. Clique em *Generate token* e copie.
+2. Cole a chave no programa e clique em **Ligar**.
+3. Se o repositório estiver **público**, o programa avisa: qualquer pessoa pode ver e baixar os vídeos, até os que você ainda não aprovou. Você escolhe entre deixar privado (*Settings > Danger Zone > Change visibility*) e salvar assim mesmo.
 
 Como funciona:
 
+- Os vídeos ficam nas *Releases* e a lista fica no ramo `biblioteca`. Os arquivos do programa, no `main`, nunca são mexidos.
 - O envio roda em segundo plano e nunca segura um corte. Se a internet cair ou o programa fechar, ele continua depois.
 - Os vídeos que já estavam na Biblioteca também vão. A demonstração não vai.
 - Aprovar ou marcar como publicado muda a lista no GitHub também.
-- Nada é apagado do GitHub. Vídeo refeito entra com outro nome.
-- Se o repositório estiver público, o sistema não envia: qualquer pessoa veria os seus vídeos.
-- A chave fica só no `.env` deste computador, mexe só nesse repositório e vale por um ano. Quando vencer, a Biblioteca avisa: crie outra em **Trocar a chave**.
-- Os vídeos ficam nas *Releases*, que aceitam até 2 GB por arquivo e não têm limite de total ([regra do GitHub](https://docs.github.com/pt/repositories/releasing-projects-on-github/about-releases)). Uso muito acima do normal pode ser limitado por eles, então guarde também a pasta `output`.
+- Nenhum vídeo salvo é apagado do GitHub. Vídeo refeito entra com outro nome.
+- Se o repositório era privado e virar público, o envio para e a Biblioteca avisa.
+- A chave fica só no `.env` deste computador e vale por um ano. Ela pode gravar neste repositório, inclusive no programa, então não mande para ninguém. Quando vencer, a Biblioteca avisa: crie outra em **Trocar a chave**.
+- As *Releases* aceitam até 2 GB por arquivo e não têm limite de total ([regra do GitHub](https://docs.github.com/pt/repositories/releasing-projects-on-github/about-releases)). Uso muito acima do normal pode ser limitado por eles, então guarde também a pasta `output`.
+- Para usar outro repositório, preencha `GITHUB_BIBLIOTECA_REPO` no `.env`.
 
 ## Cérebro do sistema
 
@@ -240,7 +242,7 @@ backend/            servidor (FastAPI) e etapas
   postagem.py       título, descrições e hashtags
   tendencias.py     G.R.I.O.T.: o que está em alta
   biblioteca.py     os vídeos prontos de output/, com os textos e a situação
-  nuvem.py          salva a Biblioteca num repositório privado do GitHub
+  nuvem.py          salva a Biblioteca no GitHub, no ramo biblioteca
   efeitos.py        earshot (opcional) e Openverse
   demo.py           mídia da demonstração
 web/                a interface: HTML, CSS e JS puro, sem build

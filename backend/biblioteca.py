@@ -3,7 +3,7 @@
 Lê cada .mp4 de output/ (nas pastas dos cortes e os soltos de versões antigas) e o .txt de
 mesmo nome que o render escreveu (TÍTULO, DESCRIÇÃO, HASHTAGS). A aba Biblioteca da tela
 mostra a lista para assistir, baixar e copiar o título e a legenda com um clique. O envio para o
-GitHub (repositório privado do dono) fica em nuvem.py.
+GitHub (repositório do dono) fica em nuvem.py.
 """
 import re
 from datetime import datetime

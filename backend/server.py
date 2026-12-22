@@ -405,7 +405,7 @@ def criar_app():
     async def mudar_nuvem(acao: str, request: Request):
         """ligar (com a chave), desligar, pausar, continuar ou salvar (tenta de novo agora)."""
         corpo = await _json(request)
-        acoes = {"ligar": lambda: nuvem.ligar(corpo.get("chave")), "desligar": nuvem.desligar, "pausar": lambda: nuvem.pausar(True),
+        acoes = {"ligar": lambda: nuvem.ligar(corpo.get("chave"), corpo.get("publico") is True), "desligar": nuvem.desligar, "pausar": lambda: nuvem.pausar(True),
                  "continuar": lambda: nuvem.pausar(False), "salvar": lambda: (nuvem.acordar(), nuvem.estado())[1]}
         if acao not in acoes:
             raise HTTPException(404, "Ação desconhecida.")
