@@ -1,6 +1,6 @@
 // A linha do tempo com várias faixas: régua, assuntos, cinco faixas, agulha e zoom.
 import { S, faixa, duracao } from './store.js';
-import { $, el, tempo, clamp } from './util.js';
+import { $, el, tempo, clamp, escala } from './util.js';
 
 const nomes = $('#lt-nomes');
 const rolagem = $('#lt-rolagem');
@@ -54,7 +54,7 @@ export function pontoNaFaixa(faixaId, t, garantirVisivel = true) {
   const lane = faixaId === 'capitulos' ? capitulos : faixasEl.querySelector(`[data-faixa="${faixaId}"]`);
   const r = lane.getBoundingClientRect();
   const c = conteudo.getBoundingClientRect();
-  return { x: c.left + x, y: r.top + r.height / 2 };
+  return { x: c.left + x * escala(), y: r.top + r.height / 2 };
 }
 
 export function blocoEl(faixaId, id) {

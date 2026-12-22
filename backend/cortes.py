@@ -323,7 +323,7 @@ def preparar(ctx, n, alvo):
                 ouvir_s = sum(b - a for a, b in janelas)
                 if ouvir_s < info["duracao"] * 0.95:
                     ctx.log(f"Vou ouvir só as partes com mais ação: {_mmss(ouvir_s)} de {_mmss(info['duracao'])}.", "ok", AGENTE)
-                palavras, idioma = s1_audio._whisper(ctx, wav, p.get("idioma"), entrada, janelas)
+                palavras, idioma = s1_audio._whisper(ctx, wav, p.get("idioma"), entrada, janelas, agente=AGENTE)
                 p["idioma"] = idioma or p.get("idioma")
                 if ouvir_s >= info["duracao"] * 0.95 or len(escolher(palavras, n, alvo, info["duracao"], *ritmo, acao, janelas)) >= n:
                     break

@@ -102,7 +102,12 @@ def test_preparar_do_comeco_ao_fim_com_um_video_de_verdade(tmp_path, monkeypatch
     fala = [{"p": f"palavra{k}" + ("." if k % 6 == 5 else ""), "i": round(k * 0.4, 2), "f": round(k * 0.4 + 0.35, 2)} for k in range(145)]
     monkeypatch.setattr(transcricao, "modelo", lambda nome: None)
     monkeypatch.setattr(transcricao, "baixado", lambda nome: True)
-    monkeypatch.setattr(transcricao, "ouvir", lambda sinal, idioma, nome, ao_ouvir=None, checar=None, beam=5: (fala, "pt"))
+    def ouvir(sinal, idioma, nome, ao_ouvir=None, checar=None, beam=5):
+        if ao_ouvir:
+            ao_ouvir(fala[:6], 2.4)
+        return fala, "pt"
+    monkeypatch.setattr(transcricao, "ouvir", ouvir)
+    ouviram = []
 
     class Ctx:
         projeto = {**timeline.PROJETO_PADRAO, "entrada": str(video)}
@@ -115,10 +120,15 @@ def test_preparar_do_comeco_ao_fim_com_um_video_de_verdade(tmp_path, monkeypatch
         def url(self, p):
             return str(p)
 
+        def ev(self, tipo, agente, **dados):
+            if tipo == "palavras":
+                ouviram.append(agente)
+
         def __getattr__(self, nome):
             return lambda *a, **k: None
 
     planos = cortes.preparar(Ctx(), 2, 15)
+    assert ouviram and set(ouviram) == {"aida"}                          # quem ouve o vídeo longo é a A.I.D.A. (a bolinha certa se mexe)
     assert len(planos) == 2
     for plano in planos:
         assert plano["arquivo"] == str(video) and plano["trecho"][1] > plano["trecho"][0]

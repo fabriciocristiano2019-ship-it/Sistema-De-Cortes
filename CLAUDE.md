@@ -121,6 +121,9 @@ para o vídeo final, já sem as pausas (`cortes.Editado` faz a mesma conta da te
 projeto `data/<nome>-corte-N/` e um vídeo em `output/`.
 
 Animação (`web/js/diretor.js`): a tela acelera conforme o atraso (`atraso()`), para terminar junto com o trabalho de verdade.
+Bolinhas (`web/js/agentes.js`): agente parado fica preso num ponto (`seguir`/`voltar`), que é recalculado quando a coluna rola ou o layout muda, e some
+se esse ponto sair da vista; não usar `mover` com posição fixa para deixar um agente parado. Posição lida da tela se divide por `util.escala()` antes de
+ir para o estilo, e `vh`/`vw` no CSS por `var(--escala, 1)`, por causa do "Tamanho da tela" (90% a 125%).
 
 ## Regras
 

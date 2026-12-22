@@ -132,10 +132,11 @@ async function tocar(ev) {
         const n = S.meta.etapas.findIndex((x) => x.id === ev.etapa) + 1;
         ag.tarefa('jarvis', `Etapa ${n} de ${S.meta.etapas.length}: ${nomeAg(a)}`, true);
         document.querySelectorAll('.etapa[aria-expanded="true"]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
-        const r = li.querySelector('button').getBoundingClientRect();
+        const onde = () => ag.pontoEm(li.querySelector('button'), (r) => ({ x: r.left + 40, y: r.top + r.height / 2 }));
         ag.tarefa(a, 'Começando', true);
-        await ag.mover(a, r.left + 40, r.top + r.height / 2, D(650));
-        ag.clique(r.left + 40, r.top + r.height / 2, S.meta.agentes[a].cor);
+        await ag.seguir(a, onde, D(650));
+        const p = onde();
+        if (p) ag.clique(p.x, p.y, S.meta.agentes[a].cor);
         li.setAttribute('aria-expanded', 'true');
         await sleep(D(250));
       } else if (ev.estado === 'concluido' && li) {
@@ -145,8 +146,7 @@ async function tocar(ev) {
     }
     case 'codigo': {
       pn.abrirAba('codigo');
-      const r = $('#codigo').getBoundingClientRect();
-      ag.mover(a, r.left + r.width * 0.7, r.top + 40, D(500));
+      ag.seguir(a, () => ag.pontoEm($('#codigo'), (r) => ({ x: r.left + r.width * 0.7, y: r.top + 40 })), D(500));
       const digitar = pn.digitarCodigo(ev.etapa, vel() === Infinity ? 1000 : vel());
       await Promise.race([digitar, sleep(D(1400))]);
       return;
@@ -154,7 +154,7 @@ async function tocar(ev) {
     case 'agente': {
       aplicar(ev);
       ag.tarefa(a, ev.tarefa, ev.estado !== 'livre');
-      if (ev.estado === 'livre') { const c = ag.casa(a); ag.mover(a, c.x, c.y, D(700)); }
+      if (ev.estado === 'livre') ag.voltar(a, D(700));
       return;
     }
     case 'log': {
@@ -175,8 +175,7 @@ async function tocar(ev) {
       aplicar(ev);
       pn.revelarOnda(ev.faixa);
       ui.onda();
-      const alvo = $('#onda').getBoundingClientRect();
-      await ag.mover(a, alvo.left + 30, alvo.top + (ev.faixa === 'voz' ? 30 : 90), D(600));
+      await ag.seguir(a, () => ag.pontoEm($('#onda'), (r) => ({ x: r.left + 30, y: r.top + (ev.faixa === 'voz' ? 30 : 90) })), D(600));
       await sleep(D(500));
       lt.desenharTimeline();
       return;
@@ -197,7 +196,7 @@ async function tocar(ev) {
         cards.abrir(ev.cartao, ev.titulo, a, p);
         const c = cards.cartao(ev.cartao);
         if (c) { const r = c.getBoundingClientRect(); await ag.mover(a, r.left + r.width - 30, r.top + 16, D(420)); }
-      } else cards.fechar(ev.cartao);
+      } else { cards.fechar(ev.cartao); ag.recolher(); }
       return;
     }
     case 'item': {
@@ -310,13 +309,12 @@ async function tocar(ev) {
       lt.desenharTimeline();
       if (ev.tipo === 'clipe_mudou') { lt.realcarBloco(ev.faixa, id, 'mudou'); pv.irPara(ev.clipe.inicio + 0.05); }
       ui.preview();
-      setTimeout(() => { ag.tarefa(a, '', false); const c = ag.casa(a); ag.mover(a, c.x, c.y, 600); }, 900);
+      setTimeout(() => { ag.tarefa(a, '', false); ag.voltar(a, 600); }, 900);
       return;
     }
     case 'mixagem': {
       aplicar(ev);
-      const m = document.querySelector('.mixer').getBoundingClientRect();
-      await ag.mover(a, m.left + m.width * 0.6, m.top + 20, D(550));
+      await ag.seguir(a, () => ag.pontoEm(document.querySelector('.mixer'), (r) => ({ x: r.left + r.width * 0.6, y: r.top + 20 })), D(550));
       pn.sincronizarControles();
       lt.desenharTimeline();
       await sleep(D(350));

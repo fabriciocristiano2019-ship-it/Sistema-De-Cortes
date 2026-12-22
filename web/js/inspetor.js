@@ -1,6 +1,6 @@
 // Clique num bloco da linha do tempo para mudar o texto ou o tempo e renderizar de novo.
 import { S } from './store.js';
-import { $, el, tempo } from './util.js';
+import { $, el, tempo, escala } from './util.js';
 import { api } from './api.js';
 import { marcarSelecionado } from './timeline.js';
 
@@ -79,8 +79,8 @@ export function abrirInspetor(faixaId, clipe, origem, { aoRenderizar }) {
     el('div', { class: 'botoes' }, ...botoes));
   caixa.hidden = false;
   const r = origem.getBoundingClientRect();
-  const w = caixa.offsetWidth; const h = caixa.offsetHeight;
-  caixa.style.left = `${Math.min(window.innerWidth - w - 10, Math.max(10, r.left))}px`;
-  caixa.style.top = `${Math.max(10, r.top - h - 10)}px`;
+  const e = escala(); const w = caixa.offsetWidth * e; const h = caixa.offsetHeight * e;
+  caixa.style.left = `${Math.min(window.innerWidth - w - 10, Math.max(10, r.left)) / e}px`;
+  caixa.style.top = `${Math.max(10, r.top - h - 10) / e}px`;
   (texto || ini).focus();
 }

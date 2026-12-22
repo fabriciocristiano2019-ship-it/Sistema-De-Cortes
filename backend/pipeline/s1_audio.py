@@ -70,7 +70,7 @@ def _srt(caminho):
     return palavras
 
 
-def _whisper(ctx, wav, idioma, arquivo=None, janelas=None):
+def _whisper(ctx, wav, idioma, arquivo=None, janelas=None, agente=AGENTE):
     """(palavras, idioma) pelo faster-whisper, com o tempo de cada palavra, publicado trecho a trecho.
 
     ``janelas`` [(ini, fim)]: só essas partes do som (padrão: tudo). ``arquivo`` é o vídeo de onde o som saiu:
@@ -86,13 +86,13 @@ def _whisper(ctx, wav, idioma, arquivo=None, janelas=None):
     except OSError:
         guardado = None
     if not guardado or not all(guardado.achar(*j) for j in janelas):
-        ctx.log(f"Carregando o Whisper ({nome}). Na primeira vez ele baixa o modelo, aguarde.", agente=AGENTE)
+        ctx.log(f"Carregando o Whisper ({nome}). Na primeira vez ele baixa o modelo, aguarde.", agente=agente)
         transcricao.modelo(nome)
     palavras, idioma, prontas = transcricao.ouvir_janelas(
         wav, janelas, idioma, nome, guardado,
-        ao_ouvir=lambda ws, ate: ctx.ev("palavras", AGENTE, palavras=ws, ate=ate), checar=ctx.checar)
+        ao_ouvir=lambda ws, ate: ctx.ev("palavras", agente, palavras=ws, ate=ate), checar=ctx.checar)
     if prontas:
-        ctx.log("Este vídeo já tinha sido ouvido: usando a transcrição guardada.", "ok", AGENTE)
+        ctx.log("Este vídeo já tinha sido ouvido: usando a transcrição guardada.", "ok", agente)
     return palavras, idioma
 
 

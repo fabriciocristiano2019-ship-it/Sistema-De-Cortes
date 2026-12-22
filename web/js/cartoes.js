@@ -2,7 +2,7 @@
 // (o take bruto, a transcrição ao vivo, os assuntos, os takes, a conferência...),
 // e os agentes tiram itens deles para colocar na linha do tempo.
 import { S } from './store.js';
-import { $, el } from './util.js';
+import { $, el, escala } from './util.js';
 
 const mesa = $('#mesa');
 const abertos = [];
@@ -11,7 +11,8 @@ const GRADE = new Set(['cenas']);
 function vaga(n) {
   const palco = $('#palco').getBoundingClientRect();
   const cel = $('#celular').getBoundingClientRect();
-  const largura = 258;
+  const e = escala();
+  const largura = 258 * e;
   const esquerda = cel.left - palco.left;
   const direita = palco.right - cel.right;
   const lados = [];
@@ -19,14 +20,18 @@ function vaga(n) {
   if (direita >= largura + 16) lados.push({ x: cel.right + 14, base: palco.top + 8 });
   if (!lados.length) lados.push({ x: Math.max(8, cel.left + 10), base: palco.top + 30 });
   const lado = lados[n % lados.length];
-  return { x: lado.x, y: lado.base + Math.floor(n / lados.length) * 180 };
+  const y = lado.base + Math.floor(n / lados.length) * 180 * e;
+  // à esquerda do celular o cartão para antes do J.A.R.V.I.S., que fica ali embaixo com o nome e a tarefa
+  return { x: lado.x, y, alto: lado.x < cel.left ? Math.max(110 * e, cel.bottom - 98 * e - y) : 0 };
 }
 
 function reposicionar() {
   abertos.forEach((c, i) => {
     const v = vaga(i);
-    c.style.left = `${v.x}px`;
-    c.style.top = `${v.y}px`;
+    const e = escala();
+    c.style.left = `${v.x / e}px`;
+    c.style.top = `${v.y / e}px`;
+    c.style.maxHeight = v.alto ? `min(46vh / ${e}, ${v.alto / e}px)` : '';
   });
 }
 window.addEventListener('resize', reposicionar);
@@ -45,7 +50,7 @@ export function abrir(id, titulo, agenteId, de) {
   if (de) {
     const r = c.getBoundingClientRect();
     c.animate([
-      { transform: `translate(${de.x - r.left - r.width / 2}px, ${de.y - r.top - 20}px) scale(.15)`, opacity: 0 },
+      { transform: `translate(${(de.x - r.left - r.width / 2) / escala()}px, ${(de.y - r.top - 20) / escala()}px) scale(.15)`, opacity: 0 },
       { transform: 'none', opacity: 1 },
     ], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1.15)' });
   }

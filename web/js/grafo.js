@@ -1,7 +1,7 @@
 // Aba "Cérebro do sistema": o índice do CodeGraph desenhado como uma esfera girando devagar.
 // Cada bolinha é um arquivo, classe ou função; cada linha é uma chamada, um import ou um "contém".
 // Arraste para girar, roda do mouse para aproximar, passe o mouse para ler o nome, clique para acender as ligações.
-import { $, aviso } from './util.js';
+import { $, aviso, escala } from './util.js';
 import { api } from './api.js';
 
 const CORES = {            // RGB de cada parte do sistema
@@ -160,7 +160,7 @@ function maisPerto(ev) {
   const pr = canvas._pr;
   if (!pr) return -1;
   const r = canvas.getBoundingClientRect();
-  const x = ev.clientX - r.left, y = ev.clientY - r.top;
+  const x = (ev.clientX - r.left) / escala(), y = (ev.clientY - r.top) / escala();
   let melhor = -1, dist = 14 * 14;
   for (let i = 0; i < pr.length; i++) {
     if (pr[i].z < -0.2) continue;

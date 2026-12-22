@@ -29,6 +29,18 @@ export function tempo(s, decimos = true) {
   return decimos ? `${m}:${r.toFixed(1).padStart(4, '0')}` : `${m}:${String(Math.floor(r)).padStart(2, '0')}`;
 }
 
+// Quantos pixels da tela valem 1px do CSS: muda com "Tamanho da tela" (Configurações). As posições lidas da tela
+// (getBoundingClientRect, mouse) já vêm ampliadas; divida por este número antes de escrever no estilo.
+let medida = { zoom: null, valor: 1 };
+export function escala() {
+  const zoom = document.documentElement.style.zoom;
+  if (zoom !== medida.zoom) {
+    const v = document.getElementById('voo');               // cobre a janela inteira: serve de régua
+    medida = { zoom, valor: v.getBoundingClientRect().width / v.offsetWidth || 1 };
+  }
+  return medida.valor;
+}
+
 export function centro(elm) {
   const r = elm.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, r };

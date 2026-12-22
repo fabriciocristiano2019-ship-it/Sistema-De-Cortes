@@ -24,7 +24,12 @@ function aplicarTela() {
   pv.volume(cfg.volume / 100);
   sons.volume((cfg.sons ?? PADRAO.sons) / 100);
   document.documentElement.dataset.rgb = cfg.rgb;
-  document.documentElement.style.zoom = cfg.zoom === 100 ? '' : String(cfg.zoom / 100);
+  const zoom = cfg.zoom === 100 ? '' : String(cfg.zoom / 100);
+  if (document.documentElement.style.zoom !== zoom) {
+    document.documentElement.style.zoom = zoom;
+    document.documentElement.style.setProperty('--escala', zoom || '1');
+    window.dispatchEvent(new Event('resize'));             // agentes e cartões vão para o lugar novo
+  }
   dr.velocidade(Number(cfg.velocidade));
   document.querySelectorAll('.velocidade [data-vel]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.vel) === Number(cfg.velocidade))));
 }
