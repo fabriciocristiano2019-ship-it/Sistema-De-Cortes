@@ -27,6 +27,9 @@ export const api = {
   abrirPasta: (pasta, sub) => pedir('POST', '/api/abrir-pasta', sub ? { pasta, sub } : { pasta }),
   biblioteca: () => pedir('GET', '/api/biblioteca'),
   situacao: (chave, situacao) => pedir('POST', '/api/biblioteca/situacao', { chave, situacao }),
+  tendencias: (jogo) => pedir('GET', `/api/tendencias?jogo=${encodeURIComponent(jogo || '')}`),
+  pesquisarTendencias: (jogo) => pedir('POST', '/api/tendencias/pesquisar', { jogo }),
+  canalTendencias: (link) => pedir('POST', '/api/tendencias/canal', { link }),
   grafoAtualizar: () => pedir('POST', '/api/grafo/atualizar', {}),
   // XHR em vez de fetch: um vídeo de 2 horas demora para copiar, então mostramos o progresso.
   enviar(arquivo, tipo = 'video', progresso = null) {

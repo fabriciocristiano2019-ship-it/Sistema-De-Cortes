@@ -85,7 +85,7 @@ else { Write-Host "Não estava registrado." }
 # 5. Modelos e caches fora da pasta ---------------------------------------------
 Titulo "5/6 Modelos e caches"
 $hub = Join-Path $env:USERPROFILE ".cache\huggingface\hub"
-$modelos = Get-ChildItem $hub -Directory -Filter "models--Systran--faster-whisper-*" -ErrorAction SilentlyContinue
+$modelos = Get-ChildItem $hub -Directory -Filter "models--*faster-whisper-*" -ErrorAction SilentlyContinue
 foreach ($m in $modelos) { Apagar $m.FullName }
 if (-not $modelos) { Write-Host "Nenhum modelo de transcrição baixado." }
 foreach ($c in @((Join-Path $env:USERPROFILE ".cache\earshot"), (Join-Path $env:LOCALAPPDATA "earshot"))) { Apagar $c }

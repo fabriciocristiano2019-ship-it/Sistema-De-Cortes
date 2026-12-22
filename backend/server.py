@@ -19,10 +19,11 @@ import sys
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import agentes, biblioteca, config, efeitos, estilos, grafo, llm, sonoplastia, timeline
+from . import agentes, biblioteca, config, efeitos, estilos, grafo, llm, postagem, sonoplastia, tendencias, timeline
 from .events import BUS
 from .sessao import SESSAO
 
@@ -307,6 +308,8 @@ def criar_app():
             if corpo["idioma"] not in ("pt", "en", "es", "auto"):
                 raise HTTPException(400, "Idioma não suportado.")
             mudou["idioma"] = None if corpo["idioma"] == "auto" else corpo["idioma"]
+        if "tendencias" in corpo:
+            mudou["tendencias"] = bool(corpo["tendencias"])
         if "releitura" in corpo:
             mudou["releitura"] = bool(corpo["releitura"])
         if "whisper_modelo" in corpo:
@@ -342,7 +345,38 @@ def criar_app():
         for k, v in mudou.items():
             salvo[k] = {**salvo.get(k, {}), **v} if isinstance(v, dict) else v
         timeline.salvar_json(config.PROJETO_PADRAO, salvo)
-        return {"projeto": {k: SESSAO.projeto.get(k) for k in ("idioma", "whisper_modelo", "releitura", "audio")}}
+        return {"projeto": {k: SESSAO.projeto.get(k) for k in ("idioma", "whisper_modelo", "releitura", "tendencias", "audio")}}
+
+    @app.get("/api/tendencias")
+    def ver_tendencias(jogo: str = ""):
+        """A última pesquisa do G.R.I.O.T. (sem usar a internet) e os jogos conhecidos."""
+        p = SESSAO.projeto or {}
+        jogo = tendencias.limpar_jogo(jogo or p.get("jogo") or postagem.achar_jogo(p.get("nome"), p.get("entrada"))[0] or "GTA 6")
+        guardada = tendencias.guardada(jogo)
+        return {"jogo": jogo, "jogos": [n for n, _, _ in postagem.JOGOS], "canal": tendencias.canal_guardado(),
+                "ideias": tendencias.ideias(guardada) if guardada else None}
+
+    @app.post("/api/tendencias/pesquisar")
+    async def pesquisar_tendencias(request: Request):
+        """Pesquisa agora o que estão procurando do jogo. Só o nome do jogo sai do computador."""
+        jogo = tendencias.limpar_jogo((await _json(request)).get("jogo"))
+        if len(jogo) < 2 or tendencias.tem_palavrao(jogo):
+            raise HTTPException(400, "Escreva o nome do jogo.")
+        pesquisa = await run_in_threadpool(tendencias.pesquisar, jogo, True)
+        return {"jogo": jogo, "ideias": tendencias.ideias(pesquisa)}
+
+    @app.post("/api/tendencias/canal")
+    async def ver_canal(request: Request):
+        """Os últimos vídeos de um canal do YouTube (dados públicos), do que mais rendeu por dia para o que menos rendeu."""
+        link = str((await _json(request)).get("link") or "").strip()
+        try:
+            dados = await run_in_threadpool(tendencias.canal, link)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        except OSError:
+            raise HTTPException(502, "O YouTube não respondeu agora. Confira a internet e tente de novo.")
+        tendencias.canal_guardado(link)
+        return dados
 
     @app.get("/api/biblioteca")
     def ver_biblioteca():

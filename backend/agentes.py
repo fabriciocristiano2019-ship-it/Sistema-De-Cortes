@@ -14,6 +14,7 @@ AGENTES = {
     "jocasta": {"nome": "JOCASTA", "papel": "Legendas", "cor": "#ffd23f"},
     "vision": {"nome": "VISION", "papel": "Montagem e efeitos", "cor": "#4ea8ff"},
     "herbie": {"nome": "H.E.R.B.I.E.", "papel": "Renderização", "cor": "#ff5d5d"},
+    "griot": {"nome": "G.R.I.O.T.", "papel": "Pesquisa o que está em alta", "cor": "#ff7a45"},
     "aida": {"nome": "A.I.D.A.", "papel": "Garimpa os cortes do vídeo longo", "cor": "#b8ff3d"},
 }
 

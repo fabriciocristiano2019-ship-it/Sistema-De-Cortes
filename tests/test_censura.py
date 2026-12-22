@@ -119,7 +119,7 @@ def test_gancho_so_no_comeco_sem_tocar_na_webcam_nem_na_legenda(tmp_path):
 
 
 def test_todos_os_ganchos_cabem_na_tela():
-    todos = [g for _, op, _ in postagem.GANCHOS for g in op] + postagem.GANCHOS_PADRAO + postagem.GANCHOS_PERGUNTA
+    todos = [g for s in postagem.SITUACOES.values() for g in s["ganchos"]] + postagem.GANCHOS_PERGUNTA
     for g in todos:
         linhas, cor = s6_montagem.linhas_do_gancho(g)
         assert 1 <= len(linhas) <= 2 and all(len(x) <= 26 for x in linhas), g

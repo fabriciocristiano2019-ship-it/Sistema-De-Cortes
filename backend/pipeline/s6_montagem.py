@@ -9,7 +9,7 @@ profissional (backend/editor.py).
 """
 import re
 
-from .. import censura, editor, graficos, postagem, sonoplastia, texto, timeline
+from .. import censura, editor, graficos, postagem, sonoplastia, tendencias, texto, timeline
 
 AGENTE = "vision"
 CORES_SELO = ["#ffd23f", "#3ddc97", "#22d3ee", "#ff9f43", "#ff5fa2"]
@@ -71,7 +71,11 @@ def executar(ctx):
     if tl["audio"].get("censura", True):
         linhas = [censura.mascarar(x) for x in linhas]
     # o texto para postar sai agora: o gancho do título é o mesmo que aparece na tela
-    tl["postagem"] = postagem.gerar(tl, ctx.projeto)
+    pesquisa = tendencias.para_o_corte(ctx.projeto, postagem.jogo_do_corte(tl, ctx.projeto))
+    tl["postagem"] = postagem.gerar(tl, ctx.projeto, pesquisa, postagem.titulos_usados())
+    if tl["postagem"].get("tema"):
+        ctx.log(f"Título com uma busca em alta que combina com o corte: “{tl['postagem']['jogo']} {tl['postagem']['tema']}”.", "ok",
+                tendencias.AGENTE)
     if live and estilo.get("gancho_tela", True) and dur > GANCHO_FIM + 2:
         na_tela, colorida = linhas_do_gancho(tl["postagem"]["gancho"])
         if na_tela:

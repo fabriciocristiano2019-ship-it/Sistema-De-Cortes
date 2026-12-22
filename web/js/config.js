@@ -53,6 +53,7 @@ function preencher() {
   j.querySelector('#cfg-idioma').value = p.idioma || 'auto';
   j.querySelector('#cfg-whisper').value = p.whisper_modelo || 'small';
   j.querySelector('#cfg-releitura').checked = p.releitura !== false;
+  j.querySelector('#cfg-tendencias').checked = p.tendencias !== false;
   const lufs = (S.tl && S.tl.audio && S.tl.audio.alvo_lufs) ?? (p.audio && p.audio.alvo_lufs) ?? -14;
   j.querySelector('#cfg-lufs').value = String(lufs);
   j.querySelector('#cfg-censura').checked = !(p.audio && p.audio.censura === false);
@@ -94,6 +95,7 @@ export function montarConfig() {
   j.querySelector('#cfg-velocidade').addEventListener('change', (e) => { cfg.velocidade = Number(e.target.value); aplicarTela(); gravar(); });
   j.querySelector('#cfg-idioma').addEventListener('change', (e) => salvarProjeto({ idioma: e.target.value }));
   j.querySelector('#cfg-whisper').addEventListener('change', (e) => salvarProjeto({ whisper_modelo: e.target.value }));
+  j.querySelector('#cfg-tendencias').addEventListener('change', (e) => salvarProjeto({ tendencias: e.target.checked }));
   j.querySelector('#cfg-releitura').addEventListener('change', (e) => salvarProjeto({ releitura: e.target.checked }));
   j.querySelector('#cfg-lufs').addEventListener('change', (e) => salvarProjeto({ audio: { alvo_lufs: Number(e.target.value) } }));
   j.querySelector('#cfg-censura').addEventListener('change', (e) => salvarProjeto({ audio: { censura: e.target.checked } }));

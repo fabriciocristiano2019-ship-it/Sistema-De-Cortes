@@ -4,7 +4,7 @@ import copy
 import threading
 from pathlib import Path
 
-from . import config, cortes, demo, entrega, pipeline, timeline
+from . import config, cortes, demo, entrega, pipeline, tendencias, timeline
 from .events import BUS
 
 
@@ -62,6 +62,7 @@ class Sessao:
             if completo:
                 BUS.abrir_arquivo(self.pasta / "events.jsonl", limpar=True)
                 self.sub = None
+                tendencias.comecar(self.projeto, BUS)           # o G.R.I.O.T. pesquisa por trás; ninguém espera por ele
             n_cortes = int((self.projeto.get("cortes") or {}).get("quantidade") or 1)
             em_cortes = completo and n_cortes > 1 and not self.projeto.get("demo")
             projeto = self.sub or self.projeto

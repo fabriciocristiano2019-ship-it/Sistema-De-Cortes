@@ -35,7 +35,7 @@ export function casa(id) {
     if (dot) { const r = dot.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
   }
   const r = $('#palco').getBoundingClientRect();
-  return { x: r.right - 60, y: r.bottom - 40 };
+  return { x: r.right - 60, y: r.bottom - (id === 'griot' ? 110 : 40) };
 }
 
 function colocar(o, x, y) {
