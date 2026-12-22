@@ -275,7 +275,7 @@ async function tocar(ev) {
       const origem = de ? cards.itemEl(de.cartao, de.item) : null;
       if (origem || ev.agente === 'voce' || ev.agente === 'claude') {
         const destino = lt.pontoNaFaixa(ev.faixa, c.inicio + Math.min(0.4, (c.fim - c.inicio) / 3));
-        const leve = ev.faixa === 'legendas';
+        const leve = ev.faixa === 'legendas' || c.tipo === 'efeito';
         const img = origem && origem.querySelector('img');
         await ag.carregar(a, origem, destino, img ? { thumb: img.src } : { texto: (c.texto || c.label || c.tipo || '').replace('\n', ' ').slice(0, 28) }, D(leve ? 420 : 720));
         if (de) cards.marcarUsado(de.cartao, de.item);
@@ -292,7 +292,7 @@ async function tocar(ev) {
         const img = bloco.querySelector('img');
         await ag.carregar(a, bloco, naTela, img ? { thumb: img.src } : { texto: (c.texto || c.label || '').replace('\n', ' ').slice(0, 28) }, D(520));
       }
-      await sleep(D(ev.faixa === 'legendas' ? 60 : 220));
+      await sleep(D(ev.faixa === 'legendas' || c.tipo === 'efeito' ? 60 : 220));
       return;
     }
     case 'clipe_mudou':

@@ -214,8 +214,10 @@ button { cursor: pointer; }
 .bloco.bruto { background: repeating-linear-gradient(90deg, #6d5bd0 0 6px, #7b69de 6px 12px); color: #fff; }
 .bloco.legenda { font-size: 10px; padding: 0 4px; }
 .bloco.fx-zoom { background: #4ea8ff; } .bloco.fx-flash { background: #fff; min-width: 4px; padding: 0; }
-.bloco.fx-selo { background: #ffd23f; } .bloco.fx-carimbo { background: #ff5d5d; color: #fff; } .bloco.fx-titulo { background: #ff3d8b; color: #fff; }
+.bloco.fx-selo { background: #ffd23f; } .bloco.fx-carimbo { background: #ff5d5d; color: #fff; } .bloco.fx-titulo, .bloco.fx-gancho { background: #ff3d8b; color: #fff; }
 .bloco.musica { background: linear-gradient(180deg, #ff9f43, #e2801f); color: #2b1503; }
+.bloco.efeito { top: 2px; height: 14px; line-height: 14px; font-size: 9px; padding: 0 4px; min-width: 5px; border-radius: 4px; background: #22d3ee; z-index: 1; }
+.bloco.efeito.som-impacto { background: #ff3d6d; color: #fff; } .bloco.efeito.som-subida { background: linear-gradient(90deg, rgba(255,61,109,.12), #ff3d6d); color: #fff; } .bloco.efeito.som-estalo { background: #ffd23f; }
 .bloco.audio-voz { background: transparent; box-shadow: none; padding: 0; pointer-events: none; }
 .bloco img.thumb { height: 28px; width: 16px; object-fit: cover; vertical-align: top; margin: 0 5px 0 -7px; border-radius: 6px 0 0 6px; }
 .corte-marca { position: absolute; top: 3px; height: 32px; background: rgba(255, 77, 109, .35); border: 1px dashed var(--rec); border-radius: 4px; }

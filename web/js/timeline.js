@@ -148,7 +148,11 @@ function desenharAudio(lane, f) {
   const filhos = [];
   const voz = S.tl && S.tl.ondas && S.tl.ondas.voz;
   if (voz && voz.picos && !S.bruto) filhos.push(ondaCanvas(voz.picos, voz.duracao, mapaSaidaParaFonte(), 'rgba(61,220,151,.55)', 34));
-  for (const c of f.clipes) {
+  for (const c of f.clipes.filter((x) => x.tipo === 'efeito')) {
+    filhos.push(blocoBase(f, c, { class: `efeito som-${String(c.som).split('-')[0]}`, filhos: [c.label || 'efeito'],
+      title: `Efeito sonoro: ${c.label || ''} (${tempo(c.inicio)})` }));
+  }
+  for (const c of f.clipes.filter((x) => x.tipo !== 'efeito')) {
     const b = blocoBase(f, c, { class: 'musica', filhos: [`♪ ${c.label || 'trilha'}`], style: { top: '20px', height: '15px', lineHeight: '15px', opacity: 0.92 } });
     filhos.push(b);
     const duck = (S.tl.audio && S.tl.audio.ducking_trechos) || [];

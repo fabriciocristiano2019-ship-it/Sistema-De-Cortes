@@ -19,6 +19,7 @@ import json
 import re
 
 from . import llm, texto
+from .censura import tem_palavrao
 
 TITULO_MAX = 95            # o YouTube aceita 100; o Reels mostra o começo, onde fica o jogo
 HASHTAGS_MAX = 12
@@ -77,23 +78,6 @@ GANCHOS_PERGUNTA = ["VOCÊ FARIA ISSO? 🤔", "O QUE VOCÊ FARIA AQUI? 🤔"]
 GANCHOS_PADRAO = ["MOMENTO MAIS INSANO DA LIVE 🔥", "ASSISTE ATÉ O FINAL 😱", "ISSO NINGUÉM ESPERAVA 😳",
                   "OLHA O QUE ACONTECEU 👀", "O MELHOR MOMENTO DA LIVE 🔥"]
 HASHTAGS_GERAIS = ["#gameplay", "#gamer", "#games", "#cortes", "#shorts", "#reels"]
-
-# Regra do dono: nada de palavrão no título, na descrição nem nas hashtags (regras do Instagram
-# e do YouTube). Comparado sem acento e em minúsculas; pega também palavras que começam assim.
-PALAVROES = ("porra", "caralh", "carai", "krl", "merda", "bosta", "foda", "fode", "fodi", "fudeu", "fuder", "foder",
-             "puta", "puto", "putaria", "cu", "cuzao", "buceta", "boceta", "pica", "piroca", "rola", "cacete",
-             "viado", "arrombad", "desgraca", "otario", "babaca", "vagabund", "piranha", "corno", "fdp", "pqp",
-             "vsf", "tnc", "vtnc", "cacet", "bct", "prr", "mlk do caralho", "fuck", "shit", "bitch")
-_CURTOS = {"cu", "krl", "fdp", "pqp", "vsf", "tnc", "vtnc", "bct", "prr", "rola", "pica", "puto", "puta"}
-
-
-def tem_palavrao(t):
-    """True se o texto tem palavrão (palavra inteira para os curtos, começo de palavra para os outros)."""
-    for w in re.findall(r"[a-z0-9]+", texto.normalizar(str(t or ""))):
-        for ruim in PALAVROES:
-            if (w == ruim) if ruim in _CURTOS else w.startswith(ruim):
-                return True
-    return False
 
 
 def _fala(tl):
@@ -278,7 +262,8 @@ def gerar(tl, projeto=None):
     instagram, youtube, tiktok = _descricoes(jogo, gancho, frase, momento)
     hashtags = [h for h in _hashtags(jogo, extras) if not tem_palavrao(h)]
     return {"titulo": titulo, "instagram": instagram, "youtube": youtube, "tiktok": tiktok, "hashtags": hashtags,
-            "descricao": instagram, "texto": f"{titulo}\n\n{instagram}", "jogo": jogo, "origem": origem}
+            "descricao": instagram, "texto": f"{titulo}\n\n{instagram}", "jogo": jogo, "gancho": gancho,
+            "origem": origem}
 
 
 def salvar(post, video, creditos=None):

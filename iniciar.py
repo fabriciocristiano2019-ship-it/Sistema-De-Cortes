@@ -6,7 +6,7 @@ precisa (sem administrador, sem Docker). Depois abre http://localhost:3010.
     python iniciar.py              abre o sistema na tela de "Novo vídeo" (sem demonstração)
     python iniciar.py --demo       sempre a demonstração
     python iniciar.py --so-terminal  só no terminal, sem abrir a tela do sistema
-    python iniciar.py --sem-som-real   não instala o earshot (sons mais simples, instalação menor)
+    python iniciar.py --com-som-real   instala também o earshot (~350 MB), para criar sons à parte pelo Claude Code
     python iniciar.py --so-instalar    só instala (usado pelo instalar.bat) e não abre o sistema
     python iniciar.py --baixar-modelo  só baixa o modelo de transcrição (Whisper), para o 1º vídeo não esperar
 """
@@ -34,7 +34,7 @@ def _pip(*args):
     return subprocess.run([str(PY), "-m", "pip", "install", "--disable-pip-version-check", *args]).returncode == 0
 
 
-def preparar(som_real=True):
+def preparar(som_real=False):
     if sys.version_info < (3, 10):
         sys.exit("O Sistema de Cortes precisa do Python 3.10 ou mais novo. Baixe em https://www.python.org/downloads/ "
                  "(marque 'Add python.exe to PATH'; não precisa de administrador).")
@@ -50,7 +50,7 @@ def preparar(som_real=True):
     if not _pip("-r", str(RAIZ / "requirements.txt")):
         sys.exit("A instalação falhou. Veja a mensagem acima (internet? Python 64 bits?).")
     if som_real and not _pip("-r", str(RAIZ / "requirements-audio.txt")):
-        print("Aviso: o earshot (sons mais reais) não instalou; o sistema usa os sons próprios.", flush=True)
+        print("Aviso: o earshot não instalou. Os cortes não precisam dele: os efeitos são do próprio sistema.", flush=True)
     marca.write_text(atual)
 
 
@@ -66,8 +66,8 @@ def ja_aberto(porta=3010):
 
 def main():
     args = sys.argv[1:]
-    som_real = "--sem-som-real" not in args
-    args = [a for a in args if a != "--sem-som-real"]
+    som_real = "--com-som-real" in args          # os efeitos dos cortes não precisam dele (backend/sonoplastia.py)
+    args = [a for a in args if a not in ("--com-som-real", "--sem-som-real")]
     if not any(a in args for a in ("--so-instalar", "--baixar-modelo", "--so-terminal", "--headless", "--porta")) and ja_aberto():
         import webbrowser
         print("O Sistema de Cortes já está aberto: abrindo a tela no navegador.", flush=True)

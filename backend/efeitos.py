@@ -1,18 +1,14 @@
-"""Efeitos sonoros e trilhas para a VERONICA.
+"""Trilhas de fora e sons avulsos para a VERONICA.
 
-Três fontes grátis, da melhor para a reserva (dono, 29-nov-2026, a partir do
-vídeo "conserte o som do Claude"):
+Os efeitos dos cortes (impacto, passada, subida, estalo, bip) são de
+backend/sonoplastia.py. Aqui ficam as outras duas fontes, as duas grátis:
 
-1. earshot (MIT, github.com/Leonxlnx/earshot): cria um efeito com som real a
-   partir de um pedido em palavras, no processador, sem internet. Instalação
-   opcional (requirements-audio.txt). A skill fica em .claude/skills/earshot.
-2. Openverse (api.openverse.org): milhões de gravações com licença aberta;
-   usado para a trilha quando o project.json pede. Os créditos vão para um
-   .txt ao lado do vídeo, porque a licença CC BY exige atribuição.
-3. Síntese com numpy (sintese.py): sempre disponível, a reserva.
-
-Onde cada efeito cai segue a regra do sfx-sync (skill em .claude/skills/sfx-sync):
-no quadro em que o olho vê a mudança, com o pico do whoosh no corte.
+* Openverse (api.openverse.org): milhões de gravações com licença aberta;
+  usado para a trilha quando o project.json pede. Os créditos vão para um
+  .txt ao lado do vídeo, porque a licença CC BY exige atribuição.
+* earshot (MIT, github.com/Leonxlnx/earshot): cria um som avulso a partir de
+  um pedido em palavras, no processador, sem internet. Opcional, ~350 MB
+  (python iniciar.py --com-som-real). Sem ele, vale a síntese do sintese.py.
 """
 import json
 import shutil

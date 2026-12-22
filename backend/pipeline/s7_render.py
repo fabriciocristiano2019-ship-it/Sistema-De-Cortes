@@ -1,21 +1,23 @@
-"""Etapa 7 · H.E.R.B.I.E. · Renderização final (1080x1920, 30 fps, loudnorm).
+"""Etapa 7 · H.E.R.B.I.E. · Renderização final (1080x1920, 30 fps, -14 LUFS).
 
-Duas passadas do FFmpeg guiadas pelo timeline.json:
+O som é montado antes, numa passada só de áudio (``mixar``, com a mesa de som de
+backend/sonoplastia.py). Depois, duas passadas do FFmpeg guiadas pelo timeline.json:
 
 1. Tira os silêncios do vídeo bruto (``select`` exato no quadro), mantendo
    a resolução original.
 2. Monta o vídeo vertical: apresentador enquadrado no rosto, zooms, cenas em
    tela cheia com o apresentador num cartão arredondado, cada legenda / selo /
    carimbo / título desenhado pelo Pillow como sobreposição no tempo certo, a
-   barra de progresso, a música abaixando sob a voz, os efeitos e o volume EBU R128.
+   barra de progresso e o som pronto.
 
 A cada algumas centenas de milissegundos avisa o sistema: "quadro X de Y".
 """
 import time
 
+import numpy as np
 from PIL import Image
 
-from .. import config, entrega, ffmpeg, graficos, postagem, timeline, webcam
+from .. import config, entrega, ffmpeg, graficos, postagem, sonoplastia, timeline, webcam
 from ..estilos import CORES, LAYOUT
 
 AGENTE = "herbie"
@@ -97,7 +99,7 @@ def elementos(tl):
             for k, e in enumerate((1.45, 1.18)):
                 el.append((a + k * um, a + (k + 1) * um, 6, ("carimbo", f["id"], e)))
             el.append((a + 2 * um, b, 6, ("carimbo", f["id"], 1.0)))
-        elif f["tipo"] == "titulo":
+        elif f["tipo"] in ("titulo", "gancho"):              # já nasce na tela: o primeiro quadro é a capa do vídeo
             el.append((a, b, 4, ("titulo", f["id"])))
         elif f["tipo"] == "flash":
             for k, alfa in enumerate((0.85, 0.5, 0.2)):
@@ -137,7 +139,8 @@ def desenhar_estado(tl, chaves, indice):
             camada = graficos.carimbo(f.get("texto", ""), escala=k[2])
         elif k[0] == "titulo":
             f = indice["fx"][k[1]]
-            camada = graficos.titulo(f.get("texto", "").split("\n"), f.get("destaque"))
+            camada = graficos.titulo(f.get("texto", "").split("\n"), f.get("destaque"),
+                                     escala=f.get("escala", 1.0), y=f.get("y"))
         elif k[0] == "pip":
             camada = graficos.moldura_pip()
         elif k[0] == "flash":
@@ -203,25 +206,54 @@ def _rodar_grafo(ctx, entradas, grafo_arq, saida_args, total_quadros, fase):
             raise
 
 
+def mixar(ctx, tl):
+    """O som final do corte em render/mixagem.wav: jogo e voz sem as pausas, bips, trilha e efeitos."""
+    fonte, dur, regioes = tl["fontes"]["principal"], tl["projeto"]["duracao"], tl["cortes"]
+    ini, fim = regioes[0][0], regioes[-1][1]
+    pasta = ctx.caminho("render", "x").parent
+    temporarios = [pasta / n for n in ("som_bruto.pcm", "som_musica.pcm", "som_mesa.f32")]
+
+    def amostras(arq):
+        n = arq.stat().st_size // 4
+        return np.memmap(arq, dtype="<i2", mode="r", shape=(n, 2)) if n else np.zeros((0, 2), dtype="<i2")
+
+    def mesa(n):                                               # vídeo longo: a mesa fica no disco, não na memória
+        if n < sonoplastia.SR * 600:
+            return np.zeros((n, 2), dtype=np.float32)
+        return np.memmap(temporarios[2], dtype=np.float32, mode="w+", shape=(n, 2))
+
+    ctx.ev("render", AGENTE, fase="Mixando o som", quadro=0, quadros=int(round(dur * FPS)))
+    bruto, musica = np.zeros((0, 2), dtype="<i2"), None
+    if fonte["tem_audio"]:
+        ffmpeg.extrair_som(fonte["caminho"], temporarios[0], sonoplastia.SR, 2, ini, fim - ini + 0.1)
+        bruto = amostras(temporarios[0])
+    cama = sonoplastia.emendar(bruto, [(a - ini, b - ini) for a, b in regioes], float(tl["audio"].get("voz_db", 0)), mesa)
+    if tl["fontes"].get("musica"):
+        ffmpeg.extrair_som(tl["fontes"]["musica"]["caminho"], temporarios[1], sonoplastia.SR, 2, 0, dur + 0.1, repetir=True)
+        musica = amostras(temporarios[1])
+    saida = pasta / "mixagem.wav"
+    medidas = sonoplastia.montar(tl, cama, musica, saida)
+    del bruto, musica, cama
+    for t in temporarios:
+        try:
+            t.unlink(missing_ok=True)
+        except OSError:
+            pass                                               # o Windows segura o arquivo: a próxima mixagem reaproveita
+    return saida, medidas
+
+
 def cortar_bruto(ctx, tl):
-    """Passada 1: o vídeo bruto sem os silêncios (resolução original)."""
+    """Passada 1: a imagem do vídeo bruto sem os silêncios (resolução original)."""
     fonte = tl["fontes"]["principal"]
     regioes = tl["cortes"]
     expr = "+".join(f"gte(t,{a - 0.004:.4f})*lt(t,{b - 0.004:.4f})" for a, b in regioes)
     dur = tl["projeto"]["duracao"]
     escala = ",scale=-2:2160" if fonte["altura"] > 2160 else ""
-    grafo = f"[0:v]setpts=PTS-STARTPTS,fps={FPS}{escala},select='{expr}',setpts=N/{FPS}/TB[v];"
-    entradas = ["-i", fonte["caminho"]]
-    if fonte["tem_audio"]:
-        grafo += (f"[0:a]aresample=48000,asetpts=N/SR/TB,asetnsamples=n={48000 // FPS}:p=0,"
-                  f"aselect='{expr}',asetpts=N/SR/TB[a]")
-    else:
-        entradas += ["-f", "lavfi", "-t", f"{dur:.3f}", "-i", "anullsrc=r=48000:cl=mono"]
-        grafo += "[1:a]anull[a]"
+    grafo = f"[0:v]setpts=PTS-STARTPTS,fps={FPS}{escala},select='{expr}',setpts=N/{FPS}/TB[v]"
     saida = ctx.caminho("render", "bruto_cortado.mkv")
-    _rodar_grafo(ctx, entradas, _script(ctx, "corte.txt", grafo),
-                 ["-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "14",
-                  "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", saida],
+    _rodar_grafo(ctx, ["-i", fonte["caminho"]], _script(ctx, "corte.txt", grafo),
+                 ["-map", "[v]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "14",
+                  "-pix_fmt", "yuv420p", saida],
                  int(round(dur * FPS)), "Cortando os silêncios")
     return saida
 
@@ -230,8 +262,8 @@ def _soma(janelas, var="t"):
     return "+".join(f"between({var},{a:.3f},{b:.3f})" for a, b in janelas) or "0"
 
 
-def compor(ctx, tl, bruto, sobreposicoes, saida):
-    """Passada 2: o vídeo vertical final."""
+def compor(ctx, tl, bruto, sobreposicoes, som, saida):
+    """Passada 2: o vídeo vertical final, com o som já mixado."""
     fonte = tl["fontes"]["principal"]
     dur = tl["projeto"]["duracao"]
     sw, sh = fonte["largura"], fonte["altura"]
@@ -242,7 +274,6 @@ def compor(ctx, tl, bruto, sobreposicoes, saida):
     grade = f",{cor}" if cor else ""
     cenas = timeline.faixa(tl, "cenas")["clipes"]
     fx = timeline.faixa(tl, "destaques")["clipes"]
-    audio = tl["audio"]
 
     entradas = ["-i", bruto]
     grafo = []
@@ -320,57 +351,12 @@ def compor(ctx, tl, bruto, sobreposicoes, saida):
         atual = "cb"
     grafo.append(f"[{atual}]format=yuv420p[vout]")
 
-    # ---- áudio
-    mix = []
-    ducking = audio.get("ducking", True) and tl["fontes"].get("musica")
-    grafo.append(f"[0:a]asetpts=PTS-STARTPTS,volume={audio.get('voz_db', 0):.1f}dB"
-                 + (",asplit=2[voz][sc]" if ducking else "[voz]"))
-    mix.append("[voz]")
-    if tl["fontes"].get("musica"):
-        entradas += ["-stream_loop", "-1", "-i", tl["fontes"]["musica"]["caminho"]]
-        grafo.append(f"[{n}:a]atrim=0:{dur:.3f},asetpts=PTS-STARTPTS,aresample=48000,"
-                     f"volume={audio.get('musica_db', -16):.1f}dB,afade=t=in:st=0:d=1.2,"
-                     f"afade=t=out:st={max(0, dur - 1.8):.3f}:d=1.8[mus0]")
-        if ducking:
-            grafo.append("[mus0][sc]sidechaincompress=threshold=0.015:ratio=10:attack=20:release=400:makeup=1[mus]")
-            mix.append("[mus]")
-        else:
-            mix.append("[mus0]")
-        n += 1
-    eventos = []
-    for c in cenas:
-        eventos.append(("whoosh", max(0.0, c["inicio"] - 0.12)))
-    for f in fx:
-        if f["tipo"] == "selo":
-            eventos.append(("pop", f["inicio"]))
-        elif f["tipo"] == "carimbo":
-            eventos.append(("impacto", max(0.0, f["inicio"] - 0.08)))
-    secoes = tl["roteiro"].get("secoes") or []
-    if len(secoes) > 2 and secoes[-1]["inicio"] > 2:
-        eventos.append(("riser", max(0.0, secoes[-1]["inicio"] - 1.2)))
-    sfx = tl["fontes"].get("sfx") or {}
-    efx_db = audio.get("efeitos_db", -8)
-    for tipo in sorted({t for t, _ in eventos}):
-        if tipo not in sfx:
-            continue
-        tempos = [t for k, t in eventos if k == tipo]
-        entradas += ["-i", sfx[tipo]]
-        rotulos = "".join(f"[{tipo}{i}]" for i in range(len(tempos)))
-        grafo.append(f"[{n}:a]aresample=48000,volume={efx_db:.1f}dB,asplit={len(tempos)}{rotulos}"
-                     if len(tempos) > 1 else f"[{n}:a]aresample=48000,volume={efx_db:.1f}dB[{tipo}0]")
-        for i, t in enumerate(tempos):
-            ms = int(t * 1000)
-            grafo.append(f"[{tipo}{i}]adelay={ms}|{ms}[{tipo}d{i}]")
-            mix.append(f"[{tipo}d{i}]")
-        n += 1
-    final = f"loudnorm=I={audio.get('alvo_lufs', -14):.1f}:TP=-1.5:LRA=11," if audio.get("loudnorm", True) else ""
-    grafo.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0:dropout_transition=0,"
-                 f"{final}aresample=48000[aout]")
+    entradas += ["-i", som]
 
     preset, crf = QUALIDADE.get(tl.get("render", {}).get("qualidade") or ctx.projeto.get("render", {}).get("qualidade", "alta"),
                                 QUALIDADE["alta"])
     _rodar_grafo(ctx, entradas, _script(ctx, "composicao.txt", ";\n".join(grafo)),
-                 ["-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", preset, "-crf", crf,
+                 ["-map", "[vout]", "-map", f"{n}:a", "-c:v", "libx264", "-preset", preset, "-crf", crf,
                   "-pix_fmt", "yuv420p", "-r", str(FPS), "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
                   "-movflags", "+faststart", "-t", f"{dur:.3f}", saida],
                  int(round(dur * FPS)), "Renderizando")
@@ -389,13 +375,16 @@ def executar(ctx):
     ctx.log(f"{n_png} quadros de sobreposição desenhados.", "info", AGENTE)
     ctx.tarefa(AGENTE, "Cortando os silêncios do bruto")
     bruto = cortar_bruto(ctx, tl)
-    ctx.tarefa(AGENTE, "Escrevendo o título para postar")
-    post = postagem.gerar(tl, ctx.projeto)
+    ctx.tarefa(AGENTE, "Mixando o som")
+    som, medidas = mixar(ctx, tl)
+    ctx.log(f"Som mixado: {medidas['efeitos']} efeitos no lugar, volume final em {tl['audio'].get('alvo_lufs', -14):.0f} LUFS.",
+            "info", AGENTE)
+    post = tl.get("postagem") or postagem.gerar(tl, ctx.projeto)
     # cada vídeo pronto ganha a sua pasta em output/: o vídeo e o .txt para postar, com o título no nome
     pasta, nome = entrega.preparar(ctx.projeto, post)
     saida = pasta / nome
     ctx.tarefa(AGENTE, "Renderizando o vídeo final")
-    compor(ctx, tl, bruto, sobre, saida)
+    compor(ctx, tl, bruto, sobre, som, saida)
     info = ffmpeg.info(saida)
     postagem.salvar(post, saida, tl.get("creditos"))      # o .txt com o mesmo nome do vídeo
     tamanho = saida.stat().st_size / 1e6

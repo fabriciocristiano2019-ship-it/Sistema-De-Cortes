@@ -2,7 +2,8 @@
 nem de download para ter trilha:
 
 * ``trilha``  uma base calma de 90 BPM com batida suave (livre de direitos: nós fizemos)
-* ``whoosh`` / ``pop``  os efeitos pequenos nas trocas de cena e nos selos
+* ``impacto`` / ``passada`` / ``subida`` / ``estalo``  os efeitos dos cortes, em camadas
+* ``bip``  o apito que cobre o palavrão
 * ``voz_demo``  uma voz parecida com fala para a demonstração (sem TTS): uma
   sílaba com formantes por grupo de vogais, com pausas onde o roteiro tem
 """
@@ -150,6 +151,143 @@ def pop(dur=0.14):
     f = 900 * np.exp(-tt * 18) + 220
     sinal = np.sin(2 * math.pi * np.cumsum(f) / SR) * np.exp(-tt * 28)
     return (sinal / max(1e-6, np.abs(sinal).max()) * 0.6).astype(np.float32)
+
+
+# --------------------------------------------------------------------------- #
+# Efeitos dos cortes: cada um é feito de camadas (grave que se sente no fone, corpo médio que
+# aparece no alto-falante do celular e um estalo no ataque), em estéreo, com o pico em 0,9
+# --------------------------------------------------------------------------- #
+def _tempo(dur):
+    return np.arange(int(dur * SR), dtype=np.float32) / SR
+
+
+def _ruido(dur, seed):
+    return np.random.default_rng(seed).standard_normal(int(dur * SR)).astype(np.float32)
+
+
+def _faixa(x, baixo, alto):
+    """Deixa passar só as frequências entre ``baixo`` e ``alto`` (Hz), com as beiradas suaves."""
+    n = x.size
+    f = np.fft.rfftfreq(n, 1 / SR)
+    sobe = 1 / (1 + (baixo / np.maximum(f, 1e-3)) ** 6)
+    desce = 1 / (1 + (f / alto) ** 6)
+    return np.fft.irfft(np.fft.rfft(x) * np.sqrt(sobe * desce), n).astype(np.float32)
+
+
+def _varredura(x, centros, largura=0.55):
+    """Filtro que anda: o centro da faixa segue ``centros`` (Hz) ao longo do som, como o vento de algo passando."""
+    q, passo = 1024, 256
+    jan = np.hanning(q + 1)[:-1].astype(np.float32)
+    cheio = np.concatenate([np.zeros(q, dtype=np.float32), x, np.zeros(q, dtype=np.float32)])
+    out = np.zeros_like(cheio)
+    f = np.maximum(np.fft.rfftfreq(q, 1 / SR), 20.0)
+    for i in range(0, cheio.size - q, passo):
+        pos = min(1.0, max(0.0, (i + q / 2 - q) / max(1, x.size)))
+        centro = float(np.interp(pos, np.linspace(0, 1, len(centros)), centros))
+        ganho = np.exp(-0.5 * (np.log2(f / centro) / largura) ** 2)
+        out[i:i + q] += np.fft.irfft(np.fft.rfft(cheio[i:i + q] * jan) * ganho, q).astype(np.float32) * jan
+    return out[q:q + x.size]
+
+
+def _norma(x, pico=0.9):
+    return (x / max(1e-6, float(np.abs(x).max())) * pico).astype(np.float32)
+
+
+def _encorpar(x, quanto_db):
+    """Deixa o som mais cheio sem subir o pico (compressão + saturação leve), como nos pacotes de efeitos prontos.
+
+    Um efeito só de pico some quando o limitador do vídeo segura os picos; o que o ouvido percebe é o corpo.
+    """
+    mono = x if x.ndim == 1 else np.abs(x).max(axis=1)
+    k = max(1, int(0.004 * SR))
+    env = np.sqrt(np.convolve(mono ** 2, np.ones(k, dtype=np.float32) / k, mode="same") + 1e-9)
+    ganho = 10 ** (quanto_db / 20)
+    aperta = ganho / np.maximum(1.0, env * ganho / 0.62)
+    y = x * (aperta if x.ndim == 1 else aperta[:, None])
+    return _norma(np.tanh(1.35 * y).astype(np.float32))
+
+
+def _sala(x, seed, dur=0.45, quanto=0.14):
+    """Um pouco de sala (eco curto e diferente em cada lado), para o som não ficar seco e parado no meio."""
+    t = _tempo(dur)
+    lados = []
+    for k in range(2):
+        eco = _faixa(_ruido(dur, seed + k), 250, 5200) * np.exp(-t * 11)
+        eco /= max(1e-6, float(np.sqrt(np.sum(eco ** 2))))
+        n = x.size + eco.size
+        molhado = np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(eco, n), n)[: x.size].astype(np.float32)
+        lados.append(x + quanto * molhado)
+    return np.stack(lados, axis=1)
+
+
+def impacto(variante=0):
+    """Batida grave de trailer: marca o gancho e o auge da ação. Variantes: 0 longo, 1 curto e seco."""
+    dur, cai = ((1.15, 5.2), (0.7, 9.0))[variante % 2]
+    t = _tempo(dur)
+    grave = np.sin(2 * math.pi * np.cumsum(46 + 120 * np.exp(-t * 24)) / SR) * np.exp(-t * cai)
+    grave = np.tanh(grave * 2.0)
+    pancada = np.tanh(2.2 * np.sin(2 * math.pi * np.cumsum(235 + 260 * np.exp(-t * 38)) / SR) * np.exp(-t * 11))
+    corpo = _faixa(_ruido(dur, 21 + variante), 300, 1900) * np.exp(-t * 12) * 3.0     # o que o celular reproduz
+    estalo_ = _faixa(_ruido(dur, 31 + variante), 2200, 9000) * np.exp(-t * 110) * 1.4
+    resto = _faixa(_ruido(dur, 41 + variante), 180, 900) * np.exp(-t * 4.5) * 0.8
+    x = 0.42 * grave + 0.62 * pancada + corpo + estalo_ + resto
+    x *= np.minimum(1.0, t / 0.0012) * np.minimum(1.0, (dur - t) / 0.08)
+    return _encorpar(_sala(_norma(x), 51 + variante), 7)
+
+
+_PASSADAS = (                                            # duração, por onde o vento anda (Hz), onde é o auge
+    (0.42, (420, 1500, 3400, 1300, 700), 0.55),
+    (0.34, (700, 2600, 5200, 2300, 1200), 0.60),
+    (0.52, (260, 900, 2300, 1000, 420), 0.50),
+)
+
+
+def passada(variante=0):
+    """Vento de algo passando rápido (whoosh): acompanha o zoom e a troca de imagem. Três variantes."""
+    dur, centros, auge = _PASSADAS[variante % len(_PASSADAS)]
+    t = _tempo(dur)
+    x = _varredura(_ruido(dur, 61 + variante), centros)
+    p = t / dur
+    env = np.where(p < auge, (p / auge) ** 2.4, np.maximum(0, (1 - p) / (1 - auge)) ** 1.7).astype(np.float32)
+    sopro = np.sin(2 * math.pi * np.cumsum(np.interp(p, np.linspace(0, 1, len(centros)), centros) * 0.09) / SR)
+    x = _norma(x) * env + 0.22 * sopro * env ** 1.5
+    lado = p if variante % 2 == 0 else 1 - p              # atravessa a tela de um lado para o outro
+    esq, dir_ = np.cos(lado * math.pi / 2) * 0.55 + 0.45, np.sin(lado * math.pi / 2) * 0.55 + 0.45
+    return _encorpar(np.stack([x * esq, x * dir_], axis=1), 7)
+
+
+def subida(dur=1.0):
+    """Tensão que cresce e para de repente: vem logo antes do impacto."""
+    t = _tempo(dur)
+    p = t / dur
+    vento = _norma(_varredura(_ruido(dur, 71), (350, 700, 1500, 3200, 6800), 0.7))
+    f = 170 * 2 ** (2.1 * p)
+    fase = 2 * math.pi * np.cumsum(f) / SR
+    tom = sum(np.sin(k * fase) / k for k in range(1, 6))
+    treme = 0.72 + 0.28 * np.sin(2 * math.pi * np.cumsum(6 + 16 * p) / SR)
+    x = (0.75 * vento + 0.30 * tom * treme) * p ** 2.2
+    x *= np.minimum(1.0, (dur - t) / 0.012)
+    atraso = int(0.007 * SR)
+    return _encorpar(np.stack([x, np.concatenate([np.zeros(atraso, dtype=np.float32), x[:-atraso]])], axis=1), 5)
+
+
+def estalo(variante=0):
+    """Estalo curto (pop) para a palavra forte que acende na legenda. Três alturas."""
+    dur = 0.16
+    t = _tempo(dur)
+    base = (560, 690, 830)[variante % 3]
+    f = base * (1 + 1.1 * (1 - np.exp(-t * 55)))
+    x = np.sin(2 * math.pi * np.cumsum(f) / SR) * np.exp(-t * 27)
+    x += 0.35 * _faixa(_ruido(dur, 81 + variante), 2500, 8000) * np.exp(-t * 260)
+    x *= np.minimum(1.0, t / 0.0015) * np.minimum(1.0, (dur - t) / 0.02)
+    return _encorpar(np.stack([x, x], axis=1), 5)
+
+
+def bip(dur, tom=1000.0):
+    """O apito que cobre o palavrão."""
+    t = _tempo(max(0.06, dur))
+    x = np.sin(2 * math.pi * tom * t) * np.minimum(1.0, t / 0.006) * np.minimum(1.0, (t[-1] - t) / 0.006)
+    return _norma(np.stack([x, x], axis=1))
 
 
 # --------------------------------------------------------------------------- #

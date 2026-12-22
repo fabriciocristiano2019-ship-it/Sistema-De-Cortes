@@ -99,12 +99,16 @@ def _abertura(frases):
     return linhas, (fortes[0] if fortes else (texto.palavras_chave([frases[0]["texto"]], 1) or [""])[0])
 
 
-def _regioes(palavras, fala, manter, p, dur):
-    """Trechos do bruto que ficam: a fala dos assuntos mantidos, com uma folga para respirar."""
+def _regioes(palavras, fala, manter, p, dur, ficam=()):
+    """Trechos do bruto que ficam: a fala dos assuntos mantidos, com uma folga para respirar.
+
+    ``ficam`` são as pausas com tiroteio (``cortes.pausas_com_acao``): sem fala, mas com ação.
+    """
     if palavras:
         base = [(w["i"], w["f"]) for w in palavras if any(a - 0.05 <= w["i"] <= b + 0.05 for a, b in manter)]
     else:
         base = [(a, b) for a, b in fala if any(a < y and b > x for x, y in manter)]
+    base += [(max(a, x), min(b, y)) for a, b in ficam for x, y in manter if a < y and b > x]
     if not p.get("cortar_silencios", True):
         base = [(a, b) for a, b in manter]
     base.sort()
@@ -129,6 +133,20 @@ def _regioes(palavras, fala, manter, p, dur):
         if b - a >= 2 / FPS:
             regioes.append((a, b))
     return regioes or [(0.0, q(dur))]
+
+
+def _tiroteio_sem_fala(ctx, palavras):
+    """As pausas com ação que ficam. Num corte, o mapa vem do vídeo longo; numa live inteira, é medido aqui."""
+    from .. import cortes                                # aqui dentro: o cortes.py também usa as etapas
+    if not palavras:
+        return []
+    acao = ctx.projeto.get("acao")
+    if not acao and ctx.tl["apresentador"].get("layout") == "live":
+        acao = {"mapa": cortes.mapa_de_acao(ctx.caminho("audio16k.wav"))}
+    if not acao:
+        return []
+    return cortes.pausas_com_acao(palavras, acao.get("mapa"), float(ctx.projeto.get("silencio_min", 0.45)),
+                                  float(acao.get("inicio") or 0.0))
 
 
 def executar(ctx):
@@ -205,7 +223,11 @@ def executar(ctx):
     ctx.ev("bruto", AGENTE, duracao=dur, de={"cartao": "bruto", "item": "principal"})
     if n_saudacao:
         manter = [(max(a, inicio_gancho - 0.05), b) for a, b in manter if b > inicio_gancho]
-    regioes = _regioes(palavras_corte, fala, manter, p, dur)
+    ficam = _tiroteio_sem_fala(ctx, palavras_corte)
+    if ficam:
+        ctx.log(f"{len(ficam)} pausa(s) com ação ficam no corte ({sum(b - a for a, b in ficam):.1f} s de tiroteio, "
+                "explosão ou perseguição sem fala).", "ok", AGENTE)
+    regioes = _regioes(palavras_corte, fala, manter, p, dur, ficam)
     ctx.tarefa(AGENTE, "Cortando os silêncios")
     fora = lambda a, b: not any(a < y and b > x for x, y in manter)   # noqa: E731
     ant = 0.0

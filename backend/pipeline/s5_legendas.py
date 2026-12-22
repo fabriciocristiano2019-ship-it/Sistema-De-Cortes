@@ -6,7 +6,7 @@ palavra com o seu tempo, para a que está sendo falada acender.
 """
 import re
 
-from .. import editor, texto, timeline
+from .. import censura, editor, texto, timeline
 
 AGENTE = "jocasta"
 MAX_CARACTERES = 22
@@ -74,10 +74,18 @@ def executar(ctx):
         if of - oi < 0.04:
             of = oi + 0.08
         saida.append({"p": w["p"], "i": oi, "f": of, "frase": frase_de.get(i)})
+    tl["audio"]["bips"] = []
+    if tl["audio"].get("censura", True):                 # palavrão: bip na voz e "p***" na legenda
+        tl["audio"]["bips"] = censura.bips(saida, tl["projeto"]["duracao"])
+        for w in saida:
+            w["p"] = censura.mascarar(w["p"])
+        n = len(tl["audio"]["bips"])
+        if n:
+            ctx.log(f"{n} palavrão(ões) com bip na voz e *** na legenda.", "ok", AGENTE)
     usadas = {w["frase"] for w in saida}
     for f in frases:
         if f["id"] in usadas:
-            ctx.item(AGENTE, "legendas", id=f["id"], label=f["texto"][:80])
+            ctx.item(AGENTE, "legendas", id=f["id"], label=censura.mascarar(f["texto"])[:80])
     por_bloco = int(tl["estilo"].get("palavras_por_legenda") or 3)
     for b in blocos(saida, por_bloco):
         ctx.checar()

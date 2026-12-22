@@ -22,7 +22,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import agentes, biblioteca, config, efeitos, estilos, grafo, llm, timeline
+from . import agentes, biblioteca, config, efeitos, estilos, grafo, llm, sonoplastia, timeline
 from .events import BUS
 from .sessao import SESSAO
 
@@ -204,6 +204,17 @@ def criar_app():
             raise HTTPException(400, "Ainda não há linha do tempo.")
         return tl
 
+    def _refazer_efeitos():
+        """Força nova dos efeitos: replaneja na edição que está na tela (se ela não estiver rodando)."""
+        tl = SESSAO.timeline_atual()
+        if not tl or SESSAO.rodando():
+            return
+        novos = sonoplastia.replanejar(tl, SESSAO.pasta_atual() / "audio16k.wav")     # tira os antigos da faixa
+        timeline.faixa(tl, "audio")["clipes"] += novos
+        tl.setdefault("ondas", {})["efeitos"] = sonoplastia.onda(tl)
+        SESSAO.salvar()
+        BUS.publicar("estado", timeline=tl)
+
     @app.patch("/api/clipe")
     async def editar_clipe(request: Request):
         corpo = await _json(request)
@@ -226,7 +237,13 @@ def criar_app():
         c = dict(corpo.get("clipe") or {})
         try:
             f = timeline.faixa(tl, faixa_id)
-            c["id"] = timeline.proximo_id(tl, {"cenas": "c", "legendas": "l", "destaques": "x", "audio": "m"}.get(faixa_id, "n"))
+            prefixo = {"cenas": "c", "legendas": "l", "destaques": "x", "audio": "m"}.get(faixa_id, "n")
+            if faixa_id == "audio" and c.get("som") in sonoplastia.SONS:
+                # efeito sonoro: basta dizer o som e o instante da batida
+                c = {**sonoplastia.bloco(c["som"], float(c.get("instante", c.get("inicio"))), c.get("label", ""),
+                                         tl["projeto"]["duracao"]), "ganho_db": float(c.get("ganho_db") or 0)}
+                prefixo = "e"
+            c["id"] = timeline.proximo_id(tl, prefixo)
             ini, fim = float(c["inicio"]), float(c["fim"])
         except (KeyError, ValueError, TypeError):
             raise HTTPException(400, "Bloco inválido: informe faixa, inicio e fim.")
@@ -259,12 +276,17 @@ def criar_app():
         tl = SESSAO.timeline_atual()
         if not tl:
             raise HTTPException(400, "Ainda não há linha do tempo.")
+        nova_forca = (corpo.get("audio") or {}).get("efeitos_forca")
+        if nova_forca is not None and nova_forca not in sonoplastia.FORCAS:
+            raise HTTPException(400, "Força dos efeitos desconhecida.")
         for grupo in ("estilo", "audio"):
             for k, v in (corpo.get(grupo) or {}).items():
-                if k in tl.get(grupo, {}) or k in ("trilha",):
+                if k in tl.get(grupo, {}) or k in ("trilha", "efeitos_forca"):
                     tl[grupo][k] = v
                     SESSAO.projeto.setdefault(grupo, {})[k] = v
         SESSAO.salvar()
+        if nova_forca is not None:
+            _refazer_efeitos()
         BUS.publicar("ajustes", _agente(request), estilo=tl["estilo"], audio=tl["audio"])
         return {"estilo": tl["estilo"], "audio": tl["audio"]}
 
@@ -290,6 +312,17 @@ def criar_app():
                 raise HTTPException(400, "Modelo de transcrição desconhecido.")
             mudou["whisper_modelo"] = corpo["whisper_modelo"]
         audio = corpo.get("audio") or {}
+        if "censura" in audio:
+            mudou["audio"] = {**SESSAO.projeto.get("audio", {}), "censura": bool(audio["censura"])}
+        if "efeitos_forca" in audio:
+            if audio["efeitos_forca"] not in sonoplastia.FORCAS:
+                raise HTTPException(400, "Força dos efeitos desconhecida.")
+            mudou["audio"] = {**SESSAO.projeto.get("audio", {}), **mudou.get("audio", {}),
+                              "efeitos_forca": audio["efeitos_forca"]}
+            tl = SESSAO.timeline_atual()
+            if tl and not SESSAO.rodando():
+                tl.setdefault("audio", {})["efeitos_forca"] = audio["efeitos_forca"]
+                _refazer_efeitos()
         if "alvo_lufs" in audio:
             try:
                 lufs = float(audio["alvo_lufs"])
@@ -297,7 +330,7 @@ def criar_app():
                 raise HTTPException(400, "Volume final inválido.")
             if not -24 <= lufs <= -8:
                 raise HTTPException(400, "Volume final fora da faixa (-24 a -8 LUFS).")
-            mudou["audio"] = {**SESSAO.projeto.get("audio", {}), "alvo_lufs": lufs}
+            mudou["audio"] = {**SESSAO.projeto.get("audio", {}), **mudou.get("audio", {}), "alvo_lufs": lufs}
             tl = SESSAO.timeline_atual()
             if tl and not SESSAO.rodando():
                 tl.setdefault("audio", {})["alvo_lufs"] = lufs

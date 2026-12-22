@@ -38,6 +38,38 @@ function aplicarVolumeMusica() {
   musica.volume = clamp(dbParaGanho(db + 10) * volumeGeral, 0, 1);
 }
 musica.loop = true;
+
+// Efeitos sonoros da edição: tocam quando a agulha passa por eles, no volume que o render vai usar.
+const fxSom = { ctx: null, sons: new Map(), tocando: new Set(), ultimo: 0 };
+async function somDoEfeito(url) {
+  if (!fxSom.sons.has(url)) {
+    fxSom.sons.set(url, fetch(url).then((r) => r.arrayBuffer()).then((b) => fxSom.ctx.decodeAudioData(b)).catch(() => null));
+  }
+  return fxSom.sons.get(url);
+}
+const clipesDeEfeito = () => ((faixa('audio') || { clipes: [] }).clipes).filter((c) => c.tipo === 'efeito' && c.midia && c.midia.url);
+function calarEfeitos() {
+  for (const n of fxSom.tocando) { try { n.stop(); } catch { /* já tinha acabado */ } }
+  fxSom.tocando.clear();
+}
+async function tocarEfeito(c) {
+  const buf = await somDoEfeito(c.midia.url);
+  if (!buf || !tocando) return;
+  const n = fxSom.ctx.createBufferSource();
+  const g = fxSom.ctx.createGain();
+  g.gain.value = clamp(dbParaGanho((c.previa_db ?? -6) + (c.ganho_db || 0)) * volumeGeral, 0, 1.5);
+  n.buffer = buf;
+  n.connect(g).connect(fxSom.ctx.destination);
+  n.onended = () => fxSom.tocando.delete(n);
+  fxSom.tocando.add(n);
+  n.start();
+}
+function efeitosAte(t) {
+  if (camadas.audio && t > fxSom.ultimo && t - fxSom.ultimo < 0.5) {
+    for (const c of clipesDeEfeito()) if (c.inicio > fxSom.ultimo && c.inicio <= t) tocarEfeito(c);
+  }
+  fxSom.ultimo = t;
+}
 const etiqueta = el('div', { class: 'etiqueta-tela', hidden: true }, el('i'), el('span'));
 const varredura = el('div', { class: 'varredura', hidden: true });
 
@@ -67,7 +99,7 @@ export function carregarFonte(fonte) {
 }
 
 export function carregarMusica() {
-  const m = faixa('audio') && faixa('audio').clipes[0];
+  const m = faixa('audio') && faixa('audio').clipes.find((c) => c.tipo === 'musica');
   const url = m && m.midia && m.midia.url;
   if (url && musica.dataset.src !== url) { musica.dataset.src = url; musica.src = url; }
 }
@@ -98,6 +130,8 @@ export const tempoAtual = () => T;
 
 export function irPara(t) {
   T = clamp(t, 0, Math.max(0, duracao()));
+  calarEfeitos();
+  fxSom.ultimo = T - 0.001;
   sincronizar(true);
   desenhar();
   aoTempo(T);
@@ -107,6 +141,12 @@ export function tocar() {
   if (!duracao()) return;
   if (T >= duracao() - 0.05) T = 0;
   tocando = true;
+  fxSom.ultimo = T - 0.001;
+  try {
+    fxSom.ctx = fxSom.ctx || new AudioContext();
+    fxSom.ctx.resume();
+    clipesDeEfeito().forEach((c) => somDoEfeito(c.midia.url));      // já deixa todos prontos
+  } catch { /* navegador sem Web Audio: a prévia fica só com voz e trilha */ }
   ultimoQuadro = performance.now();
   $('#play').textContent = '❚❚';
   $('#play').setAttribute('aria-label', 'Pausar');
@@ -118,12 +158,13 @@ export function pausar() {
   $('#play').textContent = '▶';
   $('#play').setAttribute('aria-label', 'Tocar');
   mainVideo.pause(); pipVideo.pause(); cenaVideo.pause(); musica.pause();
+  calarEfeitos();
 }
 
 function passo(agora) {
   if (tocando) {
     T += (agora - ultimoQuadro) / 1000;
-    if (T >= duracao()) { T = duracao(); pausar(); }
+    if (T >= duracao()) { T = duracao(); pausar(); } else if (fxSom.ctx && !S.bruto) efeitosAte(T);
     sincronizar(false);
     desenhar();
     aoTempo(T);
@@ -330,16 +371,16 @@ function desenharLegenda(W, pronto) {
 
 function desenharFx(W, H, fx, pronto) {
   if (!pronto || !camadas.destaques) { fxCamada.replaceChildren(); fxChave = ''; return; }
-  const ativos = fx.filter((f) => ['titulo', 'selo', 'carimbo'].includes(f.tipo) && T >= f.inicio && T < f.fim);
+  const ativos = fx.filter((f) => ['titulo', 'gancho', 'selo', 'carimbo'].includes(f.tipo) && T >= f.inicio && T < f.fim);
   const chave = `${ativos.map((f) => `${f.id}:${f.texto}`).join(',')}|${W}`;
   if (chave === fxChave) return;
   fxChave = chave;
   const esc = W / 1080;
   const lay = S.meta.estilos.layout;
   fxCamada.replaceChildren(...ativos.map((f) => {
-    if (f.tipo === 'titulo') {
+    if (f.tipo === 'titulo' || f.tipo === 'gancho') {
       const dest = (f.destaque || '').toUpperCase().split(/\s+/);
-      return el('div', { class: 'titulo-abertura', style: { top: `${lay.titulo_y * 100}%`, fontSize: `${58 * esc}px` } },
+      return el('div', { class: 'titulo-abertura', style: { top: `${(f.y ?? lay.titulo_y) * 100}%`, fontSize: `${58 * (f.escala || 1) * esc}px` } },
         ...(f.texto || '').split('\n').map((linha) => el('span', {}, ...linha.split(' ').flatMap((p, i) => {
           const limpo = p.replace(/[,.!?:;]/g, '').toUpperCase();
           const n = dest.includes(limpo) && limpo ? el('em', { text: p }) : p;

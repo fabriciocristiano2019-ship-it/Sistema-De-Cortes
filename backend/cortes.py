@@ -85,6 +85,47 @@ def acao_media(mapa, ini, fim):
     return sum(mapa[a:b]) / max(1, b - a) if b > a else 0.0
 
 
+ACAO_FORTE = 0.6      # a partir daqui o som do jogo conta como ação de verdade (tiroteio, explosão, perseguição)
+PAUSA_ACAO = 4.0      # segundos, no máximo, que uma pausa na fala fica no corte por causa da ação
+
+
+def pausas_com_acao(palavras, mapa, silencio_min=0.35, inicio=0.0, maximo=PAUSA_ACAO):
+    """[(ini, fim)] dentro das pausas da fala que ficam no corte: ninguém fala, mas o tiroteio come solto.
+
+    Sem isto a tesoura tirava o tiroteio inteiro só porque o streamer ficou quieto. Pausa comprida
+    guarda os ``maximo`` segundos com mais ação; silêncio de verdade continua saindo.
+    ``inicio`` é o segundo do vídeo em que o mapa começa (o corte usa um pedaço do mapa do vídeo longo).
+    """
+    if not mapa:
+        return []
+    ficam = []
+    for a, b in ((x["f"], y["i"]) for x, y in zip(palavras, palavras[1:])):
+        if b - a < silencio_min:
+            continue
+        seguidos = []                                    # partes da pausa com ação forte: [ini, fim, soma da ação]
+        for k in range(max(0, int(a - inicio)), min(len(mapa), int(b - inicio) + 1)):
+            x, y = max(a, k + inicio), min(b, k + 1 + inicio)
+            if mapa[k] < ACAO_FORTE or y <= x:
+                continue
+            if seguidos and x - seguidos[-1][1] < 0.01:
+                seguidos[-1][1] = y
+                seguidos[-1][2] += mapa[k] * (y - x)
+            else:
+                seguidos.append([x, y, mapa[k] * (y - x)])
+        if not seguidos:
+            continue
+        x, y, _ = max(seguidos, key=lambda s: s[2])      # um pedaço só por pausa: picotar tiroteio fica feio
+        if y - x > maximo:
+            def forca(ini):
+                return sum(mapa[k] * max(0.0, min(ini + maximo, k + 1 + inicio) - max(ini, k + inicio))
+                           for k in range(max(0, int(ini - inicio)), min(len(mapa), int(ini + maximo - inicio) + 2)))
+            passos = [x + 0.5 * k for k in range(int((y - x - maximo) / 0.5) + 1)]
+            x = max(passos, key=lambda ini: (round(forca(ini), 3), -ini))
+            y = x + maximo
+        ficam.append((round(x, 3), round(y, 3)))
+    return ficam
+
+
 def _nota(fs, chaves, alvo, editado=None, acao=0.0):
     """Nota de uma janela (lista de frases). Quanto maior, melhor o corte."""
     ws = [w for f in fs for w in f["palavras"]]
@@ -128,9 +169,15 @@ class Editado:
     Faz a mesma conta da tesoura da K.A.R.E.N. (etapa 2): pausa menor que ``silencio_min`` fica,
     pausa maior vira corte seco com um respiro de cada lado. Assim um corte pedido com 60 s
     sai com 60 s, e não com os 30 e poucos que sobravam numa live cheia de pausas.
+    ``ficam`` são as pausas com ação que a tesoura deixa (``pausas_com_acao``).
     """
 
-    def __init__(self, palavras, silencio_min=0.35, respiro=0.10):
+    def __init__(self, palavras, silencio_min=0.35, respiro=0.10, ficam=()):
+        def sobra(g):
+            return g if g < silencio_min else min(g, 2 * respiro)
+
+        ficam = sorted(ficam)
+        k = 0
         self.respiro = respiro
         self.dur = [0.0]
         self.gap = [0.0]
@@ -141,8 +188,14 @@ class Editado:
             if ant is None:
                 self.gap.append(0.0)
             else:
-                g = max(0.0, w["i"] - ant["f"])
-                self.gap.append(self.gap[-1] + (g if g < silencio_min else min(g, 2 * respiro)))
+                a, b = ant["f"], max(ant["f"], w["i"])
+                while k < len(ficam) and ficam[k][1] <= a:
+                    k += 1
+                if k < len(ficam) and ficam[k][0] < b:
+                    x, y = max(a, ficam[k][0]), min(b, ficam[k][1])
+                    self.gap.append(self.gap[-1] + (y - x) + sobra(x - a) + sobra(b - y))
+                else:
+                    self.gap.append(self.gap[-1] + sobra(b - a))
             ant = w
 
     def segundos(self, a, b):
@@ -181,7 +234,7 @@ def escolher(palavras, n, alvo, total, silencio_min=0.35, respiro=0.10, acao=Non
         return [{"ini": round(k * passo, 2), "fim": round(min(total, k * passo + alvo), 2), "nota": 0.0,
                  "titulo": f"Parte {k + 1}", "texto": "", "motivos": {}} for k in range(n)]
     chaves = {_norm(c) for c in texto.palavras_chave([f["texto"] for f in fr], 12)}
-    ed = Editado(palavras, silencio_min, respiro)
+    ed = Editado(palavras, silencio_min, respiro, pausas_com_acao(palavras, acao, silencio_min))
 
     def editado(i, j):
         return ed.segundos(fr[i]["palavras"][0]["idx"], fr[j]["palavras"][-1]["idx"])
@@ -289,7 +342,8 @@ def preparar(ctx, n, alvo):
         ffmpeg.extrair_quadro(arquivo, min(1.5, (fim - ini) / 3), thumb, 360)
         plano = {"n": k, "ini": round(ini, 2), "fim": round(fim, 2), "titulo": e["titulo"], "nota": e["nota"],
                  "texto": e["texto"], "motivos": e["motivos"], "thumb": ctx.url(thumb),
-                 "arquivo": str(arquivo), "transcricao": str(transcricao)}
+                 "arquivo": str(arquivo), "transcricao": str(transcricao),
+                 "acao": acao[int(ini):int(fim) + 2], "acao_inicio": round(int(ini) - ini, 3)}
         planos.append(plano)
         ctx.item(AGENTE, "cortes", id=f"corte{k}", label=f"Corte {k} · {e['titulo']}", thumb=plano["thumb"],
                  detalhe=f"{_mmss(ini)}–{_mmss(fim)} · nota {e['nota']:.1f}")
@@ -306,8 +360,9 @@ def sub_projeto(projeto, plano, pasta_saida=None):
     sub["nome"] = f"{projeto['nome']} · corte {plano['n']}"
     sub["entrada"] = plano["arquivo"]
     sub["transcricao"] = plano["transcricao"]
-    sub["n_corte"] = plano["n"]
-    sub["pasta_saida"] = pasta_saida or projeto.get("pasta_saida")   # os cortes da rodada ficam juntos                  # cortes do mesmo vídeo ganham ganchos diferentes
+    sub["n_corte"] = plano["n"]                                      # cortes do mesmo vídeo ganham ganchos diferentes
+    sub["pasta_saida"] = pasta_saida or projeto.get("pasta_saida")   # os cortes da rodada ficam juntos
+    sub["acao"] = {"mapa": plano.get("acao") or [], "inicio": plano.get("acao_inicio", 0.0)}
     sub["cortes"] = {"quantidade": 1, "duracao": projeto.get("cortes", {}).get("duracao", 45)}
     sub["duracao_alvo"] = None
     sub.pop("demo", None)

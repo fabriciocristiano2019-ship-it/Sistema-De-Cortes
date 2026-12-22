@@ -154,13 +154,25 @@ def carimbo(texto, cor="#ff3b3b", escala=1.0, graus=-11, seed=5):
     return img
 
 
-def titulo(linhas, destaque=None, cor_destaque="#ff3d8b", escala=1.0):
-    """Título de abertura: cada linha no seu próprio bloco branco, como nos shorts de referência."""
+def escala_do_titulo(linhas, escala=1.0):
+    """A maior escala, até ``escala``, em que a linha mais comprida ainda cabe na largura da tela."""
+    f = fonte("Montserrat-Black.ttf", 58)
+    maior = max((sum(_largura(p, f) for p in linha.split()) + 16 * linha.count(" ") for linha in linhas), default=1)
+    return round(min(escala, (W * 0.90) / (maior + 48)), 3)
+
+
+def titulo(linhas, destaque=None, cor_destaque="#ff3d8b", escala=1.0, y=None):
+    """Título de abertura: cada linha no seu próprio bloco branco, como nos shorts de referência.
+
+    ``y`` (fração da altura) põe o primeiro bloco em outro lugar: é assim que o gancho dos cortes de
+    live fica abaixo da webcam. Linha comprida diminui até caber na largura.
+    """
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
+    escala = escala_do_titulo(linhas, escala)
     f = fonte("Montserrat-Black.ttf", 58 * escala)
     asc, desc = f.getmetrics()
-    y = H * LAYOUT["titulo_y"]
+    y = H * (LAYOUT["titulo_y"] if y is None else y) + 10 * escala
     destaque = (destaque or "").upper()
     for linha in linhas:
         palavras = linha.split()

@@ -141,6 +141,20 @@ def info(caminho):
     }
 
 
+def extrair_som(entrada, destino, sr=16000, canais=1, ini=0.0, dur=None, repetir=False):
+    """O som de um arquivo, ou só o trecho [ini, ini + dur], em 16 bits: .wav ou amostras cruas (.pcm).
+
+    ``first_pts=0`` põe silêncio no começo quando o som do arquivo entra depois da imagem: os dois
+    continuam no mesmo relógio.
+    """
+    args = (["-stream_loop", "-1"] if repetir else []) + (["-ss", f"{ini:.4f}"] if ini > 0 else [])
+    args += (["-t", f"{dur:.4f}"] if dur else []) + ["-i", entrada, "-vn", "-sn", "-dn"]
+    formato = [] if str(destino).lower().endswith(".wav") else ["-f", "s16le"]
+    rodar([*args, "-af", f"aresample={sr}:async=1:first_pts=0", "-ac", str(canais), "-ar", str(sr),
+           "-c:a", "pcm_s16le", *formato, destino])
+    return destino
+
+
 def extrair_quadro(video, segundo, destino, largura=320):
     """Uma miniatura JPEG no ``segundo``."""
     rodar(["-ss", f"{max(0.0, segundo):.2f}", "-i", video, "-frames:v", "1",

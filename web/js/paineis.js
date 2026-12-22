@@ -178,9 +178,7 @@ export function desenharModulacao(t = 0, tocando = true) {
     const i = Math.floor(Math.max(0, Math.min(0.999, tt / dur)) * o.picos.length);
     return (o.picos[i] || 0) / 100;
   };
-  // efeitos: acendem quando há corte de cena, selo, carimbo ou flash perto do tempo atual
-  const fx = S.tl ? (S.tl.faixas || []).filter((f) => f.id === 'destaques' || f.id === 'cenas').flatMap((f) => f.clipes) : [];
-  const efeito = fx.some((c) => Math.abs(t - c.inicio) < 0.25) ? 0.85 : 0;
+  const efeito = amostra('efeitos', t);                  // o desenho do som de cada efeito, vindo da V.E.R.O.N.I.C.A.
   const voz = amostra('voz', t);
   const mus = amostra('musica', t) * (S.tl && S.tl.audio && S.tl.audio.ducking !== false && voz > 0.2 ? 0.45 : 0.75);
   const lado = (x, k) => Math.min(1, x * (0.92 + 0.08 * Math.sin(t * 17 + k)));
@@ -276,6 +274,7 @@ export function montarDireita({ renderizar }) {
   $('#renderizar').addEventListener('click', renderizar);
 }
 
+const FORCAS = { fortes: 'fortes', medios: 'médios', leves: 'leves', desligado: 'desligados' };
 // Estilo, exportação e mixagem são automáticos: a tela só conta o que o sistema escolheu.
 function resumoAutomatico(tl) {
   const est = S.meta && S.meta.estilos;
@@ -285,7 +284,7 @@ function resumoAutomatico(tl) {
   const cor = est && est.cores[e.cor || 'natural'] ? est.cores[e.cor || 'natural'].nome : 'Natural';
   const aEl = $('#auto-audio');
   if (aEl) aEl.textContent = `Automático: voz ${Number(a.voz_db ?? 0).toFixed(0)} dB, trilha ${Number(a.musica_db ?? -16).toFixed(0)} dB`
-    + `${a.ducking !== false ? ' abaixando quando alguém fala' : ''}, volume final ${Number(a.alvo_lufs ?? -14).toFixed(0)} LUFS.`;
+    + `${a.ducking !== false ? ' abaixando quando alguém fala' : ''}, efeitos ${FORCAS[a.efeitos_forca || 'fortes'] || 'fortes'}, volume final ${Number(a.alvo_lufs ?? -14).toFixed(0)} LUFS.`;
   const eEl = $('#auto-estilo');
   if (eEl) eEl.textContent = `Automático: legenda ${leg}${e.maiusculas !== false ? ' em maiúsculas' : ''}, cor ${cor}, `
     + `${e.barra_progresso !== false ? 'barra de progresso, ' : ''}qualidade Alta.`;

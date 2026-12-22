@@ -1,11 +1,15 @@
 """Etapa 6 · VISION · Montagem e efeitos.
 
 Põe os acabamentos na faixa Destaques (título de abertura, zoom quando começa
-um assunto novo, selos nas palavras fortes, carimbo nas pesadas, flash +
-whoosh em cada troca de cena, zoom alternado nos cortes secos para dar ritmo)
-e depois confere a edição com as regras de editor profissional (backend/editor.py).
+um assunto novo, selos nas palavras fortes, carimbo nas pesadas, flash em cada
+troca de cena, zoom alternado nos cortes secos para dar ritmo). Com a imagem
+pronta, a V.E.R.O.N.I.C.A. põe os efeitos sonoros no quadro de cada mudança
+(backend/sonoplastia.py). No fim, confere a edição com as regras de editor
+profissional (backend/editor.py).
 """
-from .. import editor, texto, timeline
+import re
+
+from .. import censura, editor, graficos, postagem, sonoplastia, texto, timeline
 
 AGENTE = "vision"
 CORES_SELO = ["#ffd23f", "#3ddc97", "#22d3ee", "#ff9f43", "#ff5fa2"]
@@ -13,6 +17,45 @@ CORES_SELO = ["#ffd23f", "#3ddc97", "#22d3ee", "#ff9f43", "#ff5fa2"]
 
 def _palavras_saida(tl):
     return [w for c in timeline.faixa(tl, "legendas")["clipes"] for w in c.get("palavras", [])]
+
+
+GANCHO_FIM = 2.6           # segundos que o gancho fica na tela
+
+
+def linhas_do_gancho(gancho):
+    """O gancho do título em 1 ou 2 linhas para a tela, sem emoji: (linhas, palavra colorida)."""
+    ps = re.sub(r"[^\w\s!?.,%$-]", " ", str(gancho)).split()
+    if not ps:
+        return [], ""
+    corte = len(ps)
+    if len(" ".join(ps)) > 18 and len(ps) > 1:             # duas linhas de tamanho parecido
+        corte = min(range(1, len(ps)), key=lambda k: abs(len(" ".join(ps[:k])) - len(" ".join(ps[k:]))))
+    linhas = [" ".join(ps[:corte])] + ([" ".join(ps[corte:])] if ps[corte:] else [])
+    return linhas, max((texto.limpar_palavra(p) for p in ps), key=len)
+
+
+def efeitos_sonoros(ctx):
+    """V.E.R.O.N.I.C.A. põe cada efeito sonoro no quadro da mudança que o olho vê."""
+    tl, quem = ctx.tl, "veronica"
+    forca = sonoplastia.forca_de(tl["audio"])
+    ctx.tarefa(quem, "Pondo os efeitos sonoros")
+    plano = sonoplastia.replanejar(tl, ctx.pasta / "audio16k.wav")
+    if plano:
+        ctx.cartao(quem, "efeitos", "Efeitos sonoros")
+        for som in sorted({c["som"] for c in plano}):
+            n = sum(1 for c in plano if c["som"] == som)
+            ctx.item(quem, "efeitos", id=f"som_{som}", label=sonoplastia.SONS[som][0], detalhe=f"{n}×")
+        for c in plano:
+            ctx.checar()
+            ctx.clipe(quem, "audio", c, de={"cartao": "efeitos", "item": f"som_{c['som']}"})
+        ctx.cartao(quem, "efeitos", "Efeitos sonoros", estado="fechar")
+    tl["ondas"]["efeitos"] = sonoplastia.onda(tl)
+    ctx.ev("onda", quem, faixa="efeitos", **tl["ondas"]["efeitos"])
+    nome = sonoplastia.FORCAS[forca]["nome"].lower()
+    ctx.log(f"{len(plano)} efeitos sonoros ({nome}), cada um no quadro da imagem." if plano else
+            f"Sem efeitos sonoros ({nome}).", "ok" if plano or forca == "desligado" else "aviso", quem)
+    ctx.tarefa(quem, "Concluído", estado="livre")
+    return len(plano)
 
 
 def executar(ctx):
@@ -25,6 +68,16 @@ def executar(ctx):
 
     linhas = tl["roteiro"].get("titulo") or []
     live = tl["apresentador"].get("layout") == "live"
+    if tl["audio"].get("censura", True):
+        linhas = [censura.mascarar(x) for x in linhas]
+    # o texto para postar sai agora: o gancho do título é o mesmo que aparece na tela
+    tl["postagem"] = postagem.gerar(tl, ctx.projeto)
+    if live and estilo.get("gancho_tela", True) and dur > GANCHO_FIM + 2:
+        na_tela, colorida = linhas_do_gancho(tl["postagem"]["gancho"])
+        if na_tela:
+            fx.append({"tipo": "gancho", "inicio": 0.0, "fim": GANCHO_FIM, "texto": "\n".join(na_tela), "destaque": colorida,
+                       "y": round(tl["apresentador"]["live"]["cam_altura"] + 0.014, 4), "escala": graficos.escala_do_titulo(na_tela, 1.4),
+                       "label": "Gancho na tela"})
     if estilo.get("titulo_abertura", True) and linhas and not live:   # na live o título cobriria a webcam
         fim = min(2.9, dur * 0.5, (cenas[0][0] - 0.1) if cenas else 99)
         if fim > 1.0:
@@ -80,6 +133,8 @@ def executar(ctx):
         ctx.clipe(AGENTE, "destaques", f, de={"cartao": "montagem", "item": f["id"]})
     ctx.cartao(AGENTE, "montagem", "Montagem", estado="fechar")
 
+    n_sons = efeitos_sonoros(ctx)
+
     ctx.cartao(AGENTE, "conferencia", "Conferência")
     ctx.tarefa(AGENTE, "Conferindo a edição")
     checks = conferir(tl)
@@ -88,7 +143,7 @@ def executar(ctx):
         ctx.ev("checagem", AGENTE, checagem=c)
     ok = sum(1 for c in checks if c["ok"])
     ctx.log(f"Conferência: {ok} de {len(checks)} itens ok.", "ok" if ok == len(checks) else "aviso", AGENTE)
-    return f"{len(fx)} efeitos · conferência {ok}/{len(checks)}"
+    return f"{len(fx)} destaques · {n_sons} efeitos sonoros · conferência {ok}/{len(checks)}"
 
 
 def conferir(tl):
@@ -102,6 +157,9 @@ def conferir(tl):
     cenas = timeline.janelas_de_cena(tl)
     lufs = tl["audio"].get("voz_lufs")
     alvo = tl["audio"].get("alvo_lufs", -14)
+    forca = sonoplastia.forca_de(tl["audio"])
+    batem = [c for c in sonoplastia.efeitos_da(tl) if not c["som"].startswith("subida")]
+    esperado = 0 if forca == "desligado" else max(1, int(dur / sonoplastia.FORCAS[forca]["cada"] * 0.6))
     return [
         {"id": "apresentador", "label": "Apresentador do começo ao fim, sem buracos", "ok": cobre,
          "detalhe": f"{len(ap)} trechos" + (f", {buracos} buracos" if buracos else "")},
@@ -114,6 +172,9 @@ def conferir(tl):
         {"id": "volume", "label": f"Volume da voz e da trilha (alvo {alvo:.0f} LUFS)",
          "ok": tl["audio"]["musica_db"] <= -8, "detalhe": (f"voz em {lufs:.1f} LUFS" if lufs is not None else "voz sem medida")
          + f", trilha {tl['audio']['musica_db']:.0f} dB, abaixando na fala"},
+        {"id": "efeitos", "label": "Efeitos sonoros no quadro da imagem", "ok": len(batem) >= esperado,
+         "detalhe": "desligados em Configurações" if forca == "desligado" else
+         f"{len(batem)} efeitos, um a cada {dur / max(1, len(batem)):.1f} s"},
         {"id": "duracao", "label": "Duração final", "ok": dur > 1,
          "detalhe": f"{dur:.1f} s em 1080×1920, 30 fps"},
     ] + editor.regras_da_conferencia(tl)

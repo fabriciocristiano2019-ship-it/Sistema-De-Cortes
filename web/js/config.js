@@ -54,6 +54,8 @@ function preencher() {
   j.querySelector('#cfg-whisper').value = p.whisper_modelo || 'small';
   const lufs = (S.tl && S.tl.audio && S.tl.audio.alvo_lufs) ?? (p.audio && p.audio.alvo_lufs) ?? -14;
   j.querySelector('#cfg-lufs').value = String(lufs);
+  j.querySelector('#cfg-censura').checked = !(p.audio && p.audio.censura === false);
+  j.querySelector('#cfg-efeitos').value = (S.tl && S.tl.audio && S.tl.audio.efeitos_forca) || (p.audio && p.audio.efeitos_forca) || 'fortes';
   marcarTelaCheia();
 }
 
@@ -92,6 +94,8 @@ export function montarConfig() {
   j.querySelector('#cfg-idioma').addEventListener('change', (e) => salvarProjeto({ idioma: e.target.value }));
   j.querySelector('#cfg-whisper').addEventListener('change', (e) => salvarProjeto({ whisper_modelo: e.target.value }));
   j.querySelector('#cfg-lufs').addEventListener('change', (e) => salvarProjeto({ audio: { alvo_lufs: Number(e.target.value) } }));
+  j.querySelector('#cfg-censura').addEventListener('change', (e) => salvarProjeto({ audio: { censura: e.target.checked } }));
+  j.querySelector('#cfg-efeitos').addEventListener('change', (e) => salvarProjeto({ audio: { efeitos_forca: e.target.value } }));
   j.querySelectorAll('[data-pasta]').forEach((b) => b.addEventListener('click', async () => {
     try { await api.abrirPasta(b.dataset.pasta); } catch (e) { aviso(e.message, true, 6000); }
   }));

@@ -41,6 +41,7 @@ PROJETO_PADRAO = {
         "maiusculas": True,
         "barra_progresso": True,
         "titulo_abertura": True,
+        "gancho_tela": True,       # corte de live: frase curta nos primeiros segundos, abaixo da webcam
         "selos": False,            # selos e carimbos com palavras soltas na tela (desligados: short limpo)
     },
     "audio": {
@@ -49,7 +50,8 @@ PROJETO_PADRAO = {
         "ducking": True,
         "loudnorm": True,
         "alvo_lufs": -14.0,
-        "efeitos_db": -8.0,
+        "censura": True,           # palavrão falado vira bip, e "p***" na legenda (censura.py)
+        "efeitos_forca": "fortes", # fortes | medios | leves | desligado (sonoplastia.py)
         "trilha": "auto",          # auto (input/music, senão composta) | gerada | openverse:<palavras>
     },
     "apresentador": {
@@ -192,7 +194,7 @@ def achar_clipe(tl, faixa_id, clipe_id):
     return None
 
 
-CAMPOS_EDITAVEIS = {"inicio", "fim", "texto", "label", "tipo", "cor", "posicao", "midia", "ganho_db", "palavras"}
+CAMPOS_EDITAVEIS = {"inicio", "fim", "texto", "label", "tipo", "cor", "posicao", "midia", "ganho_db", "palavras", "som"}
 
 
 def atualizar_clipe(tl, faixa_id, clipe_id, mudancas):

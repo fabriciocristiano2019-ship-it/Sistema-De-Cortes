@@ -1,8 +1,9 @@
 """Etapa 4 · VERONICA · Voz, trilha e ajustes.
 
 Escolhe a trilha (o primeiro arquivo de input/music, ou uma composta na hora),
-mede o volume da voz, planeja o ducking (a música abaixa sempre que alguém
-fala) e prepara os efeitos de whoosh e pop.
+mede o volume da voz e planeja o ducking (a música abaixa sempre que alguém
+fala). Os efeitos sonoros entram na etapa 6, quando os zooms, as legendas e as
+batidas do jogo já têm lugar certo (backend/sonoplastia.py).
 """
 import json
 import re
@@ -89,17 +90,6 @@ def executar(ctx):
             fala.append([round(oa, 3), round(ob, 3)])
     tl["audio"]["ducking_trechos"] = fala
 
-    ctx.tarefa(AGENTE, "Preparando os efeitos sonoros")
-    sfx, origens = {}, set()
-    for nome_sfx in efeitos.PEDIDOS:
-        arq = ctx.caminho("sfx", f"{nome_sfx}.wav")
-        origens.add(efeitos.gerar(nome_sfx, arq))
-        sfx[nome_sfx] = str(arq)
-        ctx.item(AGENTE, "trilha", id=f"sfx_{nome_sfx}", label=f"Efeito: {nome_sfx}", detalhe=", ".join(sorted(origens)))
-    tl["fontes"]["sfx"] = sfx
-    ctx.log("Efeitos sonoros: " + " + ".join(sorted(origens))
-            + ("" if efeitos.tem_earshot() else " (instale o earshot para sons mais reais: requirements-audio.txt)") + ".",
-            "ok", AGENTE)
     tl["fontes"]["musica"] = {"caminho": str(musica), "url": ctx.url(musica), "nome": nome, "duracao": info["duracao"],
                               "gerada": gerada}
     clipe = {"id": "m1", "tipo": "musica", "inicio": 0.0, "fim": round(dur, 3), "label": nome,

@@ -39,7 +39,7 @@ PROJETO = {
     "transcricao": "input/demo/transcricao.json",
     "pasta_broll": "input/demo/broll",
     "pasta_musica": "input/demo/music",
-    "apresentador": {"rosto": ROSTO},
+    "apresentador": {"rosto": ROSTO, "layout": "cheio"},      # uma pessoa falando de perto, não uma live
 }
 
 

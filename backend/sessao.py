@@ -139,11 +139,14 @@ class Sessao:
             return self.ctx.tl
         return self.tl
 
+    def pasta_atual(self):
+        """Onde ficam os arquivos da edição que está na tela (o último corte, no modo cortes)."""
+        return config.DATA / timeline.slug(self.sub["nome"]) if self.sub else self.pasta
+
     def salvar(self):
         tl = self.timeline_atual()
         if tl is not None:
-            pasta = config.DATA / timeline.slug(self.sub["nome"]) if self.sub else self.pasta
-            timeline.salvar_json(pasta / "timeline.json", tl)
+            timeline.salvar_json(self.pasta_atual() / "timeline.json", tl)
             self.tl = tl
 
 

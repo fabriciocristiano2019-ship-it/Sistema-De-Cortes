@@ -52,6 +52,7 @@ LAYOUT = {
 
 FX_TIPOS = {
     "titulo": {"nome": "Título de abertura"},
+    "gancho": {"nome": "Gancho na tela"},
     "selo": {"nome": "Selo / etiqueta"},
     "carimbo": {"nome": "Carimbo"},
     "zoom": {"nome": "Zoom (punch-in)"},

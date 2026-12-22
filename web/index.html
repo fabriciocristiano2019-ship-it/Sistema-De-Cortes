@@ -94,7 +94,7 @@
       <button type="button" data-camada="apresentador" aria-pressed="true">Apresentador</button>
       <button type="button" data-camada="legendas" aria-pressed="true">Legendas</button>
       <button type="button" data-camada="destaques" aria-pressed="true">Destaques</button>
-      <button type="button" data-camada="audio" aria-pressed="true">Música</button>
+      <button type="button" data-camada="audio" aria-pressed="true">Trilha e efeitos</button>
       <span class="separa"></span>
       <button type="button" id="ver-final" hidden>Ver vídeo final</button>
     </div>
@@ -167,7 +167,6 @@
       <div class="mixer" hidden>
         <label>Voz <input type="range" data-audio="voz_db" min="-12" max="12" step="0.5"><output></output></label>
         <label>Trilha <input type="range" data-audio="musica_db" min="-40" max="-4" step="0.5"><output></output></label>
-        <label>Efeitos <input type="range" data-audio="efeitos_db" min="-30" max="0" step="0.5"><output></output></label>
         <label class="chave"><input type="checkbox" data-audio="ducking"> Trilha abaixa quando alguém fala</label>
         <label class="chave"><input type="checkbox" data-audio="loudnorm"> Normalizar volume (-14 LUFS)</label>
       </div>
@@ -324,7 +323,18 @@
           <option value="-11">-11 LUFS · bem alto</option>
         </select>
       </label>
-      <p class="cfg-nota">Voz, trilha, efeitos e a trilha abaixando na fala ficam no painel Áudio, à direita.</p>
+      <label class="cfg-linha">Efeitos sonoros do vídeo
+        <select id="cfg-efeitos">
+          <option value="fortes">Fortes · estilo TikTok</option>
+          <option value="medios">Médios</option>
+          <option value="leves">Leves</option>
+          <option value="desligado">Desligados</option>
+        </select>
+      </label>
+      <label class="cfg-linha">Bip nos palavrões e *** na legenda (vale no próximo vídeo)
+        <span class="cfg-ctrl"><input type="checkbox" id="cfg-censura"></span>
+      </label>
+      <p class="cfg-nota">Voz, trilha e efeitos são mixados sozinhos. Mudou os efeitos de um vídeo pronto? Clique em Renderizar para gerar de novo.</p>
     </section>
 
     <section class="cfg-grupo">
