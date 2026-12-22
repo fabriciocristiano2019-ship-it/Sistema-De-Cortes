@@ -51,8 +51,20 @@ def _quebrar(palavras, f, max_w, contorno, espaco):
     return linhas
 
 
-def legenda(palavras, ativa, preset="bloco", maiusculas=True, escala=1.0, y_centro=None):
-    """Quadro inteiro RGBA com a frase da legenda; a palavra ``ativa`` fica acesa."""
+def faixa_da_legenda():
+    """(topo, altura) em pixels da faixa do rodapé onde toda legenda cabe, com contorno, brilho e o pulo de entrada."""
+    meia = 230
+    topo = int(H * LAYOUT["legenda_y"]) - meia
+    return topo, min(H - topo, meia * 2)
+
+
+def legenda(palavras, ativa, preset="bloco", maiusculas=True, escala=1.0, y_centro=None, recorte=None):
+    """Quadro inteiro RGBA com a frase da legenda; a palavra ``ativa`` fica acesa.
+
+    ``recorte`` = (topo, altura) desenha só essa faixa da tela (``faixa_da_legenda``): o mesmo desenho,
+    várias vezes mais rápido, porque o resto do quadro seria vazio.
+    """
+    topo, alto = recorte or (0, H)
     st = LEGENDAS.get(preset, LEGENDAS["bloco"])
     palavras = [p.upper() if maiusculas else p for p in palavras]
     tamanho = st["tamanho"] * escala
@@ -67,12 +79,12 @@ def legenda(palavras, ativa, preset="bloco", maiusculas=True, escala=1.0, y_cent
         tamanho *= 0.9
     asc, desc = f.getmetrics()
     altura_linha = int((asc + desc) * 1.08)
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    camada_brilho = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if st["modo"] == "brilho" else None
+    img = Image.new("RGBA", (W, alto), (0, 0, 0, 0))
+    camada_brilho = Image.new("RGBA", (W, alto), (0, 0, 0, 0)) if st["modo"] == "brilho" else None
     d = ImageDraw.Draw(img)
     db = ImageDraw.Draw(camada_brilho) if camada_brilho else None
     y_centro = H * LAYOUT["legenda_y"] if y_centro is None else y_centro
-    y = int(y_centro - altura_linha * len(linhas) / 2)
+    y = int(y_centro - altura_linha * len(linhas) / 2) - topo
     for linha in linhas:
         larguras = [_largura(p, f, contorno) for _, p in linha]
         total = sum(larguras) + espaco * (len(linha) - 1)

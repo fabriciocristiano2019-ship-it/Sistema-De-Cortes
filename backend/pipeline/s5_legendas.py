@@ -12,29 +12,57 @@ AGENTE = "jocasta"
 MAX_CARACTERES = 22
 
 
+# Palavras que puxam a próxima: "OLHA O" / "QUE ACONTECEU" lê pior do que "OLHA" / "O QUE ACONTECEU"
+LIGACAO = set("""a as o os um uma uns umas de do da dos das no na nos nas em num numa e ou que se por pelo pela pra pro para com
+sem ao aos à às é eu tu ele ela eles elas meu minha teu tua seu sua esse essa este esta mais muito tão não nem mas só""".split())
+NA_TELA = 0.5             # segundos: menos que isto o olho não lê
+
+
+def _melhor_quebra(ws, por_bloco):
+    """Divide uma frase curta em blocos do jeito que lê melhor: sem palavra solta e sem terminar em "de", "que", "o"."""
+    n = len(ws)
+    melhor = [(0.0, 0)] + [(float("inf"), 0)] * n              # custo até aqui, onde começa o último bloco
+    for b in range(1, n + 1):
+        for a in range(max(0, b - por_bloco), b):
+            tam = b - a
+            if tam > 1 and sum(len(w["p"]) + 1 for w in ws[a:b]) - 1 > MAX_CARACTERES:
+                continue
+            custo = 1.0 + 0.1 * (por_bloco - tam)
+            if tam == 1 and n > 1:
+                custo += 1.2
+            if b < n and texto.limpar_palavra(ws[b - 1]["p"]).lower() in LIGACAO:
+                custo += 1.4
+            dura = (ws[b]["i"] if b < n else ws[b - 1]["f"]) - ws[a]["i"]
+            custo += 1.5 * max(0.0, NA_TELA - dura) / NA_TELA
+            if melhor[a][0] + custo < melhor[b][0]:
+                melhor[b] = (melhor[a][0] + custo, a)
+    partes, b = [], n
+    while b > 0:
+        partes.append(ws[melhor[b][1]:b])
+        b = melhor[b][1]
+    return partes[::-1]
+
+
 def blocos(palavras_saida, por_bloco=3):
-    """Agrupa as palavras (no tempo do vídeo final) em blocos de legenda."""
+    """Agrupa as palavras (no tempo do vídeo final) em blocos de legenda.
+
+    Pontuação e pausa sempre fecham um bloco; dentro da frase, vale a melhor quebra para ler.
+    """
     out, atual = [], []
-
-    def fechar():
-        if atual:
-            out.append(list(atual))
-            atual.clear()
-
     for w in palavras_saida:
-        if atual:
-            gap = w["i"] - atual[-1]["f"]
-            chars = sum(len(x["p"]) + 1 for x in atual) + len(w["p"])
-            if gap > 0.35 or len(atual) >= por_bloco or chars > MAX_CARACTERES:
-                fechar()
+        if atual and w["i"] - atual[-1]["f"] > 0.35:
+            out += _melhor_quebra(atual, por_bloco)
+            atual = []
         atual.append(w)
         if re.search(r"[.!?…,;:]$", w["p"]):
-            fechar()
-    fechar()
+            out += _melhor_quebra(atual, por_bloco)
+            atual = []
+    if atual:
+        out += _melhor_quebra(atual, por_bloco)
     legendas = []
     for ws in out:
         ini = ws[0]["i"]
-        fim = max(ws[-1]["f"], ini + 0.3)
+        fim = max(ws[-1]["f"], ini + NA_TELA)
         legendas.append({"inicio": round(ini, 3), "fim": round(fim, 3),
                          "texto": " ".join(re.sub(r"[,;:]$", "", w["p"]) for w in ws),
                          "palavras": [{"p": re.sub(r"[,;:]$", "", w["p"]), "i": round(w["i"], 3), "f": round(w["f"], 3)}
@@ -89,6 +117,7 @@ def executar(ctx):
     por_bloco = int(tl["estilo"].get("palavras_por_legenda") or 3)
     for b in blocos(saida, por_bloco):
         ctx.checar()
+        b["fim"] = min(b["fim"], round(tl["projeto"]["duracao"], 3))
         clipe = {"id": timeline.proximo_id(tl, "l"), **b}
         ctx.clipe(AGENTE, "legendas", clipe, de={"cartao": "legendas", "item": b["frase"]} if b["frase"] else None)
     n = len(timeline.faixa(tl, "legendas")["clipes"])

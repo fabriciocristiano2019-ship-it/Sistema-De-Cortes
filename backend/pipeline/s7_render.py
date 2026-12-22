@@ -1,28 +1,26 @@
 """Etapa 7 · H.E.R.B.I.E. · Renderização final (1080x1920, 30 fps, -14 LUFS).
 
 O som é montado antes, numa passada só de áudio (``mixar``, com a mesa de som de
-backend/sonoplastia.py). Depois, duas passadas do FFmpeg guiadas pelo timeline.json:
-
-1. Tira os silêncios do vídeo bruto (``select`` exato no quadro), mantendo
-   a resolução original.
-2. Monta o vídeo vertical: apresentador enquadrado no rosto, zooms, cenas em
-   tela cheia com o apresentador num cartão arredondado, cada legenda / selo /
-   carimbo / título desenhado pelo Pillow como sobreposição no tempo certo, a
-   barra de progresso e o som pronto.
+backend/sonoplastia.py). Depois, uma passada só do FFmpeg guiada pelo timeline.json:
+lê o arquivo original no trecho do corte, tira as pausas (``select`` exato no quadro)
+e monta o vídeo vertical: apresentador enquadrado no rosto, zooms, cenas em tela cheia
+com o apresentador num cartão arredondado, cada legenda / selo / carimbo / título
+desenhado pelo Pillow como sobreposição no tempo certo, a barra de progresso e o som
+pronto. Uma codificação só: mais rápido, e a imagem não perde qualidade no caminho.
 
 A cada algumas centenas de milissegundos avisa o sistema: "quadro X de Y".
 """
+import os
 import time
 
 import numpy as np
 from PIL import Image
 
-from .. import config, entrega, ffmpeg, graficos, postagem, sonoplastia, timeline, webcam
+from .. import codificador, config, entrega, ffmpeg, graficos, postagem, sonoplastia, timeline, webcam
 from ..estilos import CORES, LAYOUT
 
 AGENTE = "herbie"
 W, H, FPS = config.LARGURA, config.ALTURA, config.FPS
-QUALIDADE = {"rapida": ("veryfast", "22"), "alta": ("medium", "18")}
 
 
 def q(t):
@@ -123,14 +121,16 @@ def estados(el, dur):
     return out
 
 
-def desenhar_estado(tl, chaves, indice):
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+def desenhar_estado(tl, chaves, indice, recorte=None):
+    """O desenho de um estado: a tela inteira, ou só a faixa ``recorte`` = (topo, altura) quando é só legenda."""
+    img = Image.new("RGBA", (W, recorte[1] if recorte else H), (0, 0, 0, 0))
     estilo = tl["estilo"]
     for k in chaves:
         if k[0] == "leg":
             c = indice["leg"][k[1]]
             palavras = [w["p"] for w in c.get("palavras", [])] or c["texto"].split()
-            camada = graficos.legenda(palavras, k[2], estilo.get("legenda", "bloco"), estilo.get("maiusculas", True), k[3])
+            camada = graficos.legenda(palavras, k[2], estilo.get("legenda", "bloco"), estilo.get("maiusculas", True), k[3],
+                                      recorte=recorte)
         elif k[0] == "selo":
             f = indice["fx"][k[1]]
             camada = graficos.selo(f.get("texto", ""), f.get("cor", "#ffd23f"), escala=k[2])
@@ -151,33 +151,64 @@ def desenhar_estado(tl, chaves, indice):
     return img
 
 
+def _gravar_camada(ctx, pasta, nome, sts, desenhar, feitos, total):
+    """PNGs de uma camada (todos do mesmo tamanho) e o ffconcat que toca cada um no tempo."""
+    arquivos, linhas = {}, ["ffconcat version 1.0"]
+    ultimo = time.time()
+    for n, (a, b, chaves) in enumerate(sts):
+        if chaves not in arquivos:
+            arquivos[chaves] = f"{nome}_{len(arquivos) + 1:05d}.png"
+            desenhar(chaves).save(pasta / arquivos[chaves], compress_level=1)
+        linhas += [f"file '{arquivos[chaves]}'", f"duration {b - a:.4f}"]
+        if time.time() - ultimo > 0.5:
+            ultimo = time.time()
+            ctx.ev("render", AGENTE, fase="Desenhando legendas e selos", quadro=feitos + n + 1, quadros=total)
+    linhas.append(f"file '{arquivos[sts[-1][2]]}'")            # demuxer concat: repete o último
+    lista = pasta / f"{nome}.ffconcat"
+    lista.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+    return lista, len(arquivos)
+
+
 def gerar_sobreposicoes(ctx, tl, pasta):
-    """Grava os PNGs de sobreposição e o ffconcat que toca cada um no tempo."""
+    """Tudo o que é desenhado por cima, em camadas [(ffconcat, x, y)], e quantos PNGs saíram.
+
+    As legendas mudam a cada palavra, mas só na faixa do rodapé: ganham uma camada só delas, com a altura da
+    faixa. O resto (gancho, título, selo, moldura, flash) aparece pouco: outra camada, aparada no que tem desenho.
+    """
     pasta.mkdir(parents=True, exist_ok=True)
-    for velho in pasta.glob("*.png"):
+    for velho in [*pasta.glob("*.png"), *pasta.glob("*.ffconcat")]:
         velho.unlink()
     indice = {"leg": {c["id"]: c for c in timeline.faixa(tl, "legendas")["clipes"]},
               "fx": {f["id"]: f for f in timeline.faixa(tl, "destaques")["clipes"]}}
-    sts = estados(elementos(tl), tl["projeto"]["duracao"])
-    arquivos, linhas = {}, ["ffconcat version 1.0"]
-    t0 = time.time()
-    for n, (a, b, chaves) in enumerate(sts):
-        if chaves not in arquivos:
-            nome = f"st_{len(arquivos) + 1:05d}.png"
-            desenhar_estado(tl, chaves, indice).save(pasta / nome, compress_level=1)
-            arquivos[chaves] = nome
-        linhas += [f"file '{arquivos[chaves]}'", f"duration {b - a:.4f}"]
-        if time.time() - t0 > 0.5:
-            t0 = time.time()
-            ctx.ev("render", AGENTE, fase="Desenhando legendas e selos", quadro=n + 1, quadros=len(sts))
-    if sts:
-        linhas.append(f"file '{arquivos[sts[-1][2]]}'")      # demuxer concat: repete o último
-    (pasta / "sobreposicoes.ffconcat").write_text("\n".join(linhas) + "\n", encoding="utf-8")
-    return pasta / "sobreposicoes.ffconcat", len(arquivos)
+    el, dur = elementos(tl), tl["projeto"]["duracao"]
+
+    def estados_ate_o_fim(eh_legenda):
+        sts = estados([e for e in el if (e[3][0] == "leg") == eh_legenda], dur)
+        while sts and not sts[-1][2]:                          # depois do último desenho a camada acaba
+            sts.pop()
+        return sts
+
+    tela, legendas = estados_ate_o_fim(False), estados_ate_o_fim(True)
+    total, camadas, n_png = len(tela) + len(legendas), [], 0
+    if tela:
+        prontos = {c: desenhar_estado(tl, c, indice) for c in {s[2] for s in tela}}
+        caixas = [cx for cx in (img.getbbox() for img in prontos.values()) if cx]
+        x0, y0 = (min(c[k] for c in caixas) // 2 * 2 for k in (0, 1))
+        x1, y1 = (min(lim, (max(c[k] for c in caixas) + 1) // 2 * 2) for k, lim in ((2, W), (3, H)))
+        lista, n = _gravar_camada(ctx, pasta, "tela", tela, lambda c: prontos[c].crop((x0, y0, x1, y1)), 0, total)
+        camadas.append((lista, x0, y0))
+        n_png += n
+    if legendas:
+        faixa = graficos.faixa_da_legenda()
+        lista, n = _gravar_camada(ctx, pasta, "legenda", legendas, lambda c: desenhar_estado(tl, c, indice, faixa),
+                                  len(tela), total)
+        camadas.append((lista, 0, faixa[0]))
+        n_png += n
+    return camadas, n_png
 
 
 # --------------------------------------------------------------------------- #
-# Passadas do FFmpeg
+# Som e imagem
 # --------------------------------------------------------------------------- #
 def _script(ctx, nome, grafo):
     arq = ctx.caminho("render", nome)
@@ -225,7 +256,7 @@ def mixar(ctx, tl):
     ctx.ev("render", AGENTE, fase="Mixando o som", quadro=0, quadros=int(round(dur * FPS)))
     bruto, musica = np.zeros((0, 2), dtype="<i2"), None
     if fonte["tem_audio"]:
-        ffmpeg.extrair_som(fonte["caminho"], temporarios[0], sonoplastia.SR, 2, ini, fim - ini + 0.1)
+        ffmpeg.extrair_som(fonte["caminho"], temporarios[0], sonoplastia.SR, 2, fonte.get("inicio", 0.0) + ini, fim - ini + 0.1)
         bruto = amostras(temporarios[0])
     cama = sonoplastia.emendar(bruto, [(a - ini, b - ini) for a, b in regioes], float(tl["audio"].get("voz_db", 0)), mesa)
     if tl["fontes"].get("musica"):
@@ -242,40 +273,27 @@ def mixar(ctx, tl):
     return saida, medidas
 
 
-def cortar_bruto(ctx, tl):
-    """Passada 1: a imagem do vídeo bruto sem os silêncios (resolução original)."""
-    fonte = tl["fontes"]["principal"]
-    regioes = tl["cortes"]
-    expr = "+".join(f"gte(t,{a - 0.004:.4f})*lt(t,{b - 0.004:.4f})" for a, b in regioes)
-    dur = tl["projeto"]["duracao"]
-    escala = ",scale=-2:2160" if fonte["altura"] > 2160 else ""
-    grafo = f"[0:v]setpts=PTS-STARTPTS,fps={FPS}{escala},select='{expr}',setpts=N/{FPS}/TB[v]"
-    saida = ctx.caminho("render", "bruto_cortado.mkv")
-    _rodar_grafo(ctx, ["-i", fonte["caminho"]], _script(ctx, "corte.txt", grafo),
-                 ["-map", "[v]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "14",
-                  "-pix_fmt", "yuv420p", saida],
-                 int(round(dur * FPS)), "Cortando os silêncios")
-    return saida
-
-
 def _soma(janelas, var="t"):
     return "+".join(f"between({var},{a:.3f},{b:.3f})" for a, b in janelas) or "0"
 
 
-def compor(ctx, tl, bruto, sobreposicoes, som, saida):
-    """Passada 2: o vídeo vertical final, com o som já mixado."""
+def compor(ctx, tl, sobreposicoes, som, saida):
+    """O vídeo vertical final numa passada: do arquivo original ao .mp4 pronto, com o som já mixado."""
     fonte = tl["fontes"]["principal"]
     dur = tl["projeto"]["duracao"]
     sw, sh = fonte["largura"], fonte["altura"]
-    if sh > 2160:
-        sw, sh = int(sw * 2160 / sh), 2160
+    regioes = tl["cortes"]
+    ini, fim = regioes[0][0], regioes[-1][1]
+    # só os quadros das partes que ficam, um colado no outro, no mesmo relógio de 30 fps do som
+    expr = "+".join(f"gte(t,{a - ini - 0.004:.4f})*lt(t,{b - ini - 0.004:.4f})" for a, b in regioes)
+    entra = f"[0:v]fps={FPS}:start_time=0,select='{expr}',settb=1/{FPS},setpts=N,tpad=stop_mode=clone:stop_duration=0.5"
     rosto = tl["apresentador"].get("rosto") or [0.4, 0.18, 0.2, 0.36]
     cor = CORES.get(tl["estilo"].get("cor", "natural"), CORES["natural"])["ffmpeg"]
     grade = f",{cor}" if cor else ""
     cenas = timeline.faixa(tl, "cenas")["clipes"]
     fx = timeline.faixa(tl, "destaques")["clipes"]
 
-    entradas = ["-i", bruto]
+    entradas = ["-ss", f"{fonte.get('inicio', 0.0) + ini:.4f}", "-t", f"{fim - ini + 0.2:.4f}", "-i", fonte["caminho"]]
     grafo = []
     n = 1
     live = tl["apresentador"].get("live") if tl["apresentador"].get("layout") == "live" else None
@@ -283,7 +301,7 @@ def compor(ctx, tl, bruto, sobreposicoes, som, saida):
     escala = max([f.get("escala", 1.12) for f in fx if f["tipo"] == "zoom"] or [1.12])
     if live:
         # webcam em cima (só a webcam, recortada na borda dela) e a tela embaixo
-        grafo.append("[0:v]setpts=PTS-STARTPTS,split=" + ("3[vc][vt][vp]" if cenas else "2[vc][vt]"))
+        grafo.append(entra + ",split=" + ("3[vc][vt][vp]" if cenas else "2[vc][vt]"))
         chp = _par(live["cam_altura"] * H)
         cw, ch, cx, cy = _recorte(live["cam"], sw, sh)
         grafo.append(f"[vc]crop={cw}:{ch}:{cx}:{cy},scale={W}:{chp}:flags=lanczos,setsar=1{grade}[cam0]")
@@ -299,7 +317,7 @@ def compor(ctx, tl, bruto, sobreposicoes, som, saida):
         grafo.append(f"[{cam}][tela]vstack=inputs=2,drawbox=x=0:y={chp - 3}:w={W}:h=6:color=black@0.9:t=fill[b0]")
         atual = "b0"
     else:
-        grafo.append("[0:v]setpts=PTS-STARTPTS,split=2[vf][vp]" if cenas else "[0:v]setpts=PTS-STARTPTS[vf]")
+        grafo.append(entra + (",split=2[vf][vp]" if cenas else "[vf]"))
         cw, ch, cx, cy = enquadrar(sw, sh, rosto)
         grafo.append(f"[vf]crop={cw}:{ch}:{cx}:{cy},scale={W}:{H}:flags=lanczos,setsar=1{grade}[b0]")
         atual = "b0"
@@ -339,11 +357,12 @@ def compor(ctx, tl, bruto, sobreposicoes, som, saida):
         grafo.append(f"[{atual}][pip]overlay={int(p['x'] * W)}:{int(p['y'] * H)}:enable='{_soma(janelas)}'[cp]")
         atual = "cp"
         n += 1
-    entradas += ["-f", "concat", "-safe", "0", "-i", sobreposicoes]
-    grafo.append(f"[{n}:v]fps={FPS},format=rgba[ov]")
-    grafo.append(f"[{atual}][ov]overlay=0:0:eof_action=pass[co]")
-    atual = "co"
-    n += 1
+    for j, (lista, x, y) in enumerate(sobreposicoes):
+        entradas += ["-f", "concat", "-safe", "0", "-i", lista]
+        grafo.append(f"[{n}:v]fps={FPS},format=rgba[ov{j}]")
+        grafo.append(f"[{atual}][ov{j}]overlay={x}:{y}:eof_action=pass[co{j}]")
+        atual = f"co{j}"
+        n += 1
     if tl["estilo"].get("barra_progresso", True):
         bh = _par(LAYOUT["barra"]["h"] * H)
         grafo.append(f"color=c=0xffd23f@0.95:s={W}x{bh}:r={FPS}:d={dur + 0.5:.3f}[barra]")
@@ -353,13 +372,28 @@ def compor(ctx, tl, bruto, sobreposicoes, som, saida):
 
     entradas += ["-i", som]
 
-    preset, crf = QUALIDADE.get(tl.get("render", {}).get("qualidade") or ctx.projeto.get("render", {}).get("qualidade", "alta"),
-                                QUALIDADE["alta"])
-    _rodar_grafo(ctx, entradas, _script(ctx, "composicao.txt", ";\n".join(grafo)),
-                 ["-map", "[vout]", "-map", f"{n}:a", "-c:v", "libx264", "-preset", preset, "-crf", crf,
-                  "-pix_fmt", "yuv420p", "-r", str(FPS), "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
-                  "-movflags", "+faststart", "-t", f"{dur:.3f}", saida],
-                 int(round(dur * FPS)), "Renderizando")
+    qualidade = tl["render"].get("qualidade", "alta")
+    roteiro, quadros = _script(ctx, "composicao.txt", ";\n".join(grafo)), int(round(dur * FPS))
+
+    def codificar(placa):
+        _rodar_grafo(ctx, entradas, roteiro,
+                     ["-map", "[vout]", "-map", f"{n}:a", *codificador.opcoes(placa, qualidade), "-r", str(FPS),
+                      "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-t", f"{dur:.3f}", saida],
+                     quadros, "Renderizando")
+
+    placa = codificador.escolher()
+    if placa:
+        try:
+            codificar(placa)
+            if abs(ffmpeg.info(saida)["duracao"] - dur) < 0.5:
+                return codificador.PLACAS[placa]["nome"]
+        except ffmpeg.FFmpegError:
+            if ctx.cancelado():
+                raise
+        codificador.guardar(None)                             # a placa falhou num vídeo de verdade: não insiste nela
+        ctx.log(f"A placa {codificador.PLACAS[placa]['nome']} falhou neste vídeo. Refazendo pelo processador.", "aviso", AGENTE)
+    codificar(None)
+    return None
 
 
 def executar(ctx):
@@ -367,14 +401,19 @@ def executar(ctx):
     dur = tl["projeto"]["duracao"]
     if dur <= 0:
         raise ValueError("A linha do tempo está vazia.")
+    fonte = tl["fontes"]["principal"]
+    if not os.path.exists(fonte["caminho"]):
+        raise FileNotFoundError(f"O vídeo original ({fonte['nome']}) não está mais na pasta. Coloque ele de volta para renderizar.")
+    if fonte.get("assinatura") and fonte["assinatura"][0] != os.path.getsize(fonte["caminho"]):
+        raise ValueError("O vídeo original foi trocado por outro depois desta edição. Edite o vídeo novo do começo.")
     t0 = time.time()
+    (ctx.pasta / "render" / "bruto_cortado.mkv").unlink(missing_ok=True)      # cópia pesada das versões antigas
     ctx.cartao(AGENTE, "render", "Conferência e renderização")
-    tl["render"] = {"estado": "renderizando", "saida": None}
+    qualidade = (tl.get("render") or {}).get("qualidade") or ctx.projeto.get("render", {}).get("qualidade") or "alta"
+    tl["render"] = {"estado": "renderizando", "saida": None, "qualidade": qualidade}
     ctx.tarefa(AGENTE, "Desenhando legendas, selos e título")
     sobre, n_png = gerar_sobreposicoes(ctx, tl, ctx.pasta / "render" / "sobreposicoes")
     ctx.log(f"{n_png} quadros de sobreposição desenhados.", "info", AGENTE)
-    ctx.tarefa(AGENTE, "Cortando os silêncios do bruto")
-    bruto = cortar_bruto(ctx, tl)
     ctx.tarefa(AGENTE, "Mixando o som")
     som, medidas = mixar(ctx, tl)
     ctx.log(f"Som mixado: {medidas['efeitos']} efeitos no lugar, volume final em {tl['audio'].get('alvo_lufs', -14):.0f} LUFS.",
@@ -384,7 +423,7 @@ def executar(ctx):
     pasta, nome = entrega.preparar(ctx.projeto, post)
     saida = pasta / nome
     ctx.tarefa(AGENTE, "Renderizando o vídeo final")
-    compor(ctx, tl, bruto, sobre, som, saida)
+    placa = compor(ctx, tl, sobre, som, saida)
     info = ffmpeg.info(saida)
     postagem.salvar(post, saida, tl.get("creditos"))      # o .txt com o mesmo nome do vídeo
     tamanho = saida.stat().st_size / 1e6
@@ -392,11 +431,11 @@ def executar(ctx):
     rel = pasta.relative_to(config.OUTPUT).as_posix()
     tl["render"] = {"estado": "pronto", "saida": str(saida), "url": ctx.url(saida), "tamanho_mb": round(tamanho, 1),
                     "duracao": info["duracao"], "segundos": round(segundos, 1), "postagem": post,
-                    "pasta": f"output/{rel}"}
+                    "pasta": f"output/{rel}", "qualidade": qualidade}
     ctx.ev("render", AGENTE, fase="Pronto", quadro=int(round(dur * FPS)), quadros=int(round(dur * FPS)))
     ctx.ev("render_fim", AGENTE, **tl["render"], nome=nome)
     ctx.log(f"Vídeo pronto: output/{rel}/{nome} ({tamanho:.1f} MB, {info['largura']}x{info['altura']}, "
-            f"{info['duracao']:.1f} s) em {segundos:.0f} s.", "ok", AGENTE)
+            f"{info['duracao']:.1f} s) em {segundos:.0f} s" + (f" com a placa {placa}." if placa else "."), "ok", AGENTE)
     ctx.log(f"Título para postar: “{post['titulo']}” (na pasta output/{rel}: o vídeo e o .txt com o mesmo nome).",
             "ok", AGENTE)
     ctx.cartao(AGENTE, "render", "Conferência e renderização", estado="fechar")

@@ -79,7 +79,7 @@ def main(argv=None):
         SESSAO.iniciar(etapas, preparar_demo=precisa_demo)
         SESSAO.thread.join()
         time.sleep(1.2)
-        print(f"\nEstado final: {SESSAO.estado}")
+        print(f"\nEstado final: {SESSAO.estado}" + (f"\n{SESSAO.erro}" if SESSAO.erro else ""))
         return 0 if SESSAO.estado == "pronto" else 1
 
     import uvicorn

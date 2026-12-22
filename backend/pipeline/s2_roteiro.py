@@ -135,6 +135,19 @@ def _regioes(palavras, fala, manter, p, dur, ficam=()):
     return regioes or [(0.0, q(dur))]
 
 
+def _emendar_assuntos(secoes, manter_ids):
+    """[(ini, fim)] do bruto que fica. Assuntos seguidos viram um trecho só: a ação entre um e outro também fica."""
+    manter, anterior_fica = [], False
+    for s in secoes:
+        fica = s["id"] in manter_ids
+        if fica and anterior_fica:
+            manter[-1] = (manter[-1][0], s["fonte_f"])
+        elif fica:
+            manter.append((s["fonte_i"], s["fonte_f"]))
+        anterior_fica = fica
+    return manter
+
+
 def _tiroteio_sem_fala(ctx, palavras):
     """As pausas com ação que ficam. Num corte, o mapa vem do vídeo longo; numa live inteira, é medido aqui."""
     from .. import cortes                                # aqui dentro: o cortes.py também usa as etapas
@@ -203,7 +216,7 @@ def executar(ctx):
                 usado += d
         ctx.log(f"Duração alvo {alvo:.0f} s: {len(manter_ids)} de {len(secoes)} assuntos ficam.", "info", AGENTE)
     mantidas = [s for s in secoes if s["id"] in manter_ids]
-    manter = [(s["fonte_i"], s["fonte_f"]) for s in mantidas]
+    manter = _emendar_assuntos(secoes, manter_ids)
 
     # olhar de editor: sem saudação no começo e sem vícios de fala ("hum", "ahn")
     palavras_corte, vicios = editor.tirar_vicios(palavras)

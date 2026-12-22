@@ -23,8 +23,10 @@ const cenaVideo = el('video', { class: 'cena-midia', muted: true, playsinline: t
 const cenaImg = el('img', { class: 'cena-midia', alt: '' });
 cenaCamada.append(cenaVideo, cenaImg);
 const pip = el('div', { class: 'pip', hidden: true });
-const pipVideo = el('video', { muted: true, playsinline: true, preload: 'auto' });
-pip.append(pipVideo);
+// a webcam (ou o cartão) é desenhada a partir do mesmo vídeo: um 2K a 60 quadros aberto duas vezes pesava no PC
+const pipTela = el('canvas');
+pip.append(pipTela);
+let deslocamento = 0;         // segundo do arquivo original em que o corte começa
 const fxCamada = el('div', { class: 'camada' });
 const legCamada = el('div', { class: 'camada' });
 const flash = el('div', { class: 'flash' });
@@ -77,7 +79,8 @@ export function montarPreview({ mudouTempo }) {
   aoTempo = mudouTempo;
   tela.prepend(base, cenaCamada, pip, fxCamada, legCamada, flash, barra, varredura, etiqueta, finalVideo);
   new ResizeObserver(() => desenhar()).observe(tela);
-  mainVideo.addEventListener('loadedmetadata', () => desenhar());
+  mainVideo.addEventListener('loadedmetadata', () => { sincronizar(true); desenhar(); });
+  for (const ev of ['loadeddata', 'seeked']) mainVideo.addEventListener(ev, () => desenhar());
   $('#play').addEventListener('click', () => (tocando ? pausar() : tocar()));
   $('#scrub').addEventListener('input', (e) => irPara((Number(e.target.value) / 1000) * duracao()));
   document.querySelectorAll('.camadas [data-camada]').forEach((b) => b.addEventListener('click', () => {
@@ -90,11 +93,12 @@ export function montarPreview({ mudouTempo }) {
 
 export function carregarFonte(fonte) {
   if (!fonte || !fonte.url) return;
+  deslocamento = fonte.deslocamento || 0;
   if (mainVideo.dataset.src !== fonte.url) {
     mainVideo.dataset.src = fonte.url;
     mainVideo.src = fonte.url;
-    pipVideo.src = fonte.url;
   }
+  sincronizar(true);
   $('#vazio').hidden = true;
 }
 
@@ -157,7 +161,7 @@ export function pausar() {
   tocando = false;
   $('#play').textContent = '▶';
   $('#play').setAttribute('aria-label', 'Tocar');
-  mainVideo.pause(); pipVideo.pause(); cenaVideo.pause(); musica.pause();
+  mainVideo.pause(); cenaVideo.pause(); musica.pause();
   calarEfeitos();
 }
 
@@ -189,12 +193,10 @@ function tempoFonte(t) {
 
 function sincronizar(forcar) {
   if (!mainVideo.src) return;
-  const alvo = tempoFonte(T);
+  const alvo = tempoFonte(T) + deslocamento;
   const tol = forcar ? 0.04 : 0.3;
-  for (const v of [mainVideo, pipVideo]) {
-    if (Math.abs(v.currentTime - alvo) > tol && v.readyState > 0) v.currentTime = alvo;
-    if (tocando && v.paused && (v === mainVideo || !pip.hidden)) v.play().catch(() => {});
-  }
+  if (Math.abs(mainVideo.currentTime - alvo) > tol && mainVideo.readyState > 0) mainVideo.currentTime = alvo;
+  if (tocando && mainVideo.paused) mainVideo.play().catch(() => {});
   mainVideo.muted = !tocando || !camadas.apresentador;
   mainVideo.volume = clamp(dbParaGanho((S.tl && S.tl.audio && S.tl.audio.voz_db) || 0) * volumeGeral, 0, 1);
   aplicarVolumeMusica();
@@ -254,6 +256,20 @@ function posicionar(video, caixaW, caixaH, recorte) {
   video.style.top = `${-recorte.cy * e}px`;
 }
 
+// Desenha o recorte da webcam no cartão; ``zoom`` aproxima em volta do rosto, como no render.
+function desenharPip(caixaW, caixaH, recorte, rosto, zoom) {
+  const sw = mainVideo.videoWidth; const sh = mainVideo.videoHeight;
+  if (!sw || mainVideo.readyState < 2) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(2, Math.round(caixaW * dpr)); const h = Math.max(2, Math.round(caixaH * dpr));
+  if (pipTela.width !== w || pipTela.height !== h) { pipTela.width = w; pipTela.height = h; }
+  const cw = recorte.cw / zoom; const ch = recorte.ch / zoom;
+  const fy = (rosto[1] + rosto[3] / 2) * sh;
+  const cx = recorte.cx + (recorte.cw - cw) / 2;
+  const cy = clamp(fy - ch / 2, recorte.cy, recorte.cy + recorte.ch - ch);
+  pipTela.getContext('2d').drawImage(mainVideo, cx, cy, cw, ch, 0, 0, w, h);
+}
+
 // ---- desenho ------------------------------------------------------------------
 let legChave = '';
 let fxChave = '';
@@ -286,8 +302,6 @@ function desenhar() {
   const fy = rosto[1] + rosto[3] / 2;
   base.style.transformOrigin = `50% ${Math.round(fy * 100)}%`;
   base.style.transform = zoom && !live ? `scale(${zoom.escala || 1.12})` : '';
-  pipVideo.style.transformOrigin = `${((rosto[0] + rosto[2] / 2) * 100).toFixed(1)}% ${(fy * 100).toFixed(1)}%`;
-  pipVideo.style.transform = zoom && live ? `scale(${zoom.escala || 1.12})` : '';
   // cena + cartão do apresentador
   cenaCamada.hidden = !cena;
   if (cena) {
@@ -307,16 +321,16 @@ function desenhar() {
   pip.classList.toggle('cam-live', !pip.hidden && !cartao);
   if (!pip.hidden) {
     const cam = tl.apresentador.webcam;
-    const sw = pipVideo.videoWidth; const sh = pipVideo.videoHeight;
+    const sw = mainVideo.videoWidth; const sh = mainVideo.videoHeight;
     if (cartao) {
       const p = lay.pip;
       Object.assign(pip.style, { left: `${p.x * 100}%`, top: `${p.y * 100}%`, width: `${p.w * 100}%`, height: `${p.h * 100}%` });
-      if (sw) posicionar(pipVideo, p.w * W, p.h * H, recortePip(sw, sh, rosto, (p.w * 1080) / (p.h * 1920), cam));
+      if (sw) desenharPip(p.w * W, p.h * H, recortePip(sw, sh, rosto, (p.w * 1080) / (p.h * 1920), cam), rosto, 1);
     } else {
       Object.assign(pip.style, { left: '0', top: '0', width: '100%', height: `${camH * 100}%` });
-      if (sw) posicionar(pipVideo, W, H * camH, fracao(live.cam, sw, sh));
+      if (sw) desenharPip(W, H * camH, fracao(live.cam, sw, sh), rosto, zoom ? zoom.escala || 1.12 : 1);
     }
-  } else if (!pipVideo.paused) pipVideo.pause();
+  }
   // flash nas trocas de cena
   const fl = fx.find((f) => f.tipo === 'flash' && T >= f.inicio && T < f.fim);
   flash.style.opacity = fl ? String(Math.max(0, 0.85 - (T - fl.inicio) * 6)) : '0';

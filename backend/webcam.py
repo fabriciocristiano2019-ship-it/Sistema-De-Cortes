@@ -20,14 +20,37 @@ CONTINUIDADE = 0.6             # parte da linha que precisa ser borda para valer
 ROSTO_LIVE = 0.30              # rosto menor que isto (fração da altura) num vídeo deitado = webcam de live
 
 
-def _quadros(entrada, dur, n=AMOSTRAS):
+def _quadros(entrada, dur, n=AMOSTRAS, ini=0.0, largura=1920):
+    """``n`` quadros espalhados pelo trecho [ini, ini + dur].
+
+    Primeiro tenta os quadros inteiros do vídeo (os que abrem sem depender dos vizinhos), vários ao mesmo
+    tempo: numa live em 2K leva 1 segundo, e não 6. Vídeo com poucos quadros inteiros vai pelo jeito lento.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
     import cv2
+
+    from . import ffmpeg
+
+    def um(k):
+        try:
+            r = ffmpeg.rodar(["-threads", "1", "-noaccurate_seek", "-ss", f"{ini + dur * (k + 0.5) / n:.3f}", "-i", entrada, "-frames:v", "1",
+                              "-an", "-vf", f"setpts=0,scale='min({largura},iw)':-2", "-c:v", "bmp", "-f", "image2pipe", "-"], timeout=60)
+            return cv2.imdecode(np.frombuffer(r.stdout, np.uint8), cv2.IMREAD_COLOR)
+        except Exception:  # noqa: BLE001 - um quadro a menos não atrapalha; faltando muitos, vale o jeito lento
+            return None
+
+    with ThreadPoolExecutor(4) as ex:
+        rapidos = [q for q in ex.map(um, range(n)) if q is not None]
+    diferentes = [q for k, q in enumerate(rapidos) if not any(np.array_equal(q, r) for r in rapidos[:k])]
+    if len(diferentes) >= min(n, 6):
+        return diferentes
     cap = cv2.VideoCapture(str(entrada))
     if not cap.isOpened():
         return []
     out = []
     for k in range(n):
-        cap.set(cv2.CAP_PROP_POS_MSEC, dur * (k + 0.5) / n * 1000)
+        cap.set(cv2.CAP_PROP_POS_MSEC, (ini + dur * (k + 0.5) / n) * 1000)
         ok, q = cap.read()
         if ok:
             out.append(q)
@@ -156,13 +179,13 @@ def achar_webcam(quadros, rosto):
     return [round(x0 / w, 4), round(y0 / h, 4), round((x1 - x0) / w, 4), round((y1 - y0) / h, 4)]
 
 
-def analisar(entrada, dur, largura, altura):
-    """(rosto, webcam, formato) do vídeo. Sem o OpenCV: (None, None, 'cheio')."""
+def analisar(entrada, dur, largura, altura, ini=0.0):
+    """(rosto, webcam, formato) do vídeo, ou do trecho que começa em ``ini``. Sem o OpenCV: (None, None, 'cheio')."""
     try:
         import cv2  # noqa: F401
     except ImportError:
         return None, None, "cheio"
-    quadros = _quadros(entrada, dur)
+    quadros = _quadros(entrada, dur, ini=ini)
     rosto = _rosto(quadros) if quadros else None
     fmt = formato(largura, altura, rosto)
     cam = achar_webcam(quadros, rosto) if fmt == "live" else None

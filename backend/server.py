@@ -307,6 +307,8 @@ def criar_app():
             if corpo["idioma"] not in ("pt", "en", "es", "auto"):
                 raise HTTPException(400, "Idioma não suportado.")
             mudou["idioma"] = None if corpo["idioma"] == "auto" else corpo["idioma"]
+        if "releitura" in corpo:
+            mudou["releitura"] = bool(corpo["releitura"])
         if "whisper_modelo" in corpo:
             if corpo["whisper_modelo"] not in ("small", "medium", "large-v3"):
                 raise HTTPException(400, "Modelo de transcrição desconhecido.")
@@ -340,7 +342,7 @@ def criar_app():
         for k, v in mudou.items():
             salvo[k] = {**salvo.get(k, {}), **v} if isinstance(v, dict) else v
         timeline.salvar_json(config.PROJETO_PADRAO, salvo)
-        return {"projeto": {k: SESSAO.projeto.get(k) for k in ("idioma", "whisper_modelo", "audio")}}
+        return {"projeto": {k: SESSAO.projeto.get(k) for k in ("idioma", "whisper_modelo", "releitura", "audio")}}
 
     @app.get("/api/biblioteca")
     def ver_biblioteca():

@@ -78,3 +78,52 @@ def test_o_corte_leva_o_pedaco_certo_do_mapa():
     plano = {"n": 2, "arquivo": "x.mp4", "transcricao": "x.json", "acao": [0.5, 0.9], "acao_inicio": -0.25}
     sub = cortes.sub_projeto({"nome": "live", "entrada": "y.mp4"}, plano)
     assert sub["acao"] == {"mapa": [0.5, 0.9], "inicio": -0.25} and sub["n_corte"] == 2
+
+
+def test_tiroteio_entre_dois_assuntos_tambem_fica():
+    secoes = [{"id": "s1", "fonte_i": 1.0, "fonte_f": 5.0}, {"id": "s2", "fonte_i": 9.0, "fonte_f": 12.0},
+              {"id": "s3", "fonte_i": 14.0, "fonte_f": 20.0}, {"id": "s4", "fonte_i": 22.0, "fonte_f": 25.0}]
+    assert s2_roteiro._emendar_assuntos(secoes, {"s1", "s2", "s3", "s4"}) == [(1.0, 25.0)]
+    assert s2_roteiro._emendar_assuntos(secoes, {"s1", "s2", "s4"}) == [(1.0, 12.0), (22.0, 25.0)]
+
+
+def test_preparar_do_comeco_ao_fim_com_um_video_de_verdade(tmp_path, monkeypatch):
+    """Roda a função inteira (só o Whisper é de mentira): foi aqui que um nome repetido parou o sistema."""
+    import numpy as np
+
+    from backend import config, sintese, timeline, transcricao
+    monkeypatch.setattr(config, "DATA", tmp_path / "data")
+    som = 0.02 * np.random.default_rng(3).standard_normal(60 * 16000).astype(np.float32)
+    som[20 * 16000:32 * 16000] *= 20                                    # 12 s de barulho forte
+    sintese.salvar_wav(tmp_path / "s.wav", som, 16000)
+    video = tmp_path / "live.mp4"
+    cortes.ffmpeg.rodar(["-f", "lavfi", "-i", "color=navy:s=320x180:r=30:d=60", "-i", tmp_path / "s.wav", "-c:v", "libx264",
+                         "-preset", "ultrafast", "-c:a", "aac", "-shortest", video])
+    fala = [{"p": f"palavra{k}" + ("." if k % 6 == 5 else ""), "i": round(k * 0.4, 2), "f": round(k * 0.4 + 0.35, 2)} for k in range(145)]
+    monkeypatch.setattr(transcricao, "modelo", lambda nome: None)
+    monkeypatch.setattr(transcricao, "baixado", lambda nome: True)
+    monkeypatch.setattr(transcricao, "ouvir", lambda sinal, idioma, nome, ao_ouvir=None, checar=None, beam=5: (fala, "pt"))
+
+    class Ctx:
+        projeto = {**timeline.PROJETO_PADRAO, "entrada": str(video)}
+
+        def caminho(self, *partes):
+            p = tmp_path.joinpath("proj", *partes)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            return p
+
+        def url(self, p):
+            return str(p)
+
+        def __getattr__(self, nome):
+            return lambda *a, **k: None
+
+    planos = cortes.preparar(Ctx(), 2, 15)
+    assert len(planos) == 2
+    for plano in planos:
+        assert plano["arquivo"] == str(video) and plano["trecho"][1] > plano["trecho"][0]
+        palavras = timeline.ler_json(plano["transcricao"], {})["palavras"]
+        assert palavras and 0 <= palavras[0]["i"] and palavras[-1]["f"] <= plano["fim"] - plano["ini"] + 0.05
+    assert not list((tmp_path / "proj").rglob("corte_*.mp4"))            # nenhuma cópia pesada do vídeo
+    sub = cortes.sub_projeto(Ctx.projeto, planos[0])
+    assert sub["entrada"] == str(video) and sub["trecho"] == planos[0]["trecho"]

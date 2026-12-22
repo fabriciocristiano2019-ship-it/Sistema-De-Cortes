@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import config, ffmpeg, sintese, timeline, webcam
+from .. import config, ffmpeg, sintese, timeline, transcricao, webcam
 
 AGENTE = "friday"
 
@@ -70,27 +70,74 @@ def _srt(caminho):
     return palavras
 
 
-def _whisper(ctx, wav, idioma):
-    """faster-whisper com o tempo de cada palavra, publicado trecho a trecho."""
-    from faster_whisper import WhisperModel   # dependência opcional (requirements-ia.txt)
-    modelo = ctx.projeto.get("whisper_modelo") or config.env("WHISPER_MODEL", "small")
-    device = config.env("WHISPER_DEVICE", "auto")
-    compute = config.env("WHISPER_COMPUTE", "int8")
-    ctx.log(f"Carregando o Whisper ({modelo}). Na primeira vez ele baixa o modelo, aguarde.", agente=AGENTE)
-    model = WhisperModel(modelo, device=device, compute_type=compute)
-    audio, _ = sintese.ler_wav_mono(wav)          # entra como array: sem surpresas na leitura pelo PyAV
-    segmentos, info = model.transcribe(audio, language=idioma or None, word_timestamps=True,
-                                       vad_filter=True, beam_size=1)
-    ctx.log(f"Idioma detectado: {info.language} (confiança {info.language_probability:.2f}).", agente=AGENTE)
-    palavras = []
-    for seg in segmentos:
-        ctx.checar()
-        novas = [{"p": w.word.strip(), "i": round(float(w.start), 3), "f": round(float(w.end), 3)}
-                 for w in (seg.words or []) if w.word.strip()]
-        palavras += novas
-        if novas:
-            ctx.ev("palavras", AGENTE, palavras=novas, ate=round(float(seg.end), 2))
-    return palavras, info.language
+def _whisper(ctx, wav, idioma, arquivo=None, janelas=None):
+    """(palavras, idioma) pelo faster-whisper, com o tempo de cada palavra, publicado trecho a trecho.
+
+    ``janelas`` [(ini, fim)]: só essas partes do som (padrão: tudo). ``arquivo`` é o vídeo de onde o som saiu:
+    o que já foi ouvido dele fica guardado e não é ouvido de novo.
+    """
+    import wave
+    nome = ctx.projeto.get("whisper_modelo") or config.env("WHISPER_MODEL", "small")
+    if not janelas:
+        with wave.open(str(wav), "rb") as w:
+            janelas = [(0.0, w.getnframes() / w.getframerate())]
+    try:
+        guardado = transcricao.Guardado(arquivo, nome, idioma) if arquivo else None
+    except OSError:
+        guardado = None
+    if not guardado or not all(guardado.achar(*j) for j in janelas):
+        ctx.log(f"Carregando o Whisper ({nome}). Na primeira vez ele baixa o modelo, aguarde.", agente=AGENTE)
+        transcricao.modelo(nome)
+    palavras, idioma, prontas = transcricao.ouvir_janelas(
+        wav, janelas, idioma, nome, guardado,
+        ao_ouvir=lambda ws, ate: ctx.ev("palavras", AGENTE, palavras=ws, ate=ate), checar=ctx.checar)
+    if prontas:
+        ctx.log("Este vídeo já tinha sido ouvido: usando a transcrição guardada.", "ok", AGENTE)
+    return palavras, idioma
+
+
+def _releitura(ctx, wav, entrada, ini, fim, palavras, idioma):
+    """O corte ouvido de novo pelo modelo mais preciso (legenda melhor), ou None. Nunca trava a edição."""
+    p = ctx.projeto
+    if not p.get("trecho") or not p.get("releitura", True) or not palavras or str(p.get("whisper_modelo")).startswith("large"):
+        return None
+    ctx.tarefa(AGENTE, "Ouvindo o corte de novo, com mais cuidado")
+    try:
+        novas = transcricao.reler(wav, idioma, palavras, entrada, (round(ini, 3), round(fim, 3)), checar=ctx.checar)
+    except (RuntimeError, OSError, ValueError, MemoryError) as e:
+        ctx.log(f"A releitura não deu certo ({str(e)[:80]}). Sigo com a primeira transcrição.", "aviso", AGENTE)
+        return None
+    if novas:
+        ctx.log(f"Corte ouvido de novo com o modelo mais preciso: {len(novas)} palavras para a legenda.", "ok", AGENTE)
+    livre = transcricao.memoria_livre_gb()
+    if livre is not None and livre < 5:
+        transcricao.esvaziar()                        # PC com pouca memória: ela faz falta no render
+    return novas
+
+
+# O que o navegador toca sozinho. Fora disto (.mkv, .avi, H.265…) a prévia precisa de uma cópia leve.
+NAVEGADOR = {".mp4", ".m4v", ".mov", ".webm"}, {"h264", "vp8", "vp9", "av1"}
+
+
+def _para_a_previa(ctx, entrada, info, ini):
+    """(endereço, segundo em que o trecho começa) do vídeo que a prévia da tela toca.
+
+    O navegador toca o arquivo original no ponto certo: não gasta tempo com cópia. Só o que ele não sabe
+    abrir (ou o que está fora da pasta do programa) ganha uma cópia leve de 720p.
+    """
+    dentro = entrada.resolve().is_relative_to(config.RAIZ.resolve())
+    if dentro and entrada.suffix.lower() in NAVEGADOR[0] and info["codec"] in NAVEGADOR[1]:
+        return ctx.url(entrada), ini
+    if info["duracao"] > 900:
+        ctx.log("O navegador não toca este formato: a prévia fica sem imagem, mas o vídeo final sai normal.", "aviso", AGENTE)
+        return (ctx.url(entrada), ini) if dentro else (None, 0.0)
+    ctx.tarefa(AGENTE, "Fazendo uma cópia leve para a prévia")
+    leve = ctx.caminho("previa.mp4")
+    ffmpeg.rodar(["-ss", f"{ini:.3f}", "-t", f"{info['duracao']:.3f}", "-i", entrada, "-map", "0:v:0", "-map", "0:a:0?",
+                  "-vf", f"fps={config.FPS}:start_time=0,scale=-2:'min(720,ih)':flags=fast_bilinear", "-c:v", "libx264", "-preset", "ultrafast",
+                  "-crf", "26", "-g", "30", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-ac", "2",
+                  "-movflags", "+faststart", leve])
+    return ctx.url(leve), 0.0
 
 
 def executar(ctx):
@@ -101,12 +148,19 @@ def executar(ctx):
     info = ffmpeg.info(entrada)
     if not info["tem_video"]:
         raise ValueError("O arquivo de entrada não tem vídeo.")
-    fonte = {**info, "caminho": str(entrada), "url": ctx.url(entrada), "nome": entrada.name}
+    # um corte do vídeo longo é só um pedaço do arquivo original: daqui para a frente o tempo 0 é o começo dele
+    ini, fim = p.get("trecho") or (0.0, info["duracao"])
+    ini, fim = max(0.0, float(ini)), min(info["duracao"], float(fim))
+    info["duracao"] = round(fim - ini, 3)
+    url, desloca = _para_a_previa(ctx, entrada, info, ini)
+    st = entrada.stat()
+    fonte = {**info, "caminho": str(entrada), "url": url, "deslocamento": round(desloca, 3), "nome": entrada.name,
+             "inicio": round(ini, 3), "assinatura": [st.st_size, int(st.st_mtime)]}
     ctx.tl = timeline.novo_timeline(p, fonte)
     ctx.ev("fonte", AGENTE, fonte=fonte)
     ctx.cartao(AGENTE, "bruto", "Material bruto")
     thumb = ctx.caminho("miniaturas", "bruto.jpg")
-    ffmpeg.extrair_quadro(entrada, min(2.0, info["duracao"] / 3), thumb, 360)
+    ffmpeg.extrair_quadro(entrada, ini + min(2.0, info["duracao"] / 3), thumb, 360, exato=False)
     ctx.item(AGENTE, "bruto", id="principal", label=entrada.name, thumb=ctx.url(thumb),
              detalhe=f"{info['largura']}×{info['altura']} · {info['duracao']:.0f} s")
     ctx.log(f"Vídeo bruto: {entrada.name}, {info['largura']}x{info['altura']}, {info['duracao']:.1f} s.", agente=AGENTE)
@@ -114,7 +168,7 @@ def executar(ctx):
     ctx.tarefa(AGENTE, "Extraindo o áudio")
     wav = ctx.caminho("audio16k.wav")
     if info["tem_audio"]:
-        ffmpeg.rodar(["-i", entrada, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav])
+        ffmpeg.extrair_som(entrada, wav, 16000, 1, ini, info["duracao"])
         sinal, sr = sintese.ler_wav_mono(wav)
     else:
         sr = 16000
@@ -139,6 +193,9 @@ def executar(ctx):
         dados = json.loads(_caminho(p["transcricao"]).read_text(encoding="utf-8"))
         palavras, origem = dados["palavras"], dados.get("origem", "roteiro da demonstração")
         idioma = dados.get("idioma", idioma)
+        melhores = _releitura(ctx, wav, entrada, ini, fim, palavras, idioma)
+        if melhores:
+            palavras, origem = melhores, f"faster-whisper ({transcricao.RELER})"
         for i in range(0, len(palavras), 6):
             ctx.ev("palavras", AGENTE, palavras=palavras[i:i + 6], ate=palavras[min(len(palavras), i + 6) - 1]["f"])
     elif srt:
@@ -147,7 +204,7 @@ def executar(ctx):
             ctx.ev("palavras", AGENTE, palavras=palavras[i:i + 8], ate=palavras[min(len(palavras), i + 8) - 1]["f"])
     elif info["tem_audio"]:
         try:
-            palavras, idioma = _whisper(ctx, wav, p.get("idioma"))
+            palavras, idioma = _whisper(ctx, wav, p.get("idioma"), None if p.get("trecho") else entrada)
             origem = f"faster-whisper ({p.get('whisper_modelo') or config.env('WHISPER_MODEL', 'small')})"
         except ImportError:
             ctx.log("Transcrição indisponível: instale o faster-whisper (pip install -r requirements-ia.txt). "
@@ -161,7 +218,7 @@ def executar(ctx):
     fmt = ap.get("layout") or webcam.formato(info["largura"], info["altura"], rosto)
     if not rosto:
         ctx.tarefa(AGENTE, "Achando o rosto e a webcam")
-        rosto, cam, fmt = webcam.analisar(entrada, info["duracao"], info["largura"], info["altura"])
+        rosto, cam, fmt = webcam.analisar(entrada, info["duracao"], info["largura"], info["altura"], ini)
         if fmt == "live":
             ctx.log("Vídeo de live: a webcam vai em cima, " + ("recortada na borda dela" if cam else
                     "num recorte justo no rosto") + ", e a tela embaixo.", "ok", AGENTE)

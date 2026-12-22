@@ -19,10 +19,10 @@ def _pasta(rel):
     return p if p.is_absolute() else config.RAIZ / p
 
 
-def medir_lufs(arquivo):
-    """Volume integrado (LUFS) do áudio de um arquivo, pela análise loudnorm do FFmpeg."""
+def medir_lufs(arquivo, ini=0.0, dur=None):
+    """Volume integrado (LUFS) do áudio de um arquivo (ou de um trecho), pela análise loudnorm do FFmpeg."""
     try:
-        r = ffmpeg.rodar(["-i", arquivo, "-vn", "-af", "loudnorm=print_format=json", "-f", "null", "-"])
+        r = ffmpeg.rodar(["-ss", f"{ini:.3f}", *(["-t", f"{dur:.3f}"] if dur else []), "-i", arquivo, "-vn", "-af", "loudnorm=print_format=json", "-f", "null", "-"])
     except ffmpeg.FFmpegError:
         return None
     txt = r.stderr.decode("utf-8", "replace")
@@ -78,7 +78,8 @@ def executar(ctx):
     ctx.ev("onda", AGENTE, faixa="musica", **tl["ondas"]["musica"])
 
     ctx.tarefa(AGENTE, "Medindo o volume da voz")
-    lufs = medir_lufs(tl["fontes"]["principal"]["caminho"]) if tl["fontes"]["principal"]["tem_audio"] else None
+    fonte = tl["fontes"]["principal"]
+    lufs = medir_lufs(fonte["caminho"], fonte.get("inicio", 0.0), fonte["duracao"]) if fonte["tem_audio"] else None
     tl["audio"]["voz_lufs"] = lufs
 
     # a música abaixa em cada trecho de fala (no tempo do vídeo final)

@@ -402,7 +402,7 @@ def _nivelar(cama):
     _multiplicar(cama, 10 ** (ajuste / 20), SR // 10)
 
 
-TETO = 10 ** (-2.0 / 20)         # nada passa disto: sobra folga para o AAC não estourar
+TETO = 10 ** (-3.0 / 20)         # nada passa disto: o AAC e a volta para analógico somam até 2,5 dB no pico
 MS = SR // 1000
 
 

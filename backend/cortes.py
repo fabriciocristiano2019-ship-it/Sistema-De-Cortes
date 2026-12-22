@@ -2,16 +2,16 @@
 
 A.I.D.A. ouve o vídeo inteiro uma vez (Whisper, ou a legenda .srt ao lado),
 dá nota a cada trecho possível do tamanho pedido e fica com os N melhores,
-sem sobrepor. O que mais pesa é a AÇÃO (pedido do dono): o som do jogo agitado
-(tiro, explosão, motor, briga) e as palavras de ação na fala. Cada trecho é recortado para ``data/<projeto>/cortes/`` com a sua
-parte da transcrição, e depois passa pelo pipeline inteiro como um vídeo
-próprio: os agentes editam um corte de cada vez, na frente do dono.
+sem sobrepor. Cada trecho guarda onde começa e termina no arquivo original, com a sua
+parte da transcrição, e passa pelo pipeline inteiro como um vídeo próprio: os agentes
+editam um corte de cada vez, na frente do dono. Nada é recortado antes: o render lê
+direto do original, uma codificação só.
 
 A nota é local (sem chave de API). O que mais pesa é a AÇÃO (pedido do dono): o som do jogo
 agitado (tiro, explosão, motor, batida, briga) e as palavras de ação na fala (tiro, mata, foge,
 polícia, carro, kkk…). Depois vêm a fala corrida, um começo que puxa e um final que fecha a frase.
 """
-from . import editor, ffmpeg, texto, timeline
+from . import editor, ffmpeg, texto, timeline, transcricao
 from .pipeline import s1_audio
 
 AGENTE = "aida"
@@ -217,10 +217,11 @@ def _por_acao(mapa, n, alvo, total):
     return sorted(out, key=lambda e: e["ini"])
 
 
-def escolher(palavras, n, alvo, total, silencio_min=0.35, respiro=0.10, acao=None):
+def escolher(palavras, n, alvo, total, silencio_min=0.35, respiro=0.10, acao=None, janelas=None):
     """As N melhores janelas, sem sobrepor, que duram cerca de ``alvo`` segundos DEPOIS da edição.
 
     ``acao`` é o mapa de ação por segundo (``mapa_de_acao``): pesa mais que tudo na nota.
+    ``janelas`` são as partes do vídeo que foram ouvidas: um corte nunca pula de uma para outra.
     Devolve [{ini, fim, nota, titulo, texto, motivos}] na ordem do vídeo.
     Sem palavras, usa só o som (as partes com mais ação); sem nada, divide em partes iguais.
     """
@@ -239,16 +240,21 @@ def escolher(palavras, n, alvo, total, silencio_min=0.35, respiro=0.10, acao=Non
     def editado(i, j):
         return ed.segundos(fr[i]["palavras"][0]["idx"], fr[j]["palavras"][-1]["idx"])
 
+    def parte(f):
+        return next((k for k, (a, b) in enumerate(janelas or []) if a - 1 <= f["i"] <= b + 1), 0)
+
+    partes = [parte(f) for f in fr]
+    ultima = [len(fr) - 1] * len(fr)                          # última frase da mesma parte
+    for k in range(len(fr) - 2, -1, -1):
+        ultima[k] = ultima[k + 1] if partes[k] == partes[k + 1] else k
     total_editado = editado(0, len(fr) - 1)
     candidatos = []
     for i in range(len(fr)):
         j = i
-        while j < len(fr) and editado(i, j) < alvo * 0.97:     # cresce até o tempo pedido, já editado
+        while j < ultima[i] and editado(i, j) < alvo * 0.97:   # cresce até o tempo pedido, já editado
             j += 1
-        if j >= len(fr):
-            j = len(fr) - 1
-            if editado(i, j) < min(alvo * 0.9, total_editado * 0.9):
-                break                                       # perto do fim não sobra fala: corte curto não serve
+        if editado(i, j) < min(alvo * 0.9, total_editado * 0.9):
+            continue                                        # perto do fim não sobra fala: corte curto não serve
         if editado(i, j) > alvo * 1.25:                     # uma frase longa demais: pula este começo
             continue
         fs = fr[i:j + 1]
@@ -289,13 +295,18 @@ def preparar(ctx, n, alvo):
     ctx.log(f"Modo cortes: {n} vídeos de ~{alvo:.0f} s a partir de {entrada.name} ({_mmss(info['duracao'])}).",
             agente=AGENTE)
 
+    if p.get("releitura", True) and transcricao.baixar_por_tras():
+        ctx.log("Baixando por trás o modelo que deixa a legenda mais certa (~1,6 GB, só uma vez). Os cortes não esperam por ele.",
+                agente=AGENTE)
+
     # 1. ouvir o vídeo inteiro uma vez
-    palavras, acao = [], []
+    palavras, acao, janelas = [], [], None
+    ritmo = (float(p.get("silencio_min", 0.35)), float(p.get("respiro", 0.10)))
     srt = next((entrada.with_suffix(s) for s in (".srt", ".vtt") if entrada.with_suffix(s).exists()), None)
     ctx.cartao(AGENTE, "transcricao", "Ouvindo o vídeo longo")
     wav = ctx.caminho("audio16k_longo.wav")
     if info["tem_audio"]:
-        ffmpeg.rodar(["-i", entrada, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav])
+        ffmpeg.extrair_som(entrada, wav, 16000, 1)
         ctx.tarefa(AGENTE, "Procurando as partes de ação (tiro, luta, carro, fuga)")
         acao = mapa_de_acao(wav)
         if acao:
@@ -307,8 +318,15 @@ def preparar(ctx, n, alvo):
         ctx.log(f"Usando a legenda {srt.name}.", agente=AGENTE)
     elif info["tem_audio"]:
         try:
-            palavras, idioma = s1_audio._whisper(ctx, wav, p.get("idioma"))
-            p["idioma"] = idioma or p.get("idioma")
+            for folga in (5.0, 15.0, 1e9):                   # ouve onde tem ação; se não render todos, ouve mais
+                janelas = transcricao.janelas_para_ouvir(acao, n, alvo, info["duracao"], folga)
+                ouvir_s = sum(b - a for a, b in janelas)
+                if ouvir_s < info["duracao"] * 0.95:
+                    ctx.log(f"Vou ouvir só as partes com mais ação: {_mmss(ouvir_s)} de {_mmss(info['duracao'])}.", "ok", AGENTE)
+                palavras, idioma = s1_audio._whisper(ctx, wav, p.get("idioma"), entrada, janelas)
+                p["idioma"] = idioma or p.get("idioma")
+                if ouvir_s >= info["duracao"] * 0.95 or len(escolher(palavras, n, alvo, info["duracao"], *ritmo, acao, janelas)) >= n:
+                    break
         except ImportError:
             ctx.log("Sem o faster-whisper, a A.I.D.A. não consegue ouvir as falas: vou dividir o vídeo em partes iguais.",
                     "aviso", AGENTE)
@@ -317,32 +335,29 @@ def preparar(ctx, n, alvo):
 
     # 2. escolher os momentos
     ctx.tarefa(AGENTE, "Escolhendo os melhores momentos")
-    escolhidos = escolher(palavras, n, alvo, info["duracao"], float(p.get("silencio_min", 0.35)),
-                          float(p.get("respiro", 0.10)), acao)
+    escolhidos = escolher(palavras, n, alvo, info["duracao"], *ritmo, acao, janelas)
     if len(escolhidos) < n:
         ctx.log(f"O vídeo só rende {len(escolhidos)} corte(s) de ~{alvo:.0f} s sem repetir trecho.", "aviso", AGENTE)
     ctx.cartao(AGENTE, "cortes", "Melhores momentos")
     pasta = ctx.caminho("cortes", "x").parent
+    for velho in pasta.glob("corte_*.mp4"):               # versões antigas guardavam uma cópia pesada de cada corte
+        velho.unlink(missing_ok=True)
     planos = []
     for k, e in enumerate(escolhidos, 1):
         ctx.checar()
         ini = max(0.0, e["ini"] - FOLGA)
         fim = min(info["duracao"], e["fim"] + FOLGA)
-        arquivo = pasta / f"corte_{k}.mp4"
-        ctx.tarefa(AGENTE, f"Recortando o corte {k} ({_mmss(ini)}–{_mmss(fim)})")
-        ffmpeg.rodar(["-ss", f"{ini:.3f}", "-i", entrada, "-t", f"{fim - ini:.3f}",
-                      "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p",
-                      "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", arquivo])
+        ctx.tarefa(AGENTE, f"Separando o corte {k} ({_mmss(ini)}–{_mmss(fim)})")
         trecho = [{"p": w["p"], "i": round(w["i"] - ini, 3), "f": round(w["f"] - ini, 3)}
                   for w in palavras if w["i"] >= ini - 0.01 and w["f"] <= fim + 0.01]
-        transcricao = pasta / f"corte_{k}.json"
-        timeline.salvar_json(transcricao, {"palavras": trecho, "idioma": p.get("idioma") or "pt",
+        falas = pasta / f"corte_{k}.json"
+        timeline.salvar_json(falas, {"palavras": trecho, "idioma": p.get("idioma") or "pt",
                                            "origem": f"transcrição do vídeo longo ({_mmss(ini)}–{_mmss(fim)})"})
         thumb = pasta / f"corte_{k}.jpg"
-        ffmpeg.extrair_quadro(arquivo, min(1.5, (fim - ini) / 3), thumb, 360)
+        ffmpeg.extrair_quadro(entrada, ini + min(1.5, (fim - ini) / 3), thumb, 360, exato=False)
         plano = {"n": k, "ini": round(ini, 2), "fim": round(fim, 2), "titulo": e["titulo"], "nota": e["nota"],
                  "texto": e["texto"], "motivos": e["motivos"], "thumb": ctx.url(thumb),
-                 "arquivo": str(arquivo), "transcricao": str(transcricao),
+                 "arquivo": str(entrada), "trecho": [round(ini, 3), round(fim, 3)], "transcricao": str(falas),
                  "acao": acao[int(ini):int(fim) + 2], "acao_inicio": round(int(ini) - ini, 3)}
         planos.append(plano)
         ctx.item(AGENTE, "cortes", id=f"corte{k}", label=f"Corte {k} · {e['titulo']}", thumb=plano["thumb"],
@@ -359,6 +374,7 @@ def sub_projeto(projeto, plano, pasta_saida=None):
     sub = {**projeto, "estilo": dict(projeto.get("estilo", {})), "audio": dict(projeto.get("audio", {}))}
     sub["nome"] = f"{projeto['nome']} · corte {plano['n']}"
     sub["entrada"] = plano["arquivo"]
+    sub["trecho"] = plano.get("trecho")                              # onde o corte começa e termina no original
     sub["transcricao"] = plano["transcricao"]
     sub["n_corte"] = plano["n"]                                      # cortes do mesmo vídeo ganham ganchos diferentes
     sub["pasta_saida"] = pasta_saida or projeto.get("pasta_saida")   # os cortes da rodada ficam juntos

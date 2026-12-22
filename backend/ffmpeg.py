@@ -115,7 +115,7 @@ def info(caminho):
         raise FFmpegError(f"Não consegui ler o arquivo {os.path.basename(str(caminho))}.")
     dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
     largura = altura = 0
-    fps = 30.0
+    fps, codec = 30.0, ""
     tem_video = False
     for linha in txt.splitlines():
         if "Video:" in linha and "Stream #" in linha and not tem_video:
@@ -123,6 +123,7 @@ def info(caminho):
             if mv and "attached pic" not in linha:
                 largura, altura = int(mv.group(1)), int(mv.group(2))
                 tem_video = True
+                codec = linha.split("Video:", 1)[1].split()[0].strip(",").lower()
                 mf = _RE_FPS.search(linha)
                 if mf:
                     fps = float(mf.group(1))
@@ -137,6 +138,7 @@ def info(caminho):
         "altura": altura,
         "fps": round(fps, 3) if fps else 30.0,
         "tem_video": tem_video,
+        "codec": codec,
         "tem_audio": "Audio:" in txt,
     }
 
@@ -155,8 +157,8 @@ def extrair_som(entrada, destino, sr=16000, canais=1, ini=0.0, dur=None, repetir
     return destino
 
 
-def extrair_quadro(video, segundo, destino, largura=320):
-    """Uma miniatura JPEG no ``segundo``."""
-    rodar(["-ss", f"{max(0.0, segundo):.2f}", "-i", video, "-frames:v", "1",
-           "-vf", f"scale={largura}:-2", "-q:v", "4", destino])
+def extrair_quadro(video, segundo, destino, largura=320, exato=True):
+    """Uma miniatura JPEG no ``segundo``. ``exato=False`` pega o quadro inteiro mais perto antes dele: na hora."""
+    rodar([*([] if exato else ["-threads", "1", "-noaccurate_seek"]), "-ss", f"{max(0.0, segundo):.2f}", "-i", video, "-frames:v", "1",
+           "-vf", f"setpts=0,scale={largura}:-2", "-q:v", "4", destino])
     return destino

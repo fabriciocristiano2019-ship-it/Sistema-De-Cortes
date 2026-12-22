@@ -33,6 +33,7 @@ PROJETO_PADRAO = {
     "cortar_silencios": True,
     "silencio_min": 0.35,          # pausas maiores que isto são cortadas (ritmo de short)
     "cortes": {"quantidade": 1, "duracao": 45},   # >1: a A.I.D.A. tira essa quantidade de vídeos curtos de um vídeo longo
+    "releitura": True,             # ouve cada corte de novo com um modelo mais preciso (transcricao.py)
     "respiro": 0.10,               # folga mantida em volta da fala
     "estilo": {
         "legenda": "bloco",        # bloco | impacto | neon | limpo
