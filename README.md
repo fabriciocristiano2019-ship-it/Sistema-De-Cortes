@@ -7,7 +7,8 @@ você joga um vídeo bruto e vê os agentes trabalhando. Eles:
 - cortam os silêncios com a tesoura;
 - separam o roteiro por assunto;
 - pegam cada cena da pasta de cenas de apoio e arrastam para a linha do tempo;
-- colocam legendas, selos, trilha e efeitos;
+- colocam legendas, o gancho na tela, trilha e efeitos sonoros;
+- pesquisam o que está em alta e escrevem título, descrição e hashtags;
 - renderizam o .mp4 contando quadro a quadro.
 
 Roda no seu computador, aberto pelo Claude Code ou com dois cliques. Não precisa de GitHub, Docker nem administrador.
@@ -21,7 +22,7 @@ Roda no seu computador, aberto pelo Claude Code ou com dois cliques. Não precis
 - **Desinstalar:** dois cliques em **`desinstalar.bat`**, ou "Desinstalar Sistema de Cortes" no Menu Iniciar, ou em Configurações > Aplicativos. Ele:
   - fecha o sistema se estiver aberto;
   - oferece guardar os seus vídeos (prontos e enviados) em **Vídeos\Sistema de Cortes**;
-  - apaga os atalhos, o registro em Aplicativos, o modelo de transcrição baixado e o cache do earshot;
+  - apaga os atalhos, o registro em Aplicativos, os modelos de transcrição baixados e o cache do earshot;
   - se foi ele que instalou o Python, pergunta se quer tirar o Python também;
   - por último, apaga a pasta inteira do sistema.
 
@@ -96,27 +97,42 @@ exemplo), basta subir o vídeo (**Novo vídeo** ou arrastar para a prévia). Abr
 Clique em **Começar**. As mesmas opções ficam no painel **Vídeo longo → cortes**, à direita, para
 editar de novo o vídeo que já está no sistema.
 
-1. A **A.I.D.A.** ouve o vídeo inteiro uma vez (Whisper).
-2. Ela dá nota a cada trecho e escolhe os melhores, sem repetir trecho. A nota considera fala corrida, palavras fortes, os assuntos que mais aparecem, um começo que prende (pergunta, número, "você") e um final que fecha a frase.
-3. Cada corte passa por todas as etapas, um de cada vez, na sua frente.
-4. Os vídeos ficam em `output/` (`nome-corte-1_…mp4`, `nome-corte-2_…mp4`…). A lista no painel tem o link de cada um.
+1. A **A.I.D.A.** ouve o som do jogo inteiro e marca onde tem ação (tiro, explosão, motor, briga). O Whisper transcreve só essas partes.
+2. Ela dá nota a cada trecho e escolhe os melhores, sem repetir trecho. Pesam a ação, a fala corrida, as palavras fortes, um começo que prende e um final que fecha a frase.
+3. Cada corte passa por todas as etapas, um de cada vez, na sua frente. O tiroteio sem fala fica no corte; só sai o silêncio de verdade.
+4. Cada corte ganha a pasta `output/<vídeo>_<data>/Corte NN/`, com o vídeo e o `.txt` para postar. A **Biblioteca** mostra todos.
 
 No terminal: `python iniciar.py --cortes 3 --duracao 45`.
 
-Num vídeo longo, a parte demorada é ouvir o vídeo todo (transcrição). No modelo `small`, em CPU,
-uma hora de vídeo leva em torno de 10 a 30 minutos, dependendo do PC. Uma placa NVIDIA
-(`WHISPER_DEVICE=cuda`) deixa bem mais rápido. Depois disso, cada corte leva cerca de 1 a 2 minutos.
+O que deixa rápido:
+
+- cada corte é codificado uma vez só, direto do vídeo original;
+- se o PC tem placa NVIDIA, Intel ou AMD, ela codifica o vídeo. O sistema testa a placa antes e, se ela falhar, usa o processador;
+- o que já foi transcrito fica guardado: tirar mais cortes do mesmo vídeo não ouve tudo de novo;
+- com placa NVIDIA, `WHISPER_DEVICE=cuda` no `.env` acelera a transcrição.
 
 ## Configurações e tela cheia
 
 O botão de engrenagem, no topo, abre as **Configurações**:
 
-- **Áudio:** volume da prévia e volume final do vídeo (-14 LUFS para YouTube, TikTok e Reels; -16 para podcast; -11 bem alto).
+- **Áudio:** volume da prévia e volume final do vídeo (-14 LUFS para YouTube, TikTok e Reels; -16 para podcast; -11 bem alto), força dos efeitos (fortes, médios, leves ou desligado) e bip no palavrão.
 - **Tela:** tela cheia, luzes RGB (ligadas, suaves ou desligadas), tamanho da tela (90 a 125%) e velocidade das animações.
-- **Edição:** idioma dos vídeos e precisão da transcrição (rápida, melhor ou máxima).
+- **Edição:** idioma dos vídeos, precisão da transcrição, segunda leitura de cada corte (legenda mais certa) e pesquisa do que está em alta.
 - **Pastas:** abre, no seu PC, a pasta dos vídeos prontos, a de entrada, a de cenas de apoio e a de trilhas.
 
 A tela cheia também liga e desliga com o botão ao lado da engrenagem ou com a tecla **F**.
+
+## Tendências (G.R.I.O.T.)
+
+O **G.R.I.O.T.** pesquisa o que as pessoas estão digitando no YouTube do Brasil sobre o jogo e transforma em título, descrição e hashtags.
+
+- **Sozinho:** ele pesquisa no começo da edição, sem ninguém esperar. Se uma busca em alta combina com o que é falado no corte, ela entra no título: `GTA 6 GAMEPLAY: FUGA DA POLÍCIA SEM FREIO 🔥 #gta6 #shorts`. Nenhum título se repete.
+- **No botão Tendências:** os temas em alta com texto pronto para cada rede, títulos por tipo de momento, hashtags e, se você colar o link, os vídeos do seu canal que mais renderam.
+- **O que ele nunca usa:** palavrão, nome de outro criador, vazamento, pirataria e tema que não aparece no corte. O [YouTube pode remover vídeo com hashtag enganosa](https://support.google.com/youtube/answer/6390658?hl=pt-BR).
+- **Privacidade:** só o nome do jogo (e o link do canal, se você colar) sai do computador. Dá para desligar em Configurações > Edição.
+- **Opcional:** uma chave grátis do YouTube em `YOUTUBE_API_KEY`, no `.env`, mostra também os Shorts mais vistos da semana e quais vídeos do canal estão com restrição de idade.
+
+Título e hashtag não resolvem **restrição de idade**: vídeo restrito não aparece para menor de 18 nem para quem está sem conta ([regra do YouTube](https://support.google.com/youtube/answer/2802167?hl=pt-BR)). Confira no YouTube Studio, em Conteúdo, com o filtro Restrição de idade.
 
 ## Cérebro do sistema
 
@@ -135,7 +151,9 @@ O sistema edita seguindo as regras de um editor de shorts (`backend/editor.py`):
 - **Gancho nos 3 primeiros segundos:** a saudação do começo ("E aí pessoal, tudo bem?") sai e o vídeo abre direto no conteúdo.
 - **Sem vícios de fala:** "hum", "ahn", "éé" e pausas acima de 0,35 s viram corte seco.
 - **Ritmo:** zoom alternado em cada corte seco (esconde o pulo da imagem), zoom em cada assunto novo, cenas de apoio e selos. Nenhum trecho fica mais de 4,5 s sem mudar a imagem.
-- **Legenda curta:** poucas palavras por vez, em maiúsculas, com a palavra falada acesa.
+- **Gancho escrito:** em corte de live, a frase do título aparece nos primeiros 2,6 s, logo abaixo da webcam.
+- **Legenda curta:** poucas palavras por vez, em maiúsculas, com a palavra falada acesa. O bloco não termina em "de", "que" ou "o" e fica pelo menos meio segundo na tela.
+- **Palavrão:** bip na voz e `P***` na legenda.
 - **Duração de short:** o ideal é até 60 s.
 - **Final fechado:** o vídeo termina numa frase completa.
 - **Áudio:** voz na frente, trilha baixa que abaixa na fala, -14 LUFS.
@@ -151,9 +169,14 @@ Copie `.env.example` para `.env`. Nada é obrigatório.
 - `WHISPER_MODEL`: `small` por padrão. `medium` ou `large-v3` são melhores, porém mais lentos.
 - `TRILHA=openverse:lofi chill beat`: busca uma trilha aberta no [Openverse](https://openverse.org) e grava os créditos num `.txt` ao lado do vídeo.
 
+- `CODIFICADOR`: `auto` por padrão (usa a placa de vídeo se ela passar no teste). `cpu` desliga a placa.
+- `YOUTUBE_API_KEY` e `TENDENCIAS`: veja [Tendências](#tendências-griot).
+
 ## Som
 
-Os efeitos (whoosh na troca de cena, pop nos selos, impacto no carimbo, riser antes da chamada final) vêm do **earshot**. Ele faz sons realistas por código, sem internet. Sem o earshot, o sistema usa os sons próprios.
+A VISION coloca de 12 a 20 efeitos por minuto (`backend/sonoplastia.py`): impacto na abertura, passada em cada zoom, subida de tensão e impacto no auge da ação, estalo na palavra forte. O volume de cada um acompanha o som do jogo naquele instante, e o jogo abaixa por um momento na batida. Os efeitos aparecem na linha do tempo e tocam na prévia.
+
+Os sons são feitos por código, sem internet (`backend/sintese.py`). Com `python iniciar.py --com-som-real`, o sistema instala também o **earshot**, para criar outros sons pelo Claude Code.
 
 As skills de áudio para o Claude Code estão em `.claude/skills`: `earshot`, `real-sound` e `sfx-sync`. Veja `.claude/skills/LEIA-ME.md`.
 
@@ -165,16 +188,17 @@ Cada projeto tem uma pasta `data/<projeto>/` com:
 - `events.jsonl`: tudo o que os agentes fizeram, usado pelo "Rever a edição";
 - a mídia de trabalho.
 
-O exemplo completo está em `docs/timeline.exemplo.json`. O resumo:
+Um exemplo (com as listas compridas encurtadas) está em `docs/timeline.exemplo.json`. O resumo:
 
 ```text
 projeto       nome, largura 1080, altura 1920, fps 30, duracao (s do vídeo final)
-fontes        principal (o bruto), broll[], musica, sfx
+fontes        principal (o original; inicio = segundo em que o corte começa nele), broll[], musica
 transcricao   palavras[{p, i, f}] no tempo do bruto, regioes_fala
 roteiro       titulo (abertura), secoes[{id, titulo, inicio, fim, palavras_chave, enfase}]
 cortes        [[ini, fim], ...] trechos do bruto que ficam (o resto era silêncio)
 faixas        cenas | apresentador | legendas | destaques | audio  → clipes[{id, inicio, fim, ...}]
-estilo, audio ajustes do painel da direita
+estilo, audio ajustes do painel da direita (audio.bips = [[ini, fim], ...] dos palavrões)
+postagem      titulo, gancho, instagram, youtube, tiktok, hashtags
 conferencia   as checagens antes do render
 ```
 
@@ -188,7 +212,14 @@ A API é usada pelo Claude Code quando você pede uma mudança no chat. Com o ca
 backend/            servidor (FastAPI) e etapas
   pipeline/         s1_audio … s7_render: uma etapa por arquivo, um agente cada
   graficos.py       legendas, selos, carimbos e título (Pillow)
-  efeitos.py        earshot, Openverse, síntese
+  cortes.py         A.I.D.A.: escolhe os trechos do vídeo longo
+  transcricao.py    Whisper em lote, só onde interessa, guardando o que já ouviu
+  codificador.py    placa de vídeo ou processador
+  sonoplastia.py    onde entra cada efeito sonoro, mixagem e volume final
+  censura.py        bip e *** no palavrão
+  postagem.py       título, descrições e hashtags
+  tendencias.py     G.R.I.O.T.: o que está em alta
+  efeitos.py        earshot (opcional) e Openverse
   demo.py           mídia da demonstração
 web/                a interface: HTML, CSS e JS puro, sem build
 input/  output/  data/
@@ -209,4 +240,4 @@ No Windows, troque `.venv/bin/python` por `.venv\Scripts\python`.
 - **"Python não encontrado"**: instale pelo python.org com *Add to PATH* marcado e abra o terminal de novo.
 - **A primeira transcrição demora**: é o download do modelo do Whisper (cerca de 460 MB no `small`). Depois fica no cache.
 - **Porta ocupada**: `python iniciar.py --porta 3011`.
-- **Vídeo de celular (HEVC/.mov) não aparece na prévia**: o render funciona normalmente. Só o navegador não toca HEVC. Converta para H.264 ou veja o resultado em "Ver render final".
+- **Vídeo de celular (HEVC/.mov) na prévia**: o navegador não toca HEVC, então o sistema faz uma cópia leve só para a prévia (cortes de até 15 minutos). O vídeo final sai do original.

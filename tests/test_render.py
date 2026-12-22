@@ -169,3 +169,26 @@ def test_o_som_do_trecho_tem_o_tamanho_certo(original, tmp_path):
     arq = ffmpeg.extrair_som(original, tmp_path / "t.wav", 16000, 1, 3.25, 4.0)
     with wave.open(str(arq)) as w:
         assert abs(w.getnframes() / w.getframerate() - 4.0) < 0.05
+
+
+def test_o_som_gravado_no_video_nao_estala(tmp_path):
+    """No modo padrão do AAC, as batidas fortes viravam estalos acima de 0 dB no vídeo pronto."""
+    sr, dur = 48000, 12
+    rnd = np.random.default_rng(3)
+    x = rnd.normal(0, 0.05, (sr * dur, 2))
+    for k in range(2, dur):                                                       # tiros, impactos e um bip, até −3 dB
+        n = int(sr * 0.35)
+        golpe = np.repeat(rnd.normal(0, 1, (n, 1)), 2, axis=1) * np.exp(-np.arange(n) / (sr * 0.03))[:, None]
+        golpe += (np.sin(2 * np.pi * 55 * np.arange(n) / sr) * np.exp(-np.arange(n) / (sr * 0.1)))[:, None]
+        x[k * sr:k * sr + n] += golpe
+    x[sr:sr + sr // 2] = np.sin(2 * np.pi * 1000 * np.arange(sr // 2) / sr)[:, None] * 0.5
+    x = (x * 0.708 / np.abs(x).max()).astype(np.float32)
+    wav, m4a = tmp_path / "a.wav", tmp_path / "a.m4a"
+    with wave.open(str(wav), "wb") as w:
+        w.setnchannels(2), w.setsampwidth(2), w.setframerate(sr)
+        w.writeframes((x * 32767).astype("<i2").tobytes())
+    ffmpeg.rodar(["-i", wav, *s7_render.SOM_FINAL, m4a])
+    cru = subprocess.run([ffmpeg.binario(), "-v", "error", "-i", str(m4a), "-f", "f32le", "-ac", "2", "-"], capture_output=True, check=True).stdout
+    y = np.frombuffer(cru, np.float32).reshape(-1, 2)[:len(x)]
+    assert np.abs(y).max() < 0.95                                                 # nunca passa de 0 dB
+    assert np.abs(y - x[:len(y)]).max() < 0.25                                    # no modo padrão passa de 0,35

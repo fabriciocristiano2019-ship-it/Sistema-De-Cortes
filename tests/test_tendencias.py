@@ -315,6 +315,23 @@ def test_palavra_comum_so_decide_quando_nao_tem_outra():
     assert postagem.qual_situacao("bom dia") == "geral"
 
 
+@pytest.mark.parametrize("fala, agitado, certa", [
+    ("olha quanto dinheiro tem aqui", True, "dinheiro"),                         # falar em dinheiro não é assalto
+    ("senta no banco aí", True, "agito"),
+    ("vamos roubar o cofre pega o dinheiro é um milhão", False, "assalto"),
+    ("agora vou guardar o carro na garagem", False, "geral"),                    # carro parado não é corrida
+    ("acelera o carro bateu", False, "corrida"),
+    ("vou comprar uma arma", False, "geral"),                                    # loja de armas não é tiroteio
+    ("pega a arma", True, "tiro"),
+])
+def test_o_gancho_nao_promete_o_que_nao_tem_no_corte(fala, agitado, certa):
+    assert postagem.qual_situacao(fala, agitado) == certa
+    for k in range(1, 30):
+        t = postagem.gerar(_tl(fala), {"jogo": "GTA 6", "n_corte": k, "acao": {"mapa": [0.9 if agitado else 0.1] * 5}})
+        if certa != "assalto":
+            assert "ASSALTO" not in t["titulo"] and "#assalto" not in t["texto"]
+
+
 def test_titulo_nao_repete_o_que_ja_esta_na_biblioteca(ligado, monkeypatch):
     monkeypatch.setattr(config, "RAIZ", ligado)
     monkeypatch.setattr(config, "OUTPUT", ligado / "output")

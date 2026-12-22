@@ -163,7 +163,7 @@ def test_demonstracao_renderiza_um_video_vertical_de_verdade(tmp_path, monkeypat
     r = subprocess.run([sys.executable, "-m", "backend", "--demo", "--headless"], cwd=RAIZ, capture_output=True,
                        text=True, timeout=900)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
-    saida = sorted(config.OUTPUT.glob("demonstracao-a-ia-edita-em-minutos_*.mp4"))[-1]
+    saida = max(config.OUTPUT.glob("demonstracao-*/**/*.mp4"), key=lambda v: v.stat().st_mtime)
     info = __import__("backend.ffmpeg", fromlist=["info"]).info(saida)
     assert (info["largura"], info["altura"], info["fps"]) == (1080, 1920, 30.0) and info["tem_audio"]
     from backend.pipeline.s4_trilha import medir_lufs
@@ -434,7 +434,7 @@ def test_cortes_vao_para_as_partes_de_acao(tmp_path):
 def test_caminho_do_video_nunca_passa_do_limite_do_windows(tmp_path, monkeypatch):
     """No PC do dono o render falhava no fim: pasta em Downloads + títulos compridos > 260 caracteres."""
     from backend import entrega
-    funda = tmp_path / "Users" / "Fabricio.Francisco" / "Downloads" / "Sistema-De-Cortes-main" / "Sistema-De-Cortes-main" / "output"
+    funda = tmp_path / "Users" / "Nome.Do.Usuario.PC" / "Downloads" / "Sistema-De-Cortes-main" / "Sistema-De-Cortes-main" / "output"
     monkeypatch.setattr(config, "OUTPUT", funda)
     post = {"titulo": "GTA 6 GAMEPLAY: NÃO ACREDITEI NO QUE ACONTECEU NESSA FUGA DA POLÍCIA COM CINCO ESTRELAS 😱 #gta6 #shorts"}
     proj = {"nome": "GTA 6 A RPG escondida e o LABORATÓRIO no fundo do mar (2K 60) parte 6 · corte 3", "n_corte": 3,

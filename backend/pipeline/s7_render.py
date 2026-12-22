@@ -22,6 +22,11 @@ from ..estilos import CORES, LAYOUT
 AGENTE = "herbie"
 W, H, FPS = config.LARGURA, config.ALTURA, config.FPS
 
+# o AAC do FFmpeg no modo padrão, a 192k, solta estalos nas batidas fortes (medido: até +2 dB num som que ia só até −3 dB).
+# Assim, sem os atalhos dele (ruído inventado, estéreo por intensidade e previsão no tempo), não estala e fica bem mais
+# perto do original. Custa cerca de 1 MB por minuto.
+SOM_FINAL = ["-c:a", "aac", "-aac_coder", "fast", "-aac_pns", "0", "-aac_is", "0", "-aac_tns", "0", "-b:a", "320k"]
+
 
 def q(t):
     return round(round(float(t) * FPS) / FPS, 4)
@@ -378,7 +383,7 @@ def compor(ctx, tl, sobreposicoes, som, saida):
     def codificar(placa):
         _rodar_grafo(ctx, entradas, roteiro,
                      ["-map", "[vout]", "-map", f"{n}:a", *codificador.opcoes(placa, qualidade), "-r", str(FPS),
-                      "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-t", f"{dur:.3f}", saida],
+                      *SOM_FINAL, "-ar", "48000", "-movflags", "+faststart", "-t", f"{dur:.3f}", saida],
                      quadros, "Renderizando")
 
     placa = codificador.escolher()

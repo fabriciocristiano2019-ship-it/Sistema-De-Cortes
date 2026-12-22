@@ -56,6 +56,7 @@ curl -s -X PATCH localhost:3010/api/ajustes -H "Content-Type: application/json" 
 curl -s -X POST localhost:3010/api/render -H "Content-Type: application/json" -d '{"qualidade":"alta"}'
 curl -s -X POST localhost:3010/api/rodar -H "Content-Type: application/json" \
   -d '{"cortes":{"quantidade":3,"duracao":45}}'           # vídeo longo -> 3 shorts (A.I.D.A.)
+curl -s "localhost:3010/api/tendencias?jogo=GTA%206"      # a última pesquisa do G.R.I.O.T.
 curl -s localhost:3010/api/grafo                         # o cérebro do sistema (CodeGraph) da aba "Cérebro"
 ```
 
@@ -68,12 +69,13 @@ Formato do short (`backend/webcam.py`): vídeo de live (deitado, com webcam num 
 a webcam em cima, recortada exatamente na borda dela (sem o fundo em volta), e a tela embaixo.
 Pessoa falando de perto fica "cheio" (9:16 seguindo o rosto). Cena de apoio só entra se houver
 arquivo em `input/broll` (nada de cena gerada com letras grandes) e os selos com palavras soltas
-ficam desligados (`estilo.selos`).
+ficam desligados (`estilo.selos`). A prévia toca o arquivo original a partir de `fonte.deslocamento`, com um `<video>` só: a
+webcam é desenhada num canvas.
 
 Texto para postar (`backend/postagem.py`): título no formato "GTA 6 GAMEPLAY: gancho 😱 #gta6 #shorts" (até
 100 caracteres; o jogo vem do campo "Nome do jogo" da janela Novo vídeo, ou do nome do arquivo/fala), gancho
 pelo momento do corte, três descrições (Instagram, YouTube e TikTok, cada uma com no máximo 100 caracteres e
-pelo menos 4 hashtags) com o jogo (modelo do .env, ou regras locais sem modelo). Fica no .txt ao lado do vídeo
+de 4 a 5 hashtags) com o jogo (modelo do .env, ou regras locais sem modelo). Fica no .txt ao lado do vídeo
 e aparece na tela com "Copiar título", "Copiar Instagram", "Copiar YouTube" e "Copiar TikTok".
 Biblioteca (`backend/biblioteca.py`, `web/js/biblioteca.js`): botão no topo com todos os vídeos de output/
 para assistir, baixar, copiar título e descrições e abrir a pasta. Abas Para revisar → Aprovados → Publicados
@@ -81,6 +83,25 @@ para assistir, baixar, copiar título e descrições e abrir a pasta. Abas Para 
 Entrega (`backend/entrega.py`): cada corte ganha uma pasta `output/<vídeo>_<data>/Corte NN/` (curta: o caminho
 inteiro fica abaixo de 240 caracteres, o limite do Windows é 260) com só
 dois arquivos, os dois com o título no nome: o vídeo (legenda gravada na imagem) e o .txt para postar.
+
+Efeitos sonoros (`backend/sonoplastia.py`): `planejar` cria os blocos `tipo: "efeito"` na faixa `audio` no fim da etapa 6
+(12 a 20 por minuto, nunca menos de 2,2 s entre dois) e `montar` faz a mistura (o efeito acompanha o volume do jogo no
+instante, o jogo abaixa na batida, −14 LUFS com ganho fixo e limitador, sem `loudnorm`). O vídeo grava o som com
+`s7_render.SOM_FINAL`: não voltar ao AAC padrão do FFmpeg, que estala nas batidas. Força em `audio.efeitos_forca`:
+`fortes` (escolha do dono), `medios`, `leves`, `desligado`. Palavrão (`backend/censura.py`): bip na voz e `P***` na legenda.
+Gancho escrito de 0 a 2,6 s nos cortes de live (`tipo: "gancho"` em `destaques`), sempre abaixo da webcam e longe da legenda.
+
+Velocidade: o corte é só um trecho `[ini, fim]` do vídeo original (`projeto["trecho"]`, `fonte["inicio"]`); todas as etapas
+trabalham no tempo do trecho e só o acesso ao arquivo soma o início. **Uma codificação só** (`s7_render.compor`): não voltar a
+gravar `corte_N.mp4` nem `bruto_cortado`. Placa de vídeo em `backend/codificador.py` (testa a imagem, volta para o x264).
+Transcrição em `backend/transcricao.py`: em lote, só nas partes com ação, guardada em `data/_transcricoes/` pela assinatura do
+conteúdo; cada corte é ouvido de novo com o `large-v3-turbo` (`releitura`). Ação sem fala fica no corte (`cortes.pausas_com_acao`).
+
+G.R.I.O.T. (`backend/tendencias.py`, `web/js/tendencias.js`): pesquisa o que procuram do jogo (sugestões do YouTube, Trends, feed
+do canal; tudo grátis) e guarda 12 h em `data/_tendencias/`. Só endereços de `ENDERECOS`, só o nome do jogo sai do PC, nunca
+segura um corte. A busca só vira título se for feita de palavras do `VOCABULARIO` e combinar com a fala do corte
+(`postagem.temas_do_corte`). Títulos nunca se repetem (`postagem.titulos_usados` lê a Biblioteca).
+O gancho não promete o que não tem no corte: palavra solta (`postagem.SOLTAS`: carro, arma) só decide se o som está agitado.
 
 Sons do sistema (`web/js/sons.js`): cliques e passadas gerados no navegador (Web Audio, sem arquivo),
 no estilo do vídeo de referência: clique nos botões e quando um agente clica, passada quando algo voa,
@@ -93,6 +114,8 @@ partes de AÇÃO (pedido do dono): `cortes.mapa_de_acao` ouve o som do jogo (tir
 palavras de ação na fala pesam também. A duração pedida vale
 para o vídeo final, já sem as pausas (`cortes.Editado` faz a mesma conta da tesoura da etapa 2). Cada corte vira um
 projeto `data/<nome>-corte-N/` e um vídeo em `output/`.
+
+Animação (`web/js/diretor.js`): a tela acelera conforme o atraso (`atraso()`), para terminar junto com o trabalho de verdade.
 
 ## Regras
 

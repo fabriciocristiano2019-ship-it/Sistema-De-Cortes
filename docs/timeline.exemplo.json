@@ -5,7 +5,7 @@
     "largura": 1080,
     "altura": 1920,
     "fps": 30,
-    "duracao": 45.367
+    "duracao": 44.867
   },
   "fontes": {
     "principal": {
@@ -14,10 +14,17 @@
       "altura": 720,
       "fps": 30.0,
       "tem_video": true,
+      "codec": "h264",
       "tem_audio": true,
       "caminho": "input/demo/apresentador.mp4",
       "url": "/media/input/demo/apresentador.mp4",
-      "nome": "apresentador.mp4"
+      "deslocamento": 0.0,
+      "nome": "apresentador.mp4",
+      "inicio": 0.0,
+      "assinatura": [
+        1809041,
+        1797887693
+      ]
     },
     "broll": [
       {
@@ -54,6 +61,122 @@
           "mesa",
           "moeda"
         ]
+      },
+      {
+        "id": "b3",
+        "nome": "inteligencia-artificial-ia-cerebro-minutos.mp4",
+        "label": "Inteligencia artificial",
+        "caminho": "input/demo/broll/inteligencia-artificial-ia-cerebro-minutos.mp4",
+        "url": "/media/input/demo/broll/inteligencia-artificial-ia-cerebro-minutos.mp4",
+        "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_3.jpg",
+        "tipo": "video",
+        "duracao": 4.0,
+        "tags": [
+          "artif",
+          "cereb",
+          "ia",
+          "intel",
+          "minut"
+        ]
+      },
+      {
+        "id": "b4",
+        "nome": "legendas-texto-palavras-sincronizadas.mp4",
+        "label": "Legendas texto",
+        "caminho": "input/demo/broll/legendas-texto-palavras-sincronizadas.mp4",
+        "url": "/media/input/demo/broll/legendas-texto-palavras-sincronizadas.mp4",
+        "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_4.jpg",
+        "tipo": "video",
+        "duracao": 4.0,
+        "tags": [
+          "legen",
+          "palav",
+          "sincr",
+          "texto"
+        ]
+      },
+      {
+        "id": "b5",
+        "nome": "relogio-tempo-horas-demora.mp4",
+        "label": "Relogio tempo",
+        "caminho": "input/demo/broll/relogio-tempo-horas-demora.mp4",
+        "url": "/media/input/demo/broll/relogio-tempo-horas-demora.mp4",
+        "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_5.jpg",
+        "tipo": "video",
+        "duracao": 4.0,
+        "tags": [
+          "demor",
+          "hora",
+          "relog",
+          "tempo"
+        ]
+      },
+      {
+        "id": "b6",
+        "nome": "roteiro-ideias-escrever-pensar-assunto.mp4",
+        "label": "Roteiro ideias",
+        "caminho": "input/demo/broll/roteiro-ideias-escrever-pensar-assunto.mp4",
+        "url": "/media/input/demo/broll/roteiro-ideias-escrever-pensar-assunto.mp4",
+        "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_6.jpg",
+        "tipo": "video",
+        "duracao": 4.0,
+        "tags": [
+          "assun",
+          "escre",
+          "ideia",
+          "pensa",
+          "rotei"
+        ]
+      },
+      {
+        "id": "b7",
+        "nome": "silencios-corte-tesoura-material-separar.mp4",
+        "label": "Silencios corte",
+        "caminho": "input/demo/broll/silencios-corte-tesoura-material-separar.mp4",
+        "url": "/media/input/demo/broll/silencios-corte-tesoura-material-separar.mp4",
+        "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_7.jpg",
+        "tipo": "video",
+        "duracao": 4.0,
+        "tags": [
+          "corte",
+          "mater",
+          "separ",
+          "silen",
+          "tesou"
+        ]
+      },
+      {
+        "id": "b8",
+        "nome": "trilha-musica-som-fala.mp4",
+        "label": "Trilha musica",
+        "caminho": "input/demo/broll/trilha-musica-som-fala.mp4",
+        "url": "/media/input/demo/broll/trilha-musica-som-fala.mp4",
+        "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_8.jpg",
+        "tipo": "video",
+        "duracao": 4.0,
+        "tags": [
+          "fala",
+          "music",
+          "som",
+          "trilh"
+        ]
+      },
+      {
+        "id": "b9",
+        "nome": "video-pronto-celular-final-cenas.mp4",
+        "label": "Video pronto",
+        "caminho": "input/demo/broll/video-pronto-celular-final-cenas.mp4",
+        "url": "/media/input/demo/broll/video-pronto-celular-final-cenas.mp4",
+        "thumb": "/media/data/demonstracao-a-ia-edita-em-minutos/miniaturas/broll_9.jpg",
+        "tipo": "video",
+        "duracao": 4.0,
+        "tags": [
+          "celul",
+          "cena",
+          "final",
+          "pront",
+          "video"
+        ]
       }
     ],
     "musica": {
@@ -62,12 +185,6 @@
       "nome": "trilha demo",
       "duracao": 75.0,
       "gerada": false
-    },
-    "sfx": {
-      "whoosh": "data/demonstracao-a-ia-edita-em-minutos/sfx/whoosh.wav",
-      "pop": "data/demonstracao-a-ia-edita-em-minutos/sfx/pop.wav",
-      "impacto": "data/demonstracao-a-ia-edita-em-minutos/sfx/impacto.wav",
-      "riser": "data/demonstracao-a-ia-edita-em-minutos/sfx/riser.wav"
     }
   },
   "transcricao": {
@@ -114,7 +231,9 @@
         "f": 3.907
       },
       {
-        "...": "uma entrada por palavra"
+        "p": "Você",
+        "i": 4.457,
+        "f": 4.755
       }
     ],
     "origem": "roteiro da demonstração",
@@ -191,7 +310,7 @@
           "f2"
         ],
         "inicio": 0.0,
-        "fim": 10.551
+        "fim": 10.385
       },
       {
         "id": "s2",
@@ -212,8 +331,8 @@
           "f3",
           "f4"
         ],
-        "inicio": 10.551,
-        "fim": 17.736
+        "inicio": 10.385,
+        "fim": 17.502
       },
       {
         "id": "s3",
@@ -231,8 +350,8 @@
           "f5",
           "f6"
         ],
-        "inicio": 17.736,
-        "fim": 25.697
+        "inicio": 17.502,
+        "fim": 25.364
       },
       {
         "id": "s4",
@@ -250,8 +369,8 @@
           "f7",
           "f8"
         ],
-        "inicio": 25.697,
-        "fim": 32.23
+        "inicio": 25.364,
+        "fim": 31.797
       },
       {
         "id": "s5",
@@ -272,8 +391,8 @@
           "f9",
           "f10"
         ],
-        "inicio": 32.23,
-        "fim": 42.746
+        "inicio": 31.797,
+        "fim": 42.28
       },
       {
         "id": "s6",
@@ -290,8 +409,8 @@
         "frases": [
           "f11"
         ],
-        "inicio": 42.746,
-        "fim": 45.367
+        "inicio": 42.28,
+        "fim": 44.867
       }
     ],
     "destaque": "horas",
@@ -299,48 +418,48 @@
   },
   "cortes": [
     [
-      0.4667,
-      4.0333
+      0.5,
+      4.0
     ],
     [
-      4.3333,
-      11.2
+      4.3667,
+      11.1667
     ],
     [
-      11.5,
+      11.5333,
       14.2333
     ],
     [
       15.4667,
-      19.9
+      19.8667
     ],
     [
-      20.2333,
+      20.2667,
       23.9
     ],
     [
-      24.2,
-      28.5
+      24.2333,
+      28.4667
     ],
     [
-      29.5333,
+      29.5667,
       33.1667
     ],
     [
-      33.4667,
-      36.3667
+      33.5,
+      36.3333
     ],
     [
-      36.6667,
+      36.7,
       42.1
     ],
     [
       43.2333,
-      48.3333
+      48.3
     ],
     [
       48.7,
-      51.4333
+      51.4
     ]
   ],
   "faixas": [
@@ -352,8 +471,8 @@
       "clipes": [
         {
           "id": "c1",
-          "inicio": 2.906,
-          "fim": 6.506,
+          "inicio": 2.873,
+          "fim": 6.473,
           "label": "Relogio tempo",
           "secao": "s1",
           "fonte_in": 0.0,
@@ -368,8 +487,8 @@
         },
         {
           "id": "c2",
-          "inicio": 14.502,
-          "fim": 17.436,
+          "inicio": 14.335,
+          "fim": 17.202,
           "label": "Inteligencia artificial",
           "secao": "s2",
           "fonte_in": 0.0,
@@ -384,8 +503,8 @@
         },
         {
           "id": "c3",
-          "inicio": 19.629,
-          "fim": 23.229,
+          "inicio": 19.395,
+          "fim": 22.995,
           "label": "Audio onda",
           "secao": "s3",
           "fonte_in": 0.0,
@@ -400,8 +519,8 @@
         },
         {
           "id": "c4",
-          "inicio": 25.997,
-          "fim": 29.597,
+          "inicio": 25.664,
+          "fim": 29.264,
           "label": "Legendas texto",
           "secao": "s4",
           "fonte_in": 0.0,
@@ -416,8 +535,8 @@
         },
         {
           "id": "c5",
-          "inicio": 32.547,
-          "fim": 36.147,
+          "inicio": 32.114,
+          "fim": 35.714,
           "label": "Video pronto",
           "secao": "s5",
           "fonte_in": 0.0,
@@ -441,22 +560,22 @@
         {
           "id": "a1",
           "inicio": 0.0,
-          "fim": 3.567,
-          "fonte_in": 0.467,
+          "fim": 3.5,
+          "fonte_in": 0.5,
           "fonte": "principal"
         },
         {
           "id": "a2",
-          "inicio": 3.567,
-          "fim": 10.433,
-          "fonte_in": 4.333,
+          "inicio": 3.5,
+          "fim": 10.3,
+          "fonte_in": 4.367,
           "fonte": "principal"
         },
         {
           "id": "a3",
-          "inicio": 10.433,
-          "fim": 13.167,
-          "fonte_in": 11.5,
+          "inicio": 10.3,
+          "fim": 13.0,
+          "fonte_in": 11.533,
           "fonte": "principal"
         }
       ]
@@ -469,67 +588,67 @@
       "clipes": [
         {
           "id": "l1",
-          "inicio": 0.133,
-          "fim": 1.074,
+          "inicio": 0.1,
+          "fim": 1.041,
           "texto": "Meses atrás",
           "palavras": [
             {
               "p": "Meses",
-              "i": 0.133,
-              "f": 0.433
+              "i": 0.1,
+              "f": 0.4
             },
             {
               "p": "atrás",
-              "i": 0.483,
-              "f": 0.834
+              "i": 0.45,
+              "f": 0.801
             }
           ],
           "frase": "f1"
         },
         {
           "id": "l2",
-          "inicio": 1.074,
-          "fim": 2.244,
+          "inicio": 1.041,
+          "fim": 2.211,
           "texto": "editar um vídeo",
           "palavras": [
             {
               "p": "editar",
-              "i": 1.074,
-              "f": 1.561
+              "i": 1.041,
+              "f": 1.528
             },
             {
               "p": "um",
-              "i": 1.611,
-              "f": 1.814
+              "i": 1.578,
+              "f": 1.781
             },
             {
               "p": "vídeo",
-              "i": 1.864,
-              "f": 2.194
+              "i": 1.831,
+              "f": 2.161
             }
           ],
           "frase": "f1"
         },
         {
           "id": "l3",
-          "inicio": 2.244,
-          "fim": 3.44,
+          "inicio": 2.211,
+          "fim": 3.59,
           "texto": "desses levava horas.",
           "palavras": [
             {
               "p": "desses",
-              "i": 2.244,
-              "f": 2.575
+              "i": 2.211,
+              "f": 2.542
             },
             {
               "p": "levava",
-              "i": 2.625,
-              "f": 3.056
+              "i": 2.592,
+              "f": 3.023
             },
             {
               "p": "horas.",
-              "i": 3.106,
-              "f": 3.44
+              "i": 3.073,
+              "f": 3.407
             }
           ],
           "frase": "f1"
@@ -545,7 +664,7 @@
         {
           "tipo": "titulo",
           "inicio": 0.0,
-          "fim": 2.806,
+          "fim": 2.773,
           "texto": "Meses atrás editar um\nvídeo desses levava horas",
           "destaque": "horas",
           "label": "Título de abertura",
@@ -553,105 +672,78 @@
         },
         {
           "tipo": "flash",
-          "inicio": 2.906,
-          "fim": 3.106,
+          "inicio": 2.873,
+          "fim": 3.073,
           "label": "Flash",
           "id": "x2"
         },
         {
-          "tipo": "selo",
-          "inicio": 3.106,
-          "fim": 4.706,
-          "texto": "HORAS",
-          "cor": "#ffd23f",
-          "label": "Selo",
+          "tipo": "zoom",
+          "inicio": 10.385,
+          "fim": 12.585,
+          "escala": 1.12,
+          "label": "Zoom: Artificial",
           "id": "x3"
         },
         {
-          "tipo": "zoom",
-          "inicio": 10.551,
-          "fim": 12.751,
-          "escala": 1.12,
-          "label": "Zoom: Artificial",
+          "tipo": "flash",
+          "inicio": 14.335,
+          "fim": 14.535,
+          "label": "Flash",
           "id": "x4"
         },
         {
-          "tipo": "carimbo",
-          "inicio": 12.765,
-          "fim": 14.065,
-          "texto": "LIXO!",
-          "label": "Carimbo",
+          "tipo": "zoom",
+          "inicio": 17.502,
+          "fim": 19.395,
+          "escala": 1.12,
+          "label": "Zoom: Transcreve",
           "id": "x5"
         },
         {
-          "tipo": "selo",
-          "inicio": 13.277,
-          "fim": 14.877,
-          "texto": "HOJE",
-          "cor": "#3ddc97",
-          "label": "Selo",
+          "tipo": "flash",
+          "inicio": 19.395,
+          "fim": 19.595,
+          "label": "Flash",
           "id": "x6"
         },
         {
           "tipo": "flash",
-          "inicio": 14.502,
-          "fim": 14.702,
+          "inicio": 25.664,
+          "fim": 25.864,
           "label": "Flash",
           "id": "x7"
         },
         {
-          "tipo": "zoom",
-          "inicio": 17.736,
-          "fim": 19.629,
-          "escala": 1.12,
-          "label": "Zoom: Transcreve",
+          "tipo": "flash",
+          "inicio": 32.114,
+          "fim": 32.314,
+          "label": "Flash",
           "id": "x8"
         },
         {
-          "tipo": "flash",
-          "inicio": 19.629,
-          "fim": 19.829,
-          "label": "Flash",
+          "tipo": "zoom",
+          "inicio": 37.1,
+          "fim": 42.167,
+          "escala": 1.08,
+          "label": "Zoom no corte seco",
           "id": "x9"
         },
         {
-          "tipo": "flash",
-          "inicio": 25.997,
-          "fim": 26.197,
-          "label": "Flash",
+          "tipo": "zoom",
+          "inicio": 38.533,
+          "fim": 40.733,
+          "escala": 1.06,
+          "label": "Zoom de ritmo",
           "id": "x10"
         },
         {
-          "tipo": "flash",
-          "inicio": 32.547,
-          "fim": 32.747,
-          "label": "Flash",
-          "id": "x11"
-        },
-        {
-          "tipo": "selo",
-          "inicio": 32.747,
-          "fim": 34.347,
-          "texto": "FINAL",
-          "cor": "#ff5fa2",
-          "label": "Selo",
-          "id": "x12"
-        },
-        {
-          "tipo": "carimbo",
-          "inicio": 40.972,
-          "fim": 42.272,
-          "texto": "DEIXANDO!",
-          "label": "Carimbo",
-          "id": "x13"
-        },
-        {
           "tipo": "zoom",
-          "inicio": 42.746,
-          "fim": 44.946,
+          "inicio": 42.28,
+          "fim": 44.48,
           "escala": 1.12,
           "label": "Zoom: Chamada final",
-          "id": "x14"
+          "id": "x11"
         }
       ]
     },
@@ -665,12 +757,51 @@
           "id": "m1",
           "tipo": "musica",
           "inicio": 0.0,
-          "fim": 45.367,
+          "fim": 44.867,
           "label": "trilha demo",
-          "ganho_db": -16.0,
+          "ganho_db": -16,
           "midia": {
             "url": "/media/input/demo/music/trilha-demo.wav"
           }
+        },
+        {
+          "tipo": "efeito",
+          "som": "impacto-1",
+          "inicio": 0.0,
+          "fim": 1.15,
+          "label": "Impacto · abertura",
+          "ganho_db": 0.0,
+          "midia": {
+            "url": "/media/data/_sons/v1/impacto-1.wav"
+          },
+          "id": "e1",
+          "previa_db": -7.6
+        },
+        {
+          "tipo": "efeito",
+          "som": "passada-1",
+          "inicio": 2.642,
+          "fim": 3.062,
+          "label": "Passada · troca de cena",
+          "ganho_db": 0.0,
+          "midia": {
+            "url": "/media/data/_sons/v1/passada-1.wav"
+          },
+          "id": "e2",
+          "previa_db": -3.6
+        },
+        {
+          "tipo": "efeito",
+          "som": "estalo-3",
+          "inicio": 7.302,
+          "fim": 7.462,
+          "label": "Estalo agudo · legenda",
+          "ganho_db": 0.0,
+          "midia": {
+            "url": "/media/data/_sons/v1/estalo-3.wav"
+          },
+          "id": "e3",
+          "previa_db": -6.2
         }
       ]
     }
@@ -690,7 +821,7 @@
         1,
         1,
         1,
-        "... 0 a 100, um por fatia do áudio"
+        1
       ],
       "duracao": 52.13
     },
@@ -708,9 +839,27 @@
         5,
         5,
         9,
-        "... 0 a 100, um por fatia do áudio"
+        10
       ],
-      "duracao": 45.367
+      "duracao": 44.867
+    },
+    "efeitos": {
+      "picos": [
+        90,
+        86,
+        75,
+        70,
+        51,
+        41,
+        29,
+        23,
+        19,
+        14,
+        12,
+        9,
+        8
+      ],
+      "duracao": 44.867
     }
   },
   "estilo": {
@@ -719,63 +868,39 @@
     "palavras_por_legenda": 3,
     "maiusculas": true,
     "barra_progresso": true,
-    "titulo_abertura": true
+    "titulo_abertura": true,
+    "gancho_tela": true,
+    "selos": false
   },
   "audio": {
-    "voz_db": 0.0,
-    "musica_db": -16.0,
+    "voz_db": 0,
+    "musica_db": -16,
     "ducking": true,
     "loudnorm": true,
-    "alvo_lufs": -14.0,
-    "efeitos_db": -8.0,
+    "alvo_lufs": -14,
+    "censura": true,
+    "efeitos_forca": "fortes",
     "trilha": "auto",
     "voz_lufs": -16.15,
     "ducking_trechos": [
       [
-        0.133,
-        3.567
+        0.1,
+        3.5
       ],
       [
-        3.673,
-        10.433
+        3.573,
+        10.3
       ],
       [
-        10.553,
-        13.167
+        10.387,
+        13.0
       ],
       [
-        13.26,
-        17.6
-      ],
-      [
-        17.727,
-        21.267
-      ],
-      [
-        21.387,
-        25.547
-      ],
-      [
-        25.693,
-        29.2
-      ],
-      [
-        29.333,
-        32.093
-      ],
-      [
-        32.233,
-        37.533
-      ],
-      [
-        37.64,
-        42.633
-      ],
-      [
-        42.733,
-        45.367
+        13.093,
+        17.4
       ]
-    ]
+    ],
+    "bips": []
   },
   "apresentador": {
     "rosto": [
@@ -784,7 +909,10 @@
       0.144,
       0.29
     ],
-    "pip_canto": "superior-direito"
+    "webcam": null,
+    "layout": "cheio",
+    "pip_canto": "superior-direito",
+    "live": null
   },
   "conferencia": [
     {
@@ -797,7 +925,7 @@
       "id": "legendas",
       "label": "Legendas casando com a fala",
       "ok": true,
-      "detalhe": "44 blocos"
+      "detalhe": "47 blocos"
     },
     {
       "id": "textos",
@@ -815,22 +943,98 @@
       "id": "volume",
       "label": "Volume da voz e da trilha (alvo -14 LUFS)",
       "ok": true,
-      "detalhe": "voz em -16.1 LUFS, trilha -16 dB com ducking"
+      "detalhe": "voz em -16.1 LUFS, trilha -16 dB, abaixando na fala"
+    },
+    {
+      "id": "efeitos",
+      "label": "Efeitos sonoros no quadro da imagem",
+      "ok": true,
+      "detalhe": "13 efeitos, um a cada 3.5 s"
     },
     {
       "id": "duracao",
       "label": "Duração final",
       "ok": true,
-      "detalhe": "45.4 s em 1080×1920, 30 fps"
+      "detalhe": "44.9 s em 1080×1920, 30 fps"
+    },
+    {
+      "id": "gancho_rapido",
+      "label": "Gancho nos 3 primeiros segundos (fala começa logo)",
+      "ok": true,
+      "detalhe": "primeira palavra em 0.1 s"
+    },
+    {
+      "id": "ritmo",
+      "label": "Ritmo: a imagem muda pelo menos a cada 4.5 s",
+      "ok": true,
+      "detalhe": "maior trecho parado: 3.8 s"
+    },
+    {
+      "id": "duracao_short",
+      "label": "Duração de short (ideal até 60 s)",
+      "ok": true,
+      "detalhe": "44.9 s"
+    },
+    {
+      "id": "final",
+      "label": "Final numa frase completa",
+      "ok": true,
+      "detalhe": "termina com a frase fechada"
     }
   ],
   "render": {
     "estado": "pronto",
-    "saida": "output/demonstracao-a-ia-edita-em-minutos_20261129-011822.mp4",
-    "url": "/media/output/demonstracao-a-ia-edita-em-minutos_20261129-011822.mp4",
-    "tamanho_mb": 7.0,
-    "duracao": 45.37,
-    "segundos": 43.5
+    "saida": "output/demonstracao-a-ia-edita-em-m_20261222-1053/GAMEPLAY TODO MUNDO QUERIA ESSE DINHEIRO.mp4",
+    "url": "/media/output/demonstracao-a-ia-edita-em-m_20261222-1053/GAMEPLAY%20TODO%20MUNDO%20QUERIA%20ESSE%20DINHEIRO.mp4",
+    "tamanho_mb": 7.4,
+    "duracao": 44.87,
+    "segundos": 58.3,
+    "postagem": {
+      "titulo": "GAMEPLAY: TODO MUNDO QUERIA ESSE DINHEIRO 🤑 #gameplay #shorts",
+      "instagram": "Todo mundo queria esse dinheiro 🤑 Segue pra mais cortes! 👉 #dinheiro #reels #gameplay #rico #gamer",
+      "youtube": "Todo mundo queria esse dinheiro 🤑 Se inscreve pra mais! 🔔 #dinheiro #shorts #gameplay #rico #gamer",
+      "tiktok": "Todo mundo queria esse dinheiro 🤑 Segue pra mais! 🎮 #dinheiro #fyp #viral #rico #gaming",
+      "hashtags": [
+        "#gameplay",
+        "#gamer",
+        "#games",
+        "#cortes",
+        "#shorts",
+        "#reels",
+        "#dinheiro",
+        "#rico"
+      ],
+      "descricao": "Todo mundo queria esse dinheiro 🤑 Segue pra mais cortes! 👉 #dinheiro #reels #gameplay #rico #gamer",
+      "texto": "GAMEPLAY: TODO MUNDO QUERIA ESSE DINHEIRO 🤑 #gameplay #shorts\n\nTodo mundo queria esse dinheiro 🤑 Segue pra mais cortes! 👉 #dinheiro #reels #gameplay #rico #gamer",
+      "jogo": null,
+      "gancho": "TODO MUNDO QUERIA ESSE DINHEIRO 🤑",
+      "tema": null,
+      "origem": "regras locais"
+    },
+    "pasta": "output/demonstracao-a-ia-edita-em-m_20261222-1053",
+    "qualidade": "alta"
   },
-  "creditos": []
+  "creditos": [],
+  "postagem": {
+    "titulo": "GAMEPLAY: TODO MUNDO QUERIA ESSE DINHEIRO 🤑 #gameplay #shorts",
+    "instagram": "Todo mundo queria esse dinheiro 🤑 Segue pra mais cortes! 👉 #dinheiro #reels #gameplay #rico #gamer",
+    "youtube": "Todo mundo queria esse dinheiro 🤑 Se inscreve pra mais! 🔔 #dinheiro #shorts #gameplay #rico #gamer",
+    "tiktok": "Todo mundo queria esse dinheiro 🤑 Segue pra mais! 🎮 #dinheiro #fyp #viral #rico #gaming",
+    "hashtags": [
+      "#gameplay",
+      "#gamer",
+      "#games",
+      "#cortes",
+      "#shorts",
+      "#reels",
+      "#dinheiro",
+      "#rico"
+    ],
+    "descricao": "Todo mundo queria esse dinheiro 🤑 Segue pra mais cortes! 👉 #dinheiro #reels #gameplay #rico #gamer",
+    "texto": "GAMEPLAY: TODO MUNDO QUERIA ESSE DINHEIRO 🤑 #gameplay #shorts\n\nTodo mundo queria esse dinheiro 🤑 Segue pra mais cortes! 👉 #dinheiro #reels #gameplay #rico #gamer",
+    "jogo": null,
+    "gancho": "TODO MUNDO QUERIA ESSE DINHEIRO 🤑",
+    "tema": null,
+    "origem": "regras locais"
+  }
 }

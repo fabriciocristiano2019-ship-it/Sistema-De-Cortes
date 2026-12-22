@@ -90,11 +90,18 @@ SITUACOES = {
                "ganchos": ["NÃO AGUENTEI DE RIR 😂", "O MAIS ENGRAÇADO DA LIVE 😂", "ISSO FOI MUITO ENGRAÇADO 🤣", "TENTA NÃO RIR 😂",
                            "RI MAIS DO QUE JOGUEI 🤣", "EU PASSEI MAL DE RIR 😂", "ESSA FOI BOA DEMAIS 🤣", "NÃO DEU PRA SEGURAR A RISADA 😂",
                            "O MOMENTO MAIS ZOEIRA DA LIVE 🤣", "OLHA A BAGUNÇA QUE DEU 😂", "RINDO ATÉ AGORA 🤣", "NINGUÉM ME LEVOU A SÉRIO 😂"]},
-    "dinheiro": {"nome": "assalto", "emoji": "💰", "hashtags": ["#assalto", "#dinheiro"], "vale": {"dinheiro"},
-                 "chaves": {"dinheiro", "grana", "milhao", "milhoes", "rico", "assalto", "banco", "roubar", "roubo", "cofre", "joalheria"},
-                 "ganchos": ["O MAIOR ASSALTO DA LIVE 💰", "FIQUEI RICO NO JOGO? 💰", "ESSE ASSALTO DEU CERTO? 💸", "TUDO PELO DINHEIRO 💰",
-                             "O PLANO DO ASSALTO ERA ESSE 😎", "ASSALTO NO LIMITE 🔥", "OLHA QUANTO DINHEIRO 🤑", "O ASSALTO SAIU DO CONTROLE 💥",
-                             "ESSE ASSALTO FOI DE CINEMA 🎬", "VALEU O RISCO? 💸", "DINHEIRO FÁCIL? NEM TANTO 💰", "O ASSALTO MAIS LOUCO DA LIVE 💰"]},
+    "assalto": {"nome": "assalto", "emoji": "💰", "hashtags": ["#assalto", "#dinheiro"], "vale": {"assalto"},
+                "chaves": {"assalto", "assaltar", "assaltando", "assaltei", "roubar", "roubo", "roubando", "roubei", "cofre", "joalheria"},
+                "ganchos": ["O MAIOR ASSALTO DA LIVE 💰", "ESSE ASSALTO DEU CERTO? 💸", "O PLANO DO ASSALTO ERA ESSE 😎", "ASSALTO NO LIMITE 🔥",
+                            "O ASSALTO SAIU DO CONTROLE 💥", "ESSE ASSALTO FOI DE CINEMA 🎬", "O ASSALTO MAIS LOUCO DA LIVE 💰",
+                            "NO MEIO DO ASSALTO 😱", "ESSE ASSALTO VALEU O RISCO? 💸", "OLHA COMO ACABOU ESSE ASSALTO 👀",
+                            "QUE ASSALTO FOI ESSE? 🤯", "TENTA NÃO PISCAR NESSE ASSALTO 👀"]},
+    "dinheiro": {"nome": "dinheiro", "emoji": "💰", "hashtags": ["#dinheiro", "#rico"], "vale": {"dinheiro"},
+                 "chaves": {"dinheiro", "grana", "milhao", "milhoes", "rico", "milionario"},
+                 "ganchos": ["OLHA QUANTO DINHEIRO 🤑", "TUDO PELO DINHEIRO 💰", "DINHEIRO FÁCIL? NEM TANTO 💰", "VALEU O RISCO? 💸",
+                             "O QUE EU FIZ POR ESSE DINHEIRO 💸", "TODO MUNDO QUERIA ESSE DINHEIRO 🤑", "ESSE DINHEIRO DEU TRABALHO 💰",
+                             "O DINHEIRO FALOU MAIS ALTO 🤑", "QUANTO VALE ISSO? 💸", "SERÁ QUE COMPENSOU? 💰", "NUNCA FOI TÃO CARO 💸",
+                             "ESSA GRANA MUDOU TUDO 🤑"]},
     "corrida": {"nome": "corrida", "emoji": "🏎️", "hashtags": ["#corrida", "#carros"], "vale": {"corrida"},
                 "chaves": {"carro", "moto", "aviao", "helicoptero", "corrida", "acelera", "batida", "bateu", "capotou", "capotei", "drift"},
                 "ganchos": ["ESSA CORRIDA FOI INSANA 🏎️", "OLHA O QUE ACONTECEU COM O CARRO 😱", "MANOBRA IMPOSSÍVEL 🏎️", "PÉ EMBAIXO SEM FREIO 🏎️",
@@ -118,6 +125,8 @@ SITUACOES = {
 NOMES_SITUACAO = {k: s["nome"] for k, s in SITUACOES.items()}
 FRACAS = {"reacao", "agito", "geral"}
 GANCHOS_PERGUNTA = ["VOCÊ FARIA ISSO? 🤔", "O QUE VOCÊ FARIA AQUI? 🤔", "E VOCÊ, TERIA CORAGEM? 🤔", "QUEM MAIS FARIA ISSO? 🤔"]
+# Falar em "carro" não é corrida e falar em "arma" não é tiroteio: sozinhas, estas só decidem se o som também está agitado
+SOLTAS = {"arma", "fuzil", "sniper", "municao", "carro", "moto", "aviao", "helicoptero", "estrela", "acabou"}
 # Ganchos com uma busca em alta: {t} é o tema ("FUGA DE MOTO"), {e} o emoji da situação
 MODELOS_DO_TEMA = ["{t} NO LIMITE {e}", "{t} E OLHA NO QUE DEU 😱", "{t} ATÉ O FINAL {e}", "{t} DEU CERTO? 🤔", "{t} SEM FREIO 🔥",
                    "{t} QUE NINGUÉM ESPERAVA 😳", "{t} DE OUTRO NÍVEL 🔥", "{t} DO COMEÇO AO FIM {e}", "{t} NA LIVE {e}", "{t} SEM PENSAR DUAS VEZES 🔥"]
@@ -183,7 +192,10 @@ def _palavras(fala):
 def qual_situacao(fala, agitado=False):
     """A situação do corte pelas palavras da fala. As comuns ("mano", "olha") só valem se nenhuma outra aparece."""
     palavras = _palavras(fala)
+    palavras = palavras if agitado else palavras - SOLTAS
     pontos = {k: len(palavras & s["chaves"]) for k, s in SITUACOES.items()}
+    if pontos["assalto"]:
+        pontos["assalto"] += pontos["dinheiro"]          # dinheiro de assalto conta para o assalto
     fortes = {k: n for k, n in pontos.items() if n and k not in FRACAS}
     if fortes:
         return max(fortes, key=fortes.get)
@@ -211,9 +223,7 @@ def temas_do_corte(pesquisa, fala, situacao):
         return []
     ditas = _palavras(fala)
     raizes = {texto.raiz(p) for p in ditas} | {NUMEROS[p] for p in ditas if p in NUMEROS} | {p for p in ditas if p.isdigit()}
-    vale = set(SITUACOES[situacao]["vale"])
-    if situacao == "dinheiro" and ditas & {"assalto", "roubar", "roubo", "assaltar"}:
-        vale.add("assalto")
+    vale = SITUACOES[situacao]["vale"]
     out = []
     for b in pesquisa.get("buscas") or []:
         ps = [p for p in b["chave"].split() if p not in tendencias.SEM_CONTEUDO]

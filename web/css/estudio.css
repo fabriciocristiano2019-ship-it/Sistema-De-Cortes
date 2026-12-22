@@ -428,7 +428,7 @@ body { background: radial-gradient(1200px 600px at 50% -10%, rgba(122, 44, 255, 
 .marca-icone { width: 30px; height: 30px; flex: none; filter: drop-shadow(0 0 10px rgba(122, 44, 255, .45)); }
 .marca svg.marca-icone rect { fill: url(#rgb-marca); }
 .marca-texto { display: grid; line-height: 1.15; min-width: 0; }
-.marca-texto strong { font-size: 14px; font-weight: 700; letter-spacing: .01em; color: var(--texto); }
+.marca-texto strong { white-space: nowrap; font-size: 14px; font-weight: 700; letter-spacing: .01em; color: var(--texto); }
 .marca-texto #projeto-nome { font-size: 11.5px; color: var(--apagado); max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topo > .status { margin-right: auto; height: 26px; padding: 0 11px; border: 1px solid var(--linha); background: rgba(255, 255, 255, .03); }
 .acoes { gap: 10px; }

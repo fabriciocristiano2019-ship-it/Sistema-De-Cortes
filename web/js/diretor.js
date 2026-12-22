@@ -1,7 +1,7 @@
 // O diretor: toca os eventos dos agentes um por um como animações. Cada
 // evento primeiro move o agente (até a linha da etapa, um item de cartão, a linha do tempo)
 // e depois grava a mudança no estado, para a edição se montar na sua frente.
-// Quando a fila cresce (máquina rápida, revisão da edição), ele acelera sozinho.
+// Quando a fila cresce ou a tela fica para trás do trabalho de verdade, ele acelera sozinho.
 import { S, aplicar } from './store.js';
 import { $, sleep, reduzMovimento, tempo } from './util.js';
 import * as ag from './agentes.js';
@@ -40,10 +40,16 @@ export function pular() { pularAte = fila.length ? fila[fila.length - 1].id : 0;
 export const emReplay = () => replay;
 export const pendentes = () => fila.length;
 
+// Segundos entre um evento chegar e a tela mostrar ele. A revisão da edição não tem atraso: é no ritmo escolhido.
+const atraso = () => (fila.length && fila[0].chegou ? (performance.now() - fila[0].chegou) / 1000 : 0);
+
 function vel() {
   if (reduzMovimento()) return Infinity;
   const n = fila.length;
   let v = velBase;
+  const a = atraso();
+  if (a > 20) return Infinity;                 // muito atrás (ex.: a aba ficou escondida): mostra direto
+  if (a > 2) v *= 1 + (a - 2) / 2;             // 4 s atrás = 2x, 10 s atrás = 5x
   if (n > 25) v *= 1.6;
   if (n > 80) v *= 2.2;
   if (n > 250) v *= 3;
@@ -52,7 +58,7 @@ function vel() {
 const D = (ms) => { const v = vel(); return v === Infinity ? 0 : ms / v; };
 
 export function enfileirar(ev) {
-  fila.push(ev);
+  fila.push({ ...ev, chegou: performance.now() });
   if (!ocupado) processar();
 }
 
