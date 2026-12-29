@@ -2,7 +2,7 @@
 # Instala só para o seu usuário: não precisa de administrador.
 #
 # O que ele faz, nesta ordem:
-#   1. acha o Python 3.10+ (se não tiver, oferece instalar pelo winget, só para o seu usuário);
+#   1. acha o Python do 3.10 ao 3.14 (se não tiver, oferece instalar pelo winget, só para o seu usuário);
 #   2. cria o ambiente .venv dentro desta pasta e instala o que o sistema precisa;
 #   3. (opcional) baixa já o modelo de transcrição, para o primeiro vídeo não esperar;
 #   4. cria os atalhos na Área de Trabalho e no Menu Iniciar, com o ícone do sistema;
@@ -29,20 +29,25 @@ function Falhar($texto) {
     exit 1
 }
 
+# Devolve o comando do Python (programa e argumentos). O mais novo aceito é o 3.14: o 3.15 ainda não tem todas as peças do sistema.
 function Achar-Python {
-    foreach ($nome in @("py", "python", "python3")) {
-        $cmd = Get-Command $nome -ErrorAction SilentlyContinue
-        if (-not $cmd) { continue }
+    $opcoes = @()
+    foreach ($menor in 14, 13, 12, 11, 10) { $opcoes += , @("py", "-3.$menor") }
+    $opcoes += , @("python")
+    $opcoes += , @("python3")
+    Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe" -ErrorAction SilentlyContinue |
+        Sort-Object FullName -Descending | ForEach-Object { $opcoes += , @($_.FullName) }
+    foreach ($o in $opcoes) {
+        if (-not (Get-Command $o[0] -ErrorAction SilentlyContinue)) { continue }
+        $resto = @($o | Select-Object -Skip 1)
         try {
-            $ok = & $cmd.Source -c "import sys; print(sys.version_info >= (3, 10) and sys.maxsize > 2**32)" 2>$null
-            if ("$ok".Trim() -eq "True") { return $cmd.Source }
+            $ok = & $o[0] @resto -c "import sys; print((3, 10) <= sys.version_info[:2] <= (3, 14) and sys.maxsize > 2**32)" 2>$null
+            if ("$ok".Trim() -eq "True") { return $o }
         } catch { }
     }
-    $local = Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe" -ErrorAction SilentlyContinue |
-        Sort-Object FullName -Descending | Select-Object -First 1
-    if ($local) { return $local.FullName }
     return $null
 }
+function Rodar-Python { & $py[0] @(@($py | Select-Object -Skip 1) + $args) }
 
 Clear-Host
 Write-Host "Instalador do $Nome" -ForegroundColor Magenta
@@ -56,31 +61,31 @@ if (Test-Path $Registro) {
 
 # 1. Python ---------------------------------------------------------------------
 Titulo "1/5 Python"
-$py = Achar-Python
+$py = @(Achar-Python | Where-Object { $_ })
 if (-not $py) {
-    Write-Host "O Python 3.10 ou mais novo (64 bits) não foi encontrado." -ForegroundColor Yellow
+    Write-Host "Não encontrei um Python que sirva (do 3.10 ao 3.14, 64 bits)." -ForegroundColor Yellow
     if ((Get-Command winget -ErrorAction SilentlyContinue) -and (Perguntar "Instalar o Python 3.12 agora pelo winget (só para o seu usuário)?")) {
         winget install -e --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements
         $env:Path = [Environment]::GetEnvironmentVariable("Path", "User") + ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
-        $py = Achar-Python
+        $py = @(Achar-Python | Where-Object { $_ })
         if ($py) { $feito.python_instalado_pelo_sistema = $true }
     }
     if (-not $py) {
-        Start-Process "https://www.python.org/downloads/"
-        Falhar "Instale o Python pelo site que abriu (marque 'Add python.exe to PATH') e rode o instalar.bat de novo."
+        Start-Process "https://www.python.org/downloads/windows/"
+        Falhar "Instale o Python 3.12 pelo site que abriu (marque 'Add python.exe to PATH') e rode o instalar.bat de novo."
     }
 }
 Write-Host "Python: $py" -ForegroundColor Green
 
 # 2. Dependências ---------------------------------------------------------------
 Titulo "2/5 Instalando o sistema (alguns minutos, só na primeira vez)"
-& $py (Join-Path $Pasta "iniciar.py") --so-instalar
+Rodar-Python (Join-Path $Pasta "iniciar.py") --so-instalar
 if ($LASTEXITCODE -ne 0) { Falhar "A instalação falhou. Veja a mensagem acima (internet ligada?)." }
 
 # 3. Modelo de transcrição ------------------------------------------------------
 Titulo "3/5 Modelo de transcrição"
 if (Perguntar "Baixar agora o modelo de transcrição (cerca de 460 MB)? Senão, ele baixa no primeiro vídeo") {
-    & $py (Join-Path $Pasta "iniciar.py") --baixar-modelo
+    Rodar-Python (Join-Path $Pasta "iniciar.py") --baixar-modelo
     if ($LASTEXITCODE -ne 0) { Write-Host "Não deu para baixar agora; ele baixa no primeiro vídeo." -ForegroundColor Yellow }
 }
 

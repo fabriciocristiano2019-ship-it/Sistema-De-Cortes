@@ -473,10 +473,24 @@ def criar_app():
         limpo = timeline.slug(Path(nome).stem) + ext
         destino = destino_dir / (f"video{ext}" if tipo == "video" else limpo)
         tmp = destino.with_suffix(destino.suffix + ".parcial")
-        with open(tmp, "wb") as f:
-            async for bloco in request.stream():
-                f.write(bloco)
-        shutil.move(tmp, destino)
+        try:
+            tamanho = int(request.headers.get("content-length") or 0)
+        except ValueError:
+            tamanho = 0
+        if tamanho + 500e6 > shutil.disk_usage(destino_dir).free:
+            raise HTTPException(507, f"Falta espaço no disco: o arquivo tem {tamanho / 1e9:.1f} GB. Libere espaço e envie de novo.")
+        try:
+            with open(tmp, "wb") as f:
+                async for bloco in request.stream():
+                    f.write(bloco)
+            try:
+                os.replace(tmp, destino)                     # na hora, mesmo com um vídeo de 10 GB
+            except OSError:                                  # o Windows não troca um arquivo que está aberto: copia por cima
+                await run_in_threadpool(shutil.move, tmp, destino)
+        except OSError:
+            raise HTTPException(507, "Não consegui gravar o vídeo. Confira o espaço no disco, feche o vídeo se ele estiver aberto em outro programa e envie de novo.")
+        finally:
+            tmp.unlink(missing_ok=True)                      # envio interrompido não deixa gigabytes para trás
         if tipo == "video":
             p = timeline.carregar_projeto()
             p["entrada"] = destino.relative_to(config.RAIZ).as_posix()

@@ -12,7 +12,7 @@ jobs:
   windows:
     name: Windows com Python ${{ matrix.python }}
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -43,11 +43,11 @@ jobs:
           & .venv\Scripts\python.exe -m pytest -q tests
           exit $LASTEXITCODE
       - name: Vídeo de 1 hora, transcrição e demonstração
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           Set-Location $env:PROGRAMA
           & .venv\Scripts\python.exe tests\windows\videos.py
           exit $LASTEXITCODE
       - name: Abrir sem janela, enviar vídeo, fechar e desinstalar
-        if: always()
+        if: ${{ !cancelled() }}
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows\abrir_e_desinstalar.ps1

@@ -4,7 +4,8 @@ $pasta = $env:PROGRAMA
 $api = "http://localhost:3010/api"
 function No-Ar { try { Invoke-RestMethod "$api/estado" -TimeoutSec 3 | Out-Null; return $true } catch { return $false } }
 function Esperar($segundos, $quer) {
-    for ($k = 0; $k -lt $segundos; $k++) { if ((No-Ar) -eq $quer) { return }; Start-Sleep 1 }
+    $fim = (Get-Date).AddSeconds($segundos)
+    while ((Get-Date) -lt $fim) { if ((No-Ar) -eq $quer) { return }; Start-Sleep 1 }
     throw "Esperei $segundos s e o sistema continuou com no ar = $(-not $quer)"
 }
 Set-Location $pasta
