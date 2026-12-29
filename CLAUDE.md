@@ -130,6 +130,9 @@ ir para o estilo, e `vh`/`vw` no CSS por `var(--escala, 1)`, por causa do "Taman
 - Nunca pedir chave de API no chat. Chaves só no arquivo `.env` (o dono copia de `.env.example`).
 - Não apagar arquivos de `input/` nem de `output/`: os vídeos prontos ficam para sempre.
 - Nada de serviço pago sem o dono pedir. Openverse e earshot são grátis.
+- Teste em Windows de verdade: `.github/workflows/windows.yml` (instala numa pasta com acento, faz vídeos, abre, fecha e desinstala). Roda em cada pull request.
+- No Windows o OpenCV não abre arquivo em pasta com acento: ler pelo Python e entregar pronto (`webcam._detector`).
+- Python aceito: 3.10 a 3.14 (`iniciar.PY_MAX` e `Achar-Python` no `instalar.ps1`); subir quando o onnxruntime sair para o novo.
 - Testes: `.venv/bin/python -m pytest -q tests` (no Windows: `.venv\Scripts\python -m pytest -q tests`).
 
 ## Skills de áudio instaladas (.claude/skills)

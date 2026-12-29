@@ -28,7 +28,7 @@ Roda no seu computador, aberto pelo Claude Code ou com dois cliques. Não precis
 
 ## Ligar
 
-1. Instale o **Python 3.10 ou mais novo** ([python.org](https://www.python.org/downloads/)). No Windows, marque *Add python.exe to PATH*. Não precisa de administrador.
+1. Instale o **Python 3.12** ([python.org](https://www.python.org/downloads/windows/)). Serve do 3.10 ao 3.14; o 3.15 ainda não tem todas as peças para Windows. No Windows, marque *Add python.exe to PATH*. Não precisa de administrador.
 2. Abra a pasta do sistema:
    - **No Claude Code:** peça "liga o sistema".
    - **No Windows:** dê dois cliques em `iniciar.bat`.

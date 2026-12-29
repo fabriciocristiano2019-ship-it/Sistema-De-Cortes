@@ -1,4 +1,4 @@
-# Sistema de Cortes: o essencial (Python 3.10+). O iniciar.py instala tudo sozinho.
+# Sistema de Cortes: o essencial (Python 3.10 a 3.14). O iniciar.py instala tudo sozinho.
 fastapi>=0.110
 uvicorn>=0.29
 numpy>=1.26

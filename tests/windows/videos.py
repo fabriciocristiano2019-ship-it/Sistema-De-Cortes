@@ -50,6 +50,8 @@ def main():
         assert (i["largura"], i["altura"], i["tem_audio"]) == (1080, 1920, True) and 20 < i["duracao"] < 42, i
     print("Três cortes do vídeo de 1 hora conferidos.")
 
+    # o modelo fica na pasta do usuário, que pode ter acento (C:\\Users\\Fabrício)
+    os.environ["HF_HOME"] = str(Path(os.environ["RUNNER_TEMP"]) / "Fabrício")
     # o Whisper de verdade (modelo pequeno) ouvindo a voz do próprio Windows
     wav = Path(os.environ["RUNNER_TEMP"]) / "voz.wav"
     subprocess.run(["powershell", "-NoProfile", "-Command",
