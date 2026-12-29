@@ -1,0 +1,53 @@
+# Testa o Sistema de Cortes em um Windows de verdade: instala, roda os testes, faz vídeos, abre, fecha e desinstala.
+name: Teste no Windows
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    name: Windows com Python ${{ matrix.python }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14", "3.15"]
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Copiar para uma pasta com espaço e acento (como no PC do dono)
+        run: |
+          $destino = Join-Path $env:USERPROFILE ("Downloads\Edi" + [char]0xE7 + [char]0xE3 + "o\Sistema de Cortes")
+          New-Item -ItemType Directory -Force -Path $destino | Out-Null
+          git archive --format=zip -o "$env:RUNNER_TEMP\programa.zip" HEAD
+          Expand-Archive "$env:RUNNER_TEMP\programa.zip" $destino
+          "PROGRAMA=$destino" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Instalar pelo instalar.bat
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows\instalar.ps1
+      - name: Testes automáticos
+        run: |
+          Set-Location $env:PROGRAMA
+          & .venv\Scripts\python.exe -m pip install -q -r requirements-dev.txt
+          & .venv\Scripts\python.exe -m pytest -q tests
+          exit $LASTEXITCODE
+      - name: Vídeo de 1 hora, transcrição e demonstração
+        if: always()
+        run: |
+          Set-Location $env:PROGRAMA
+          & .venv\Scripts\python.exe tests\windows\videos.py
+          exit $LASTEXITCODE
+      - name: Abrir sem janela, enviar vídeo, fechar e desinstalar
+        if: always()
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows\abrir_e_desinstalar.ps1
