@@ -34,6 +34,9 @@ jobs:
           git archive --format=zip -o "$env:RUNNER_TEMP\programa.zip" HEAD
           Expand-Archive "$env:RUNNER_TEMP\programa.zip" $destino
           "PROGRAMA=$destino" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Deixar só o Python 3.12 (sem o lançador py, que acharia outro)
+        if: matrix.python == '3.12'
+        run: Rename-Item C:\Windows\py.exe py-guardado.exe
       - name: Instalar pelo instalar.bat
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows\instalar.ps1
       - name: Testes automáticos

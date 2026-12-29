@@ -108,3 +108,32 @@ def test_python_novo_demais_procura_outro(monkeypatch):
     monkeypatch.setattr(iniciar.shutil, "which", lambda c: c)
     monkeypatch.setattr(iniciar, "_responde", lambda *c: c[-1].endswith("3.13"))
     assert iniciar._python_que_serve()[-1].endswith("3.13")
+
+
+def test_fim_da_rodada_nao_usa_o_nome_do_evento_da_tesoura():
+    """Os dois se chamavam "cortes_fim": no fim dos cortes a tela apagava a linha do tempo e a duração ia a zero."""
+    nomes = {}
+    for arq in (config.RAIZ / "backend").rglob("*.py"):
+        texto = arq.read_text(encoding="utf-8")
+        for nome in ("cortes_fim", "cortes_prontos"):
+            if f'ctx.ev("{nome}"' in texto:
+                nomes.setdefault(nome, []).append(arq.name)
+    assert nomes == {"cortes_fim": ["s2_roteiro.py"], "cortes_prontos": ["sessao.py"]}
+
+
+def test_detector_de_rosto_abre_em_pasta_com_acento(tmp_path, monkeypatch):
+    """No Windows o OpenCV não abre arquivo em pasta com acento; o detector não pode depender de ele abrir."""
+    import shutil
+
+    import cv2
+
+    from backend import webcam
+    pasta = tmp_path / "Usuários" / "Fabrício"
+    pasta.mkdir(parents=True)
+    shutil.copy(cv2.data.haarcascades + "haarcascade_frontalface_default.xml", pasta)
+    monkeypatch.setattr(cv2.data, "haarcascades", str(pasta) + os.sep)
+    original = cv2.CascadeClassifier
+    monkeypatch.setattr(cv2, "CascadeClassifier", lambda *a: original() if not a else pytest.fail("abriu pelo OpenCV"))
+    assert webcam._detector() is not None
+    monkeypatch.setattr(cv2.data, "haarcascades", str(tmp_path / "nada") + os.sep)
+    assert webcam._detector() is None

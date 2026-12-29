@@ -9,6 +9,8 @@ RAIZ = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RAIZ))
 from backend import biblioteca, codificador, ffmpeg, transcricao  # noqa: E402
 
+# sem isto a mensagem de erro no Windows sai trocada
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 FALAS = ["Olha isso, o policial atirou no meio da rua!", "Corre, corre, a viatura capotou na ponte!",
          "Ninguém percebeu que ele escondeu a arma.", "Mano, esse carro explodiu bem na minha frente!",
          "Agora eu vou fugir pela praia com a moto nova.", "Será que dá tempo de roubar o banco?"]

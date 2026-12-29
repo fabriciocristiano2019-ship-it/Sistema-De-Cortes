@@ -434,7 +434,7 @@ def test_cortes_vao_para_as_partes_de_acao(tmp_path):
 def test_caminho_do_video_nunca_passa_do_limite_do_windows(tmp_path, monkeypatch):
     """No PC do dono o render falhava no fim: pasta em Downloads + títulos compridos > 260 caracteres."""
     from backend import entrega
-    funda = tmp_path / "Users" / "Nome.Do.Usuario.PC" / "Downloads" / "Sistema-De-Cortes-main" / "Sistema-De-Cortes-main" / "output"
+    funda = tmp_path / ("p" * max(1, 128 - len(str(tmp_path)))) / "output"       # mais funda que a pasta Downloads do dono
     monkeypatch.setattr(config, "OUTPUT", funda)
     post = {"titulo": "GTA 6 GAMEPLAY: NÃO ACREDITEI NO QUE ACONTECEU NESSA FUGA DA POLÍCIA COM CINCO ESTRELAS 😱 #gta6 #shorts"}
     proj = {"nome": "GTA 6 A RPG escondida e o LABORATÓRIO no fundo do mar (2K 60) parte 6 · corte 3", "n_corte": 3,

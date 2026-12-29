@@ -127,7 +127,7 @@ class Sessao:
             ctx.ev("corte_pronto", "aida", n=plano["n"], total=len(planos), url=item["url"], titulo=plano["titulo"],
                    postagem=item["postagem"])
             self.tl = ctx_k.tl
-        ctx.ev("cortes_fim", "aida", cortes=self.cortes)
+        ctx.ev("cortes_prontos", "aida", cortes=self.cortes)
         return any(not c.get("erro") for c in self.cortes)
 
     def parar(self):

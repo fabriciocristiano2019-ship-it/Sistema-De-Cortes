@@ -164,6 +164,11 @@ export function evento(ev) {
     lista(S.cortes || [], 0);
     return null;
   }
-  if (ev.tipo === 'cortes_fim') { S.cortes = ev.cortes; lista(S.cortes); return `Os ${ev.cortes.length} cortes estão prontos na pasta output.`; }
+  if (ev.tipo === 'cortes_prontos' || ev.tipo === 'cortes_fim') {
+    S.cortes = ev.cortes;
+    lista(S.cortes);
+    const prontos = ev.cortes.filter((c) => !c.erro).length;
+    return prontos === ev.cortes.length ? `Os ${prontos} cortes estão prontos na pasta output.` : `${prontos} de ${ev.cortes.length} cortes ficaram prontos na pasta output. Os outros deram erro.`;
+  }
   return null;
 }
