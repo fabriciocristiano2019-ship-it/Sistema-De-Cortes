@@ -44,6 +44,7 @@ PROJETO_PADRAO = {
         "barra_progresso": True,
         "titulo_abertura": True,
         "gancho_tela": True,       # corte de live: frase curta nos primeiros segundos, abaixo da webcam
+        "seguir_acao": True,       # corte de live: a fatia do jogo acompanha onde a ação está (acompanhar.py)
         "selos": False,            # selos e carimbos com palavras soltas na tela (desligados: short limpo)
     },
     "audio": {
@@ -86,7 +87,11 @@ def carregar_projeto(caminho=None):
     caminho = Path(caminho or config.PROJETO_PADRAO)
     dados = {}
     if caminho.exists():
-        dados = json.loads(caminho.read_text(encoding="utf-8") or "{}")
+        try:
+            dados = json.loads(config.ler_texto(caminho) or "{}")
+        except ValueError:                    # desligou o PC no meio da gravação: volta ao padrão em vez de não abrir
+            dados = {}
+        dados = dados if isinstance(dados, dict) else {}
     return _mesclar(PROJETO_PADRAO, dados)
 
 
@@ -95,12 +100,12 @@ def salvar_json(caminho, dados):
     caminho.parent.mkdir(parents=True, exist_ok=True)
     tmp = caminho.with_suffix(caminho.suffix + ".tmp")
     tmp.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, caminho)
+    config.trocar(tmp, caminho)
 
 
 def ler_json(caminho, padrao=None):
     try:
-        return json.loads(Path(caminho).read_text(encoding="utf-8"))
+        return json.loads(config.ler_texto(caminho))
     except (OSError, ValueError):
         return padrao
 

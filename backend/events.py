@@ -30,7 +30,7 @@ class Barramento:
                 caminho.write_text("", encoding="utf-8")
                 self._eventos = []
             elif caminho.exists() and not self._eventos:
-                for linha in caminho.read_text(encoding="utf-8").splitlines():
+                for linha in caminho.read_text(encoding="utf-8", errors="replace").splitlines():
                     try:
                         ev = json.loads(linha)
                     except ValueError:

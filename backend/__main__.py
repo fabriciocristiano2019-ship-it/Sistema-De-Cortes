@@ -35,6 +35,9 @@ def _imprimir(ev):
 
 
 def main(argv=None):
+    for saida in (sys.stdout, sys.stderr):          # no Windows, "▶" e "✓" derrubavam o programa quando a saída não era uma janela
+        if hasattr(saida, "reconfigure"):
+            saida.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(prog="python -m backend", description="Sistema de Cortes: edição de vídeo vertical ao vivo.")
     ap.add_argument("--demo", action="store_true", help="gera mídia de demonstração e edita ela (sem chaves de API)")
     ap.add_argument("--so-terminal", "--headless", dest="headless", action="store_true",

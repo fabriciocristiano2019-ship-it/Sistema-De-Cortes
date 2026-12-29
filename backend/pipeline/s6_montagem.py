@@ -9,7 +9,7 @@ profissional (backend/editor.py).
 """
 import re
 
-from .. import censura, editor, graficos, postagem, sonoplastia, tendencias, texto, timeline
+from .. import acompanhar, censura, editor, graficos, postagem, sonoplastia, tendencias, texto, timeline
 
 AGENTE = "vision"
 CORES_SELO = ["#ffd23f", "#3ddc97", "#22d3ee", "#ff9f43", "#ff5fa2"]
@@ -63,6 +63,15 @@ def executar(ctx):
     dur = tl["projeto"]["duracao"]
     estilo = tl["estilo"]
     ctx.cartao(AGENTE, "montagem", "Montagem")
+    if estilo.get("seguir_acao", True) and tl["apresentador"].get("layout") == "live":
+        ctx.tarefa(AGENTE, "Vendo onde está a ação na tela do jogo")
+        try:
+            n = acompanhar.planejar(tl)
+            ctx.log(f"O recorte do jogo acompanha a ação: muda de lugar {n} vez(es)." if n else
+                    "A ação fica no meio da tela: o recorte do jogo não precisa se mexer.", "ok", AGENTE)
+        except Exception as e:  # noqa: BLE001 - sem isto o corte sai com o recorte parado, como antes
+            tl["apresentador"]["live"].pop("caminho", None)
+            ctx.log(f"Não deu para seguir a ação ({str(e)[:80]}). O recorte do jogo fica parado.", "aviso", AGENTE)
     fx = []
     cenas = timeline.janelas_de_cena(tl)
 

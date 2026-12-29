@@ -16,7 +16,7 @@ import time
 import numpy as np
 from PIL import Image
 
-from .. import codificador, config, entrega, ffmpeg, graficos, nuvem, postagem, sonoplastia, timeline, webcam
+from .. import acompanhar, codificador, config, entrega, ffmpeg, gosto, graficos, nuvem, postagem, sonoplastia, timeline, webcam
 from ..estilos import CORES, LAYOUT
 
 AGENTE = "herbie"
@@ -318,6 +318,8 @@ def compor(ctx, tl, sobreposicoes, som, saida):
                          f"y='max(0,min(ih-ih/zoom,{fy:.3f}*ih-ih/zoom/2))':d=1:s={W}x{chp}:fps={FPS}[cam1]")
             cam = "cam1"
         tw, th, tx, ty = _recorte(live["tela"], sw, sh)
+        if live.get("caminho"):                      # a fatia do jogo anda atrás da ação
+            tx = f"'{acompanhar.expressao(live['caminho'], sw, tw)}'"
         grafo.append(f"[vt]crop={tw}:{th}:{tx}:{ty},scale={W}:{H - chp}:flags=lanczos,setsar=1{grade}[tela]")
         grafo.append(f"[{cam}][tela]vstack=inputs=2,drawbox=x=0:y={chp - 3}:w={W}:h=6:color=black@0.9:t=fill[b0]")
         atual = "b0"
@@ -430,6 +432,7 @@ def executar(ctx):
     ctx.tarefa(AGENTE, "Renderizando o vídeo final")
     placa = compor(ctx, tl, sobre, som, saida)
     info = ffmpeg.info(saida)
+    gosto.registrar(saida, ctx.projeto.get("motivos"))    # se o dono aprovar, o sistema sabe por que este corte foi escolhido
     postagem.salvar(post, saida, tl.get("creditos"))      # o .txt com o mesmo nome do vídeo
     tamanho = saida.stat().st_size / 1e6
     segundos = time.time() - t0

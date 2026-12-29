@@ -28,7 +28,7 @@ Roda no seu computador, aberto pelo Claude Code ou com dois cliques. Não precis
 
 ## Ligar
 
-1. Instale o **Python 3.10 ou mais novo** ([python.org](https://www.python.org/downloads/)). No Windows, marque *Add python.exe to PATH*. Não precisa de administrador.
+1. Instale o **Python 3.12** ([python.org](https://www.python.org/downloads/windows/)). Serve do 3.10 ao 3.14; o 3.15 ainda não tem todas as peças para Windows. No Windows, marque *Add python.exe to PATH*. Não precisa de administrador.
 2. Abra a pasta do sistema:
    - **No Claude Code:** peça "liga o sistema".
    - **No Windows:** dê dois cliques em `iniciar.bat`.
@@ -97,10 +97,12 @@ exemplo), basta subir o vídeo (**Novo vídeo** ou arrastar para a prévia). Abr
 Clique em **Começar**. As mesmas opções ficam no painel **Vídeo longo → cortes**, à direita, para
 editar de novo o vídeo que já está no sistema.
 
-1. A **A.I.D.A.** ouve o som do jogo inteiro e marca onde tem ação (tiro, explosão, motor, briga). O Whisper transcreve só essas partes.
-2. Ela dá nota a cada trecho e escolhe os melhores, sem repetir trecho. Pesam a ação, a fala corrida, as palavras fortes, um começo que prende e um final que fecha a frase.
+1. A **A.I.D.A.** ouve o som inteiro e marca onde tem ação (tiro, explosão, motor, briga) e onde a voz de quem joga sai do normal (grito, susto, risada alta). O Whisper transcreve só essas partes e ouve de novo as reações que tiver pulado.
+2. Ela dá nota a cada trecho e escolhe os melhores, sem repetir trecho. Ação e reação ("meu Deus", "que isso", "bizarro") pesam o mesmo tanto; depois vêm um começo que já abre no momento forte, um final que espera o desfecho e a fala corrida. Para fechar bem a cena, o corte pode ter de 93% a 115% do tempo pedido.
 3. Cada corte passa por todas as etapas, um de cada vez, na sua frente. O tiroteio sem fala fica no corte; só sai o silêncio de verdade.
-4. Cada corte ganha a pasta `output/<vídeo>_<data>/Corte NN/`, com o vídeo e o `.txt` para postar. A **Biblioteca** mostra todos.
+4. No formato live, o recorte do jogo acompanha a ação quando ela vai para o lado da tela (`"seguir_acao": false` em `estilo`, no `project.json`, desliga).
+5. O que você **aprova na Biblioteca** ensina a escolha: a partir de 3 aprovados em rodadas em que outros cortes ficaram para trás, as características dos aprovados pesam um pouco mais. O terminal mostra o que ele aprendeu. Só valem cortes feitos a partir desta versão.
+6. Cada corte ganha a pasta `output/<vídeo>_<data>/Corte NN/`, com o vídeo e o `.txt` para postar. A **Biblioteca** mostra todos.
 
 No terminal: `python iniciar.py --cortes 3 --duracao 45`.
 
@@ -235,6 +237,9 @@ backend/            servidor (FastAPI) e etapas
   pipeline/         s1_audio … s7_render: uma etapa por arquivo, um agente cada
   graficos.py       legendas, selos, carimbos e título (Pillow)
   cortes.py         A.I.D.A.: escolhe os trechos do vídeo longo
+  reacao.py         acha a reação de quem joga, na voz e na fala
+  acompanhar.py     o recorte do jogo vai atrás da ação
+  gosto.py          aprende com os cortes aprovados na Biblioteca
   transcricao.py    Whisper em lote, só onde interessa, guardando o que já ouviu
   codificador.py    placa de vídeo ou processador
   sonoplastia.py    onde entra cada efeito sonoro, mixagem e volume final

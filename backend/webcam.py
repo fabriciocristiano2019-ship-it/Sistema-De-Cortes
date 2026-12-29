@@ -11,6 +11,8 @@ muda). Em cada lado, a borda é a linha em que, de um lado, a imagem fica parada
 e, do outro, mexe (jogo). Sem movimento para decidir, vale a linha mais contínua ou a
 borda do quadro. Na dúvida, corta um pouco da webcam, mas nunca mostra o fundo.
 """
+from pathlib import Path
+
 import numpy as np
 
 AMOSTRAS = 12
@@ -58,12 +60,27 @@ def _quadros(entrada, dur, n=AMOSTRAS, ini=0.0, largura=1920):
     return out
 
 
-def _rosto(quadros):
-    """Caixa do rosto (normalizada) que mais se repete entre os quadros."""
+def _detector():
+    """O detector de rosto do OpenCV, ou None. O arquivo é lido pelo Python e entregue pronto: no Windows, o OpenCV
+    não abre arquivo em pasta com acento ("Usuários\\Fabrício", "Edição"), e todo corte dava erro."""
     import cv2
     if not hasattr(cv2, "CascadeClassifier") or not hasattr(cv2, "data"):
         return None                     # o OpenCV 5 tirou o detector de rosto clássico
-    cascata = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    try:
+        texto = (Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml").read_text(encoding="utf-8")
+        dados = cv2.FileStorage(texto, cv2.FILE_STORAGE_READ | cv2.FILE_STORAGE_MEMORY)
+        cascata = cv2.CascadeClassifier()
+        return cascata if cascata.read(dados.getFirstTopLevelNode()) and not cascata.empty() else None
+    except (OSError, cv2.error):
+        return None
+
+
+def _rosto(quadros):
+    """Caixa do rosto (normalizada) que mais se repete entre os quadros."""
+    import cv2
+    cascata = _detector()
+    if cascata is None:
+        return None
     achados = []                        # (quadro, x, y, l, a) normalizados
     for k, q in enumerate(quadros):
         h, w = q.shape[:2]

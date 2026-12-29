@@ -9,6 +9,7 @@ Linux, direto pelo Claude Code, sem precisar de administrador:
 """
 import os
 import re
+import time
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -27,6 +28,28 @@ IMAGEM_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 AUDIO_EXT = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"}
 
 
+def ler_texto(caminho):
+    """O texto de um arquivo que o dono pode ter salvo pelo Bloco de Notas: UTF-8 (com ou sem marca), Unicode ou ANSI."""
+    dados = Path(caminho).read_bytes()
+    if dados[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return dados.decode("utf-16", "replace")
+    try:
+        return dados.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return dados.decode("cp1252", "replace")
+
+
+def trocar(novo, caminho):
+    """``os.replace`` que insiste um pouco: no Windows a troca falha enquanto o antivírus ou outra leitura segura o arquivo."""
+    for tentativa in range(20):
+        try:
+            return os.replace(novo, caminho)
+        except PermissionError:
+            if tentativa == 19:
+                raise
+            time.sleep(0.05)
+
+
 def carregar_env(caminho=None):
     """Lê as linhas CHAVE=valor do .env para o os.environ (nunca sobrescreve o que já existe).
 
@@ -36,7 +59,7 @@ def carregar_env(caminho=None):
     if not caminho.exists():
         return {}
     lidos = {}
-    for linha in caminho.read_text(encoding="utf-8").splitlines():
+    for linha in ler_texto(caminho).splitlines():
         linha = linha.strip()
         if not linha or linha.startswith("#") or "=" not in linha:
             continue
@@ -72,7 +95,7 @@ def gravar_env(nome, valor, caminho=None):
     descritor = os.open(novo, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(descritor, "wb") as f:
         f.write(b"".join(linhas))
-    os.replace(novo, caminho)
+    trocar(novo, caminho)
 
 
 def garantir_pastas():

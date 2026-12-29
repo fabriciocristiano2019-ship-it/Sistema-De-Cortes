@@ -178,9 +178,9 @@ def batidas(sinal, sr, quantas, distancia=7.0, desde=3.5, ate=None, falas=()):
 
 
 def _palavra_forte(p):
-    from .cortes import ACAO                                    # aqui para não fechar um círculo de importação
+    from . import cortes, reacao                                # aqui para não fechar um círculo de importação
     n = texto.normalizar(texto.limpar_palavra(p))
-    return bool(n) and (n in texto.FORTES or n in texto.NEGATIVAS or any(n.startswith(a) for a in ACAO))
+    return bool(n) and (n in texto.FORTES or n in texto.NEGATIVAS or bool(cortes.ACAO.fullmatch(n)) or reacao.contar([n]) > 0)
 
 
 def _palavras(tl):

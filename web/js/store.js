@@ -103,7 +103,7 @@ export function aplicar(ev) {
       break;
     case 'cortes_fim':
       S.bruto = null;
-      if (S.tl) {
+      if (S.tl && ev.clipes) {
         S.tl.cortes = ev.cortes;
         S.tl.projeto.duracao = ev.duracao;
         faixa('apresentador').clipes = ev.clipes;

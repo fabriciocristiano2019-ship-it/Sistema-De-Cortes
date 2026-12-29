@@ -102,6 +102,12 @@ gravar `corte_N.mp4` nem `bruto_cortado`. Placa de vídeo em `backend/codificado
 Transcrição em `backend/transcricao.py`: em lote, só nas partes com ação, guardada em `data/_transcricoes/` pela assinatura do
 conteúdo; cada corte é ouvido de novo com o `large-v3-turbo` (`releitura`). Ação sem fala fica no corte (`cortes.pausas_com_acao`).
 
+Escolha dos cortes (`backend/cortes.py`, pedido do dono em 29/12/2026): ação e reação pesam o mesmo tanto (`PESOS`). `reacao.py` compara a voz
+com ela mesma (tom e volume no minuto em volta) e conta as falas de espanto; `_completar` ouve de novo a reação que o Whisper pulou. O final é a
+frase que melhor fecha (`_fecho`) e a `cauda` guarda a risada depois da última palavra. `acompanhar.py` (etapa 6) grava
+`apresentador.live.caminho` = [[segundo do vídeo final, x]]; o render (`expressao`) e a prévia (`telaNoTempo`) fazem a mesma conta: mudar um é mudar
+o outro. `gosto.py` guarda os motivos em `output/.motivos.json` e mexe no máximo 40% em cada peso.
+
 G.R.I.O.T. (`backend/tendencias.py`, `web/js/tendencias.js`): pesquisa o que procuram do jogo (sugestões do YouTube, Trends, feed
 do canal; tudo grátis) e guarda 12 h em `data/_tendencias/`. Só endereços de `ENDERECOS`, só o nome do jogo sai do PC, nunca
 segura um corte. A busca só vira título se for feita de palavras do `VOCABULARIO` e combinar com a fala do corte
@@ -130,6 +136,9 @@ ir para o estilo, e `vh`/`vw` no CSS por `var(--escala, 1)`, por causa do "Taman
 - Nunca pedir chave de API no chat. Chaves só no arquivo `.env` (o dono copia de `.env.example`).
 - Não apagar arquivos de `input/` nem de `output/`: os vídeos prontos ficam para sempre.
 - Nada de serviço pago sem o dono pedir. Openverse e earshot são grátis.
+- Teste em Windows de verdade: `.github/workflows/windows.yml` (instala numa pasta com acento, faz vídeos, abre, fecha e desinstala). Roda em cada pull request.
+- No Windows o OpenCV não abre arquivo em pasta com acento: ler pelo Python e entregar pronto (`webcam._detector`).
+- Python aceito: 3.10 a 3.14 (`iniciar.PY_MAX` e `Achar-Python` no `instalar.ps1`); subir quando o onnxruntime sair para o novo.
 - Testes: `.venv/bin/python -m pytest -q tests` (no Windows: `.venv\Scripts\python -m pytest -q tests`).
 
 ## Skills de áudio instaladas (.claude/skills)

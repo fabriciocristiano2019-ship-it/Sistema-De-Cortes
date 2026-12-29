@@ -7,4 +7,9 @@ pasta = fso.GetParentFolderName(WScript.ScriptFullName)
 Set shell = CreateObject("WScript.Shell")
 shell.CurrentDirectory = pasta
 shell.Environment("PROCESS")("SC_OCULTO") = "1"
-shell.Run "cmd /c """ & pasta & "\iniciar.bat""", 0, False
+inicio = Now
+codigo = shell.Run("cmd /c """ & pasta & "\iniciar.bat""", 0, True)
+' sem a janela preta ninguem via o erro: avisa quando o programa nao consegue abrir
+If codigo <> 0 And DateDiff("s", inicio, Now) < 180 And fso.FileExists(pasta & "\iniciar.bat") Then
+    MsgBox "O Sistema de Cortes n" & Chr(227) & "o conseguiu abrir." & vbCrLf & "Abra o arquivo iniciar.bat, na pasta do programa, para ver o motivo.", 48, "Sistema de Cortes"
+End If

@@ -241,6 +241,9 @@ def executar(ctx):
         ctx.log(f"{len(ficam)} pausa(s) com ação ficam no corte ({sum(b - a for a, b in ficam):.1f} s de tiroteio, "
                 "explosão ou perseguição sem fala).", "ok", AGENTE)
     regioes = _regioes(palavras_corte, fala, manter, p, dur, ficam)
+    if p.get("cauda") and palavras_corte:                     # espera o desfecho: a risada depois da última palavra fica
+        a, b = regioes[-1]
+        regioes[-1] = (a, max(b, q(min(dur, b + float(p["cauda"])))))
     ctx.tarefa(AGENTE, "Cortando os silêncios")
     fora = lambda a, b: not any(a < y and b > x for x, y in manter)   # noqa: E731
     ant = 0.0
