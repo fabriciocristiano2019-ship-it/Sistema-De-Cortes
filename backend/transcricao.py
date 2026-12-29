@@ -193,6 +193,17 @@ def baixar_por_tras(nome=RELER):
     return True
 
 
+def preencher(novas, antes, buraco=2.5):
+    """Onde a segunda leitura pulou uma frase inteira, ficam as palavras da primeira: melhor do que fala sem legenda."""
+    marcas = [0.0] + [t for w in novas for t in (w["i"], w["f"])] + [float("inf")]
+    faltam = []
+    for a, b in zip(marcas[::2], marcas[1::2]):
+        if b - a >= buraco:
+            dentro = [w for w in antes if w["i"] >= a + 0.05 and w["f"] <= b - 0.05]
+            faltam += dentro if len(dentro) >= 3 else []
+    return sorted(novas + faltam, key=lambda w: w["i"])
+
+
 def reler(wav, idioma, antes, arquivo=None, trecho=None, ao_ouvir=None, checar=None):
     """As palavras do corte ouvidas de novo pelo modelo maior, ou None para ficar com as de ``antes``.
 
@@ -215,12 +226,14 @@ def reler(wav, idioma, antes, arquivo=None, trecho=None, ao_ouvir=None, checar=N
             guardado.por(*trecho, idioma, novas)
     if len(novas) < 0.6 * len(antes):                # perdeu muita fala: a primeira leitura é mais confiável
         return None
-    return novas
+    return preencher(novas, antes)
 
 
-def janelas_para_ouvir(mapa, n, alvo, total, folga=5.0):
+def janelas_para_ouvir(mapa, n, alvo, total, folga=5.0, reac=None):
     """As partes do vídeo longo que valem a pena ouvir: as de mais ação, umas ``folga`` vezes o que vai ser usado.
 
+    ``reac`` é o mapa das reações (``reacao.py``): metade do que é ouvido vem dele. A risada dura poucos segundos e
+    perderia sempre de um tiroteio comprido na média.
     Cada parte tem 3 vezes a duração do corte, para a fala antes e depois da ação entrar também.
     Vídeo curto (até 10 minutos), ou que precisaria de quase tudo, é ouvido inteiro.
     """
@@ -228,14 +241,27 @@ def janelas_para_ouvir(mapa, n, alvo, total, folga=5.0):
     if not mapa or total <= max(600.0, precisa * 1.4):
         return [(0.0, float(total))]
     tam = max(60, int(alvo * 3))
-    soma = np.concatenate([[0.0], np.cumsum(mapa)])
     inicios = np.arange(0, max(1, len(mapa) - tam + 1), 5)
-    notas = (soma[np.minimum(inicios + tam, len(mapa))] - soma[inicios]) / tam
+
+    def ordem(m):
+        soma = np.concatenate([[0.0], np.cumsum(m)])
+        notas = (soma[np.minimum(inicios + tam, len(m))] - soma[np.minimum(inicios, len(m))]) / tam
+        return [k for k in np.argsort(-notas, kind="stable") if notas[k] > 0 or m is mapa]
+
+    filas = [ordem(mapa)]
+    if reac and max(reac) >= 0.5:
+        filas.append(ordem(np.where(np.asarray(reac) >= 0.5, reac, 0.0)))
     escolhidas, somado = [], 0.0
-    for k in np.argsort(-notas, kind="stable"):
-        a = int(inicios[k])
-        if any(a < y and a + tam > x for x, y in escolhidas):
+    livres = lambda f: next((k for k in f if not any(inicios[k] < y and inicios[k] + tam > x for x, y in escolhidas)), None)  # noqa: E731
+    vez = 0
+    while filas:
+        fila = filas[vez % len(filas)]
+        k = livres(fila)
+        if k is None:
+            filas.remove(fila)
             continue
+        vez += 1
+        a = int(inicios[k])
         escolhidas.append((a, a + tam))
         somado += tam
         if somado >= precisa:

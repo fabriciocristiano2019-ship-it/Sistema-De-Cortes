@@ -44,6 +44,7 @@ PROJETO_PADRAO = {
         "barra_progresso": True,
         "titulo_abertura": True,
         "gancho_tela": True,       # corte de live: frase curta nos primeiros segundos, abaixo da webcam
+        "seguir_acao": True,       # corte de live: a fatia do jogo acompanha onde a ação está (acompanhar.py)
         "selos": False,            # selos e carimbos com palavras soltas na tela (desligados: short limpo)
     },
     "audio": {

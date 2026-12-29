@@ -256,6 +256,19 @@ function posicionar(video, caixaW, caixaH, recorte) {
   video.style.top = `${-recorte.cy * e}px`;
 }
 
+// Onde a fatia do jogo está no segundo t: a mesma conta do render (backend/acompanhar.py)
+function telaNoTempo(live, t) {
+  const c = live.caminho;
+  if (!c || !c.length) return live.tela;
+  let x = c[0][1];
+  for (let k = 1; k < c.length; k += 1) {
+    const [t0, x0] = c[k - 1]; const [t1, x1] = c[k];
+    if (t >= t1) x = x1;
+    else if (t > t0) { const p = (t - t0) / (t1 - t0); x = x0 + (x1 - x0) * p * p * (3 - 2 * p); break; } else break;
+  }
+  return [x, ...live.tela.slice(1)];
+}
+
 // Desenha o recorte da webcam no cartão; ``zoom`` aproxima em volta do rosto, como no render.
 function desenharPip(caixaW, caixaH, recorte, rosto, zoom) {
   const sw = mainVideo.videoWidth; const sh = mainVideo.videoHeight;
@@ -290,7 +303,7 @@ function desenhar() {
   base.style.height = live ? `${(1 - camH) * 100}%` : '';
   if (mainVideo.videoWidth) {
     const sw = mainVideo.videoWidth; const sh = mainVideo.videoHeight;
-    posicionar(mainVideo, W, H * (1 - camH), live ? fracao(live.tela, sw, sh) : enquadrar(sw, sh, rosto));
+    posicionar(mainVideo, W, H * (1 - camH), live ? fracao(telaNoTempo(live, T), sw, sh) : enquadrar(sw, sh, rosto));
   }
   base.style.visibility = camadas.apresentador ? 'visible' : 'hidden';
   const pronto = tl && !S.bruto && tl.cortes && tl.cortes.length;
