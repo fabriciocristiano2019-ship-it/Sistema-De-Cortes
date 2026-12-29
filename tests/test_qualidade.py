@@ -304,3 +304,31 @@ def test_frase_que_a_segunda_leitura_pulou_nao_fica_sem_legenda():
     novas = _fala(0, "Uma frase aqui!") + _fala(7, "Fim da história!")
     assert [w["p"] for w in transcricao.preencher(novas, antes)] == "Uma frase aqui! Agora todo mundo está vendo. Fim da história!".split()
     assert transcricao.preencher(antes, novas) == antes
+
+
+def test_corte_nao_acaba_na_virgula_mesmo_com_pausa_depois():
+    """Lista de falas com vírgula e uma pausa longa: a ideia só fecha na frase seguinte."""
+    aberta = {"texto": "vídeo pronto, editado,", "i": 0.0, "f": 2.0}
+    solta = {"texto": "aí eu peguei e", "i": 0.0, "f": 2.0}
+    fechada = {"texto": "usando avatar.", "i": 3.8, "f": 5.0}
+    depois = {"texto": "Surreal", "i": 5.3, "f": 6.0}
+    assert cortes._fecho(aberta, fechada, None) < 0
+    assert cortes._fecho(solta, fechada, None) < 0
+    assert cortes._fecho(fechada, depois, None) > 0.3
+
+
+def test_escolher_prefere_a_frase_fechada():
+    palavras, t = [], 0.0
+    for k in range(12):
+        for p in ("olha", "essa", "parte", "do", "mapa", "aqui", "cara,"):
+            palavras.append({"p": p, "i": round(t, 2), "f": round(t + 0.35, 2)})
+            t += 0.4
+        t += 1.0
+        for p in ("ela", "fica", "do", "lado", "de", "lá."):
+            palavras.append({"p": p, "i": round(t, 2), "f": round(t + 0.35, 2)})
+            t += 0.4
+        t += 0.3
+    for alvo in (15, 20, 30):
+        e = cortes.escolher(palavras, 1, alvo, t)[0]
+        ultima = [w["p"] for w in palavras if w["f"] <= e["fim"] + 0.01][-1]
+        assert ultima.endswith("."), (alvo, ultima)

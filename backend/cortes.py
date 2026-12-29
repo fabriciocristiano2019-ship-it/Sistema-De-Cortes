@@ -181,7 +181,13 @@ QUENTE = 0.6                # a partir daqui a cena ainda está acontecendo: nã
 
 def _fecho(f, prox, forte):
     """Quanto a frase ``f`` serve de final, de -1 a 1: fecha a ideia, vem uma pausa e a cena já acabou."""
-    nota = 0.4 if re.search(r"[.!…]$", f["texto"].rstrip()) else 0.0      # pergunta sem resposta não fecha
+    dita = f["texto"].rstrip()
+    if re.search(r"[.!…]$", dita):
+        nota = 0.4
+    elif dita.endswith("?"):
+        nota = 0.0                                   # pergunta sem resposta não fecha
+    else:
+        nota = -0.8                                  # vírgula ou nada: a frase continua, mesmo que venha uma pausa
     pausa = prox["i"] - f["f"] if prox else 3.0
     nota += 0.3 * min(1.0, max(0.0, pausa) / 1.2)
     if reacao.contar([_norm(p) for p in f["texto"].split()]):
